@@ -152,14 +152,14 @@
     </section>
     </div>
     <section id="view-pets" class="pets-view" aria-label="我的奇波" data-pets-tab="warehouse">
-      <div class="pets-tabs tabs" id="pets-tabs" role="group" aria-label="我的奇波视图">
-        <button type="button" data-pets-tab="warehouse" aria-pressed="true">仓库</button>
-        <button type="button" data-pets-tab="star" aria-pressed="false">星结补漏</button>
+      <div class="pets-topline">
+        <div class="pets-tabs tabs" id="pets-tabs" role="group" aria-label="我的奇波视图">
+          <button type="button" data-pets-tab="warehouse" aria-pressed="true">仓库</button>
+          <button type="button" data-pets-tab="star" aria-pressed="false">星结补漏</button>
+        </div>
+        <span id="pets-count" role="status">未读取数据</span>
       </div>
       <div class="pets-heading">
-        <div class="pets-title">
-          <span id="pets-count" role="status">未读取数据</span>
-        </div>
         <div class="pets-tools">
           <label class="search pets-search"><span class="search-icon" aria-hidden="true"></span>
             <input id="pets-query" type="search" aria-label="搜索我的奇波" placeholder="搜索名称、编号或词条" autocomplete="off">

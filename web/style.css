@@ -566,6 +566,9 @@ input[type="checkbox"]:not(.settings-switch):disabled { opacity: .45; cursor: de
 /* 我的奇波 */
 .pets-view { padding-bottom: 34px; }
 /* 我的奇波：仓库 / 星结补漏 视图切换 */
+.pets-topline { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; }
+.pets-topline .pets-tabs { margin: 0; }
+#pets-count { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .pets-tabs { width: fit-content; margin: 14px 0 4px; }
 #view-pets[data-pets-tab="star"] .pets-heading .pets-tools,
 #view-pets[data-pets-tab="star"] #pets-count,
@@ -605,8 +608,6 @@ input[type="checkbox"]:not(.settings-switch):disabled { opacity: .45; cursor: de
 .pets-star-diff { font-size: 12px; font-weight: 600; color: var(--accent); min-width: 46px; text-align: right; }
 .pets-star-empty { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 13.5px; }
 .pets-heading { display: grid; gap: 14px; padding-top: 8px; margin-bottom: 8px; }
-.pets-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.pets-title span { color: var(--muted); font-size: 12px; }
 .pets-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; }
 .pets-multi-filter { position: relative; min-width: 0; }
 .pets-multi-filter > summary {
