@@ -34,6 +34,16 @@ const motionPage = 230;
 const motionSwap = 190;
 const entrances = new WeakMap();
 
+// 目标按钮在旧按钮右边时返回 -1：新画面从左侧滑入，整体向右平移；
+// 目标在左边则返回 1，新画面从右侧滑入。和一级导航保持同一套方向语义。
+function tabMotionDirection(fromButton, toButton, fallback = 1) {
+  if (!fromButton || !toButton) return fallback;
+  const fromLeft = fromButton.getBoundingClientRect().left;
+  const toLeft = toButton.getBoundingClientRect().left;
+  if (!Number.isFinite(fromLeft) || !Number.isFinite(toLeft) || fromLeft === toLeft) return fallback;
+  return toLeft > fromLeft ? -1 : 1;
+}
+
 function enterView(node, { x = 0, y = 0, opacity = .25, duration = motionPage } = {}) {
   entrances.get(node)?.cancel();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -52,7 +62,7 @@ const surfaceTransitionOwners = new WeakMap();
 // 二级面板仍保留交叉淡入。View Transition 不可用时退回单边 enterView。
 function swapSurfaces(oldNode, nextNode, update, {
   name = "inner-page", direction = 1,
-  enter = { x: 16 * Math.sign(direction || 1), opacity: .3, duration: motionSwap },
+  enter = { x: 28 * Math.sign(direction || 1), opacity: .3, duration: motionSwap },
 } = {}) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!oldNode || !nextNode || oldNode === nextNode || reduced || !document.startViewTransition) {
@@ -661,12 +671,15 @@ function setCatalogSubview(next, animate = true) {
     if (changed) byId("main-content").scrollTo(0, 0);
   };
   if (changed && animate) {
-    const order = { list: 0, counter: 1, guides: 2 };
-    const direction = Math.sign(order[target] - order[previous]);
+    const nav = byId("catalog-subnav");
+    const direction = tabMotionDirection(
+      nav.querySelector(`[data-subview="${previous}"]`),
+      nav.querySelector(`[data-subview="${target}"]`),
+    );
     swapSurfaces(panels[previous], panels[target], applyPanel, {
       name: "inner-page",
       direction,
-      enter: { x: 14 * (direction || 1), opacity: .35, duration: motionSwap },
+      enter: { x: 28 * direction, opacity: .35, duration: motionSwap },
     });
   } else {
     applyPanel();
@@ -1927,9 +1940,7 @@ async function setPage(name, focus = false) {
   // 目标按钮在左边则反向。这样动效方向和点击方向一致。
   const previousTab = byId("view-tabs").querySelector(`[data-view="${previous}"]`);
   const nextTab = byId("view-tabs").querySelector(`[data-view="${page}"]`);
-  const previousLeft = previousTab?.getBoundingClientRect().left;
-  const nextLeft = nextTab?.getBoundingClientRect().left;
-  const direction = Number.isFinite(previousLeft) && Number.isFinite(nextLeft) && nextLeft > previousLeft ? -1 : 1;
+  const direction = tabMotionDirection(previousTab, nextTab);
   const applyPage = () => {
     for (const [name, view] of viewNodes) view.hidden = name !== page;
     // 动画只在「我的奇波」页跑，切走时停掉，避免隐藏页面在后台持续换图。
@@ -3283,10 +3294,16 @@ function setPetsTab(name) {
     if (petsTab === "warehouse") syncCardPlayback();
   };
   if (page === "pets" && previous !== petsTab) {
+    const nav = byId("pets-tabs");
+    const direction = tabMotionDirection(
+      nav.querySelector(`[data-pets-tab="${previous}"]`),
+      nav.querySelector(`[data-pets-tab="${petsTab}"]`),
+      petsTab === "star" ? -1 : 1,
+    );
     swapSurfaces(oldPanel, nextPanel, applyTab, {
       name: "inner-page",
-      direction: petsTab === "star" ? 1 : -1,
-      enter: { x: petsTab === "star" ? 14 : -14, opacity: .35, duration: motionSwap },
+      direction,
+      enter: { x: 28 * direction, opacity: .35, duration: motionSwap },
     });
   } else {
     applyTab();
@@ -4157,9 +4174,11 @@ function bindEvents() {
     button.addEventListener("click", () => {
       const next = button.dataset.guide;
       if (catalogGuideTab === next) return;
+      const previousButton = guideTabs.querySelector(`[data-guide="${catalogGuideTab}"]`);
       catalogGuideTab = next;
       renderHomesteadGuides(true);
-      enterView(byId("guide-panel-content"), { x: next === "ranch" ? 14 : -14, opacity: .35, duration: motionSwap });
+      const direction = tabMotionDirection(previousButton, button);
+      enterView(byId("guide-panel-content"), { x: 28 * direction, opacity: .35, duration: motionSwap });
     });
   }
   for (const button of byId("catalog-scope").querySelectorAll("button[data-scope]")) {

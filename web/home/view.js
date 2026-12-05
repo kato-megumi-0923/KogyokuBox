@@ -30,13 +30,22 @@
     return document.querySelector(`[data-pane="${tab}"]`);
   }
 
-  // 和「我的奇波」一级页切换同一套：按方向横向滑 16px 进来，透明度 0.28 → 1。
+  // 和一级导航一致：目标按钮在右边时 -1，画面从左侧滑入向右平移。
+  function tabDirection(fromButton, toButton, fallback = 1) {
+    if (!fromButton || !toButton) return fallback;
+    const fromLeft = fromButton.getBoundingClientRect().left;
+    const toLeft = toButton.getBoundingClientRect().left;
+    if (!Number.isFinite(fromLeft) || !Number.isFinite(toLeft) || fromLeft === toLeft) return fallback;
+    return toLeft > fromLeft ? -1 : 1;
+  }
+
+  // 和「我的奇波」一级页切换同一套：按方向横向滑入，透明度 0.28 → 1。
   function enterPane(node, direction) {
     if (!node || !direction) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     paneEntrances.get(node)?.cancel();
     paneEntrances.set(node, node.animate([
-      { opacity: 0.28, transform: `translate3d(${16 * direction}px, 0, 0)` },
+      { opacity: 0.28, transform: `translate3d(${28 * direction}px, 0, 0)` },
       { opacity: 1, transform: "translate3d(0, 0, 0)" },
     ], { duration: PANE_MOTION, easing: PANE_EASE }));
   }
@@ -120,7 +129,13 @@
       resetPaneScroll(nextPane);
     };
     if (previous !== next) {
-      const direction = Math.sign(PANES_ORDER.indexOf(next) - PANES_ORDER.indexOf(previous));
+      const nav = $("home-tabs");
+      const order = Math.sign(PANES_ORDER.indexOf(next) - PANES_ORDER.indexOf(previous)) || 1;
+      const direction = tabDirection(
+        nav.querySelector(`[data-tab="${previous}"]`),
+        nav.querySelector(`[data-tab="${next}"]`),
+        -order,
+      );
       swapPane(oldPane, nextPane, applyPane, direction);
     } else {
       applyPane();
