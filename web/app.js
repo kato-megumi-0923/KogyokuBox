@@ -1841,6 +1841,9 @@ function syncTabIndicator(nav, instant = false) {
 }
 
 let homeAssets = null;
+let homePageReady = null;
+let productionPageReady = null;
+let pageSwitchSerial = 0;
 // 家园页是星原计算器搬过来的独立脚本，第一次进入时再取，避免首屏多付一份解析成本。
 function ensureHomeLoaded() {
   if (homeAssets) return homeAssets;
@@ -1874,11 +1877,38 @@ function ensureHomeLoaded() {
   return homeAssets;
 }
 
-function setPage(name, focus = false) {
+function preparePageAssets(name) {
+  if (name === "home") {
+    if (!homePageReady) {
+      homePageReady = ensureHomeLoaded()
+        .then(() => window.HomePageReady)
+        .catch(() => {
+          homePageReady = null;
+        });
+    }
+    return homePageReady;
+  }
+  if (name === "craft" || name === "storage") {
+    if (!productionPageReady) {
+      productionPageReady = Promise.resolve(window.ProductionPage?.ensure?.()).catch(() => {
+        productionPageReady = null;
+      });
+    }
+    return productionPageReady;
+  }
+  return null;
+}
+
+async function setPage(name, focus = false) {
+  const target = pages.includes(name) ? name : "catalog";
   const previous = page;
-  page = pages.includes(name) ? name : "catalog";
-  if (page === "home") ensureHomeLoaded();
-  if ((page === "craft" || page === "storage") && window.ProductionPage) window.ProductionPage.ensure();
+  const request = ++pageSwitchSerial;
+  // 烹饪/加工/仓库的数据和首屏渲染是异步的。先等它们画完再截转场，
+  // 否则首切时上半页已经出来、下半页还是空的，会看到明显的割裂。
+  const ready = target !== previous ? preparePageAssets(target) : null;
+  if (ready) await ready;
+  if (request !== pageSwitchSerial || page !== previous) return;
+  page = target;
   for (const button of byId("view-tabs").querySelectorAll("[data-view]")) {
     const active = button.dataset.view === page;
     button.setAttribute("aria-pressed", String(active));

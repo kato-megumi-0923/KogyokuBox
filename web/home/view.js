@@ -867,7 +867,7 @@
     if (first) openRecipe(first, 10, true);
   }
 
-boot().catch((error) => {
+  window.HomePageReady = boot().catch((error) => {
     const sub = $("home-sub");
     if (sub) sub.textContent = `数据加载失败：${error.message || error}`;
   });

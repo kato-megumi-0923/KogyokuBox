@@ -53,17 +53,30 @@ a { color: var(--accent); text-underline-offset: 4px; }
 ::view-transition-new(inner-page) { mix-blend-mode: normal; }
 ::view-transition-old(app-page),
 ::view-transition-new(app-page) { background: var(--canvas); }
+::view-transition-new(app-page) { box-shadow: -18px 0 32px #0000001f; }
 ::view-transition-group(app-page) {
   animation: none;
   width: var(--app-page-width, 100%);
   height: 100dvh;
   overflow: clip;
 }
+/* 顶部导航不在 app-page 里，会落到 root 快照上。root 默认交叉淡入时，
+   旧导航会和新页面同屏一帧，看起来就是“上面和下面割裂”；这里让 root
+   直接切到新状态，只保留 app-page 的横向滑动。 */
+:root[data-swap-direction]::view-transition-group(root) { animation: none; }
+:root[data-swap-direction]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+:root[data-swap-direction]::view-transition-new(root) {
+  animation: none;
+  opacity: 1;
+}
 ::view-transition-group(inner-page) { animation-duration: 220ms; animation-timing-function: var(--pane-ease); }
 :root[data-swap-direction="forward"]::view-transition-old(app-page),
 :root[data-swap-direction="back"]::view-transition-old(app-page) {
   animation: none;
-  opacity: 1;
+  opacity: 0;
   transform: none;
 }
 :root[data-swap-direction="forward"]::view-transition-new(app-page) {

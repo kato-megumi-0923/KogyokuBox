@@ -1342,7 +1342,7 @@
   }
 
   function ensure() {
-    load().then(async () => {
+    return load().then(async () => {
       // 每次进来都重读一次设置，避免烹饪页改了加工提速这里还拿旧值。
       try {
         await loadSettings();
@@ -1354,8 +1354,10 @@
         state.storageRendered = false;
         renderCraftChips();
       }
-      if (!$("view-craft").hidden) renderCraft(true);
-      if (!$("view-storage").hidden) renderStorage(true);
+      // 首次进入时页面还没解除 hidden，不能只渲染当前可见页；
+      // 两份都先画好，切页转场才能拿到完整快照。
+      renderCraft(true);
+      renderStorage(true);
     }).catch((error) => {
       const sub = $("craft-sub");
       if (sub) sub.textContent = `数据加载失败：${error.message || error}`;
