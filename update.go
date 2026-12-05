@@ -95,6 +95,7 @@ var updater = struct {
 	lastChecked time.Time
 	checking    bool
 	downloading bool
+	applying    bool
 	applied     bool
 	startupErr  string
 }{
@@ -933,7 +934,7 @@ func (UpdateService) Check(force bool) UpdateStatus {
 	if updater.status.CurrentDisplay == "" {
 		updater.status.CurrentDisplay = currentBuild.Display
 	}
-	if updater.applied || updater.checking || updater.downloading {
+	if updater.applied || updater.applying || updater.checking || updater.downloading {
 		s := updater.status
 		updater.mu.Unlock()
 		return s
@@ -1068,22 +1069,33 @@ func (UpdateService) Check(force bool) UpdateStatus {
 
 func (UpdateService) ApplyNow(ctx context.Context) error {
 	updater.mu.Lock()
-	if updater.applied {
+	if updater.applied || updater.applying {
 		updater.mu.Unlock()
 		return errRestartRequired
 	}
+	updater.applying = true
 	updater.mu.Unlock()
 
 	pending, stagedPath, err := readPendingUpdate()
 	if err != nil {
+		updater.mu.Lock()
+		updater.applying = false
+		updater.mu.Unlock()
 		return fmt.Errorf("还没有就绪的更新包，请先检查更新")
 	}
 	err = swapExecutableAndRestart(pending, stagedPath, mygo.CallerWindow(ctx), false)
 	if err == nil {
+		// swapExecutableAndRestart 成功后会在 150ms–1650ms 后异步退出；
+		// 这段时间内再次点击也可能进入这里，必须立刻标记为已应用。
+		updater.mu.Lock()
+		updater.applied = true
+		updater.applying = false
+		updater.mu.Unlock()
 		return nil
 	}
 	if errors.Is(err, errAlreadyUpdated) {
 		updater.mu.Lock()
+		updater.applying = false
 		updater.startupErr = ""
 		updater.status.State = "up_to_date"
 		updater.status.Error = ""
@@ -1093,6 +1105,7 @@ func (UpdateService) ApplyNow(ctx context.Context) error {
 	if errors.Is(err, errRestartRequired) {
 		logUpdateError(err)
 		updater.mu.Lock()
+		updater.applying = false
 		updater.applied = true
 		updater.startupErr = ""
 		updater.status.State = "applied"
@@ -1101,6 +1114,9 @@ func (UpdateService) ApplyNow(ctx context.Context) error {
 		return err
 	}
 	logUpdateError(err)
+	updater.mu.Lock()
+	updater.applying = false
+	updater.mu.Unlock()
 	return err
 }
 

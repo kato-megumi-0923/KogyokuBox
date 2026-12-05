@@ -1854,11 +1854,11 @@ function ensureHomeLoaded() {
       view.replaceChildren();
       view.innerHTML = markup;
       const load = (src) =>
-        new Promise((resolve) => {
+        new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = src;
           script.onload = resolve;
-          script.onerror = resolve;
+          script.onerror = () => reject(new Error(`家园脚本加载失败：${src}`));
           document.body.appendChild(script);
         });
       return load("./home/engine.js").then(() => load("./home/view.js"));
@@ -2169,7 +2169,7 @@ function petNotice(title, body, withAction = false) {
   const children = [el("strong", { text: title }), el("p", { text: body })];
   if (withAction) {
     const button = el("button", { type: "button", cls: "primary", text: "选择数据文件" });
-    button.addEventListener("click", choosePets);
+    button.addEventListener("click", chooseDataFile);
     children.push(button);
   }
   return el("div", { cls: "pet-notice" }, children);
@@ -2247,28 +2247,32 @@ function setPetBusy(busy) {
 }
 
 async function choosePets() {
-  if (!hasPetBridge()) return;
+  if (!hasPetBridge()) return null;
   setPetBusy(true);
   try {
     const chosen = await petCall("Choose");
-    if (!chosen) return;
+    if (!chosen) return null;
     petPath = chosen;
     petModified = 0;
     petSize = 0;
     await refreshPets();
+    return chosen;
   } catch (error) {
     console.error("无法选择奇波数据", error);
     byId("pets-cards").replaceChildren(petNotice("无法读取所选文件", maskDataPath(String(error?.message ?? error)), true));
+    return null;
   } finally {
     setPetBusy(false);
   }
 }
 
 async function chooseDataFile() {
-  await choosePets();
+  const chosen = await choosePets();
+  // 用户取消选择时 petPath 仍是旧值，不能因此派发一次无意义的重载。
+  if (!chosen) return;
   renderDataPathLabel();
-  // 通知加工/仓库页换成同一份文件，不用等下一次进入页面。
-  if (petPath) window.dispatchEvent(new CustomEvent("kogyoku:data-path", { detail: petPath }));
+  // 通知加工/仓库/家园页换成同一份文件，不用等下一次进入页面。
+  window.dispatchEvent(new CustomEvent("kogyoku:data-path", { detail: chosen }));
 }
 
 function setPetsLive(on, { persist = true } = {}) {
@@ -4752,9 +4756,8 @@ async function start() {
     // Off by default.
   }
   setPetsLive(savedLive, { persist: false });
-  // Go 侧启动时已经检测过一次；这里补一次是为了把状态显示到设置页，并接住检测期间才出现的文件。
-  probeDataSource();
   // 仓库页换成统一数据文件时，奇波页也跟着换，不用再手动选一次。
+  // 先注册监听，再启动检测；否则启动时 probeDataSource() 找到新路径会漏掉刷新。
   window.addEventListener("kogyoku:data-path", (event) => {
     const path = event.detail;
     if (!path) return;
@@ -4763,6 +4766,8 @@ async function start() {
     petSize = 0;
     if (page === "pets" || page === "catalog") refreshPets();
   });
+  // Go 侧启动时已经检测过一次；这里补一次是为了把状态显示到设置页，并接住检测期间才出现的文件。
+  probeDataSource();
   if (hasPetBridge()) {
     // 先把上次替换的结果回显出来（ready 带失败原因 / applied），不用等网络检查。
     updateCall("Status").then(renderUpdateStatus).catch(() => {});

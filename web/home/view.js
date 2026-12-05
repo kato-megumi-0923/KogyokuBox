@@ -195,6 +195,7 @@
 
   function productionSummary() {
     const bits = [];
+    if (state.farmSpeedPct) bits.push(`作物成熟提速 ${state.farmSpeedPct}%`);
     if (state.plantPioneerPct) bits.push(`种植先锋 ${state.plantPioneerPct}%`);
     if (state.waterPioneerPct) bits.push(`浇水先锋 ${state.waterPioneerPct}%`);
     if (state.waterSpeedPct) bits.push(`浇水提速 ${state.waterSpeedPct}%`);
@@ -269,12 +270,24 @@
         const found = E.itemByName(name);
         if (found) map[found.id] = (map[found.id] || 0) + qty;
       }
-      if (!Object.keys(map).length) return false;
+      // data.json 可能是一份空背包；这里也要清掉旧库存，不能因为 map 为空就保留上一份存档。
       state.inventory = map;
       return true;
     } catch (error) {
       return false;
     }
+  }
+
+  async function reloadDataPath(path) {
+    if (!path) return;
+    state.inventoryJsonPath = path;
+    await Promise.all([syncPlotsFromSave(), syncInventoryFromSave()]);
+    $("home-normal").value = state.normalPlots;
+    $("home-fertile").value = state.fertilePlots;
+    $("home-active-production").textContent = productionSummary();
+    if (currentDish) closeRecipe();
+    E.compute();
+    renderTab();
   }
 
   function headerRefresh() {
@@ -567,9 +580,12 @@
     dishRows.replaceChildren();
     for (const item of plan.dishList.slice(0, 12)) {
       const tr = document.createElement("tr");
-      const origin = item.stockOnlyCrafts && item.stockOnlyCrafts === item.crafts
-        ? "纯库存"
-        : item.farmCrafts ? "新种植" : "库存+种植";
+      // 同时用了库存和新种植时，不能因为 farmCrafts 非零就误判成纯新种植。
+      const stockOnly = Number(item.stockOnlyCrafts) || 0;
+      const farm = Number(item.farmCrafts) || 0;
+      const origin = stockOnly > 0 && farm > 0
+        ? "库存+种植"
+        : farm > 0 ? "新种植" : "纯库存";
       const food = item.food;
       // 命中行情加成的单子直接标出来，省得再去行情行里对标签。
       const deal = food.matchedTag && food.marketMult > 1
@@ -626,6 +642,13 @@
     $("home-production-open").addEventListener("click", openProduction);
     $("home-production-done").addEventListener("click", applyProduction);
 
+    // 设置里换数据文件后，烹饪/家园页要立刻换库存和田块，而不是等下一次启动。
+    window.addEventListener("kogyoku:data-path", (event) => {
+      reloadDataPath(event.detail).catch((error) => {
+        $("home-sub").textContent = `切换数据文件失败：${error.message || error}`;
+      });
+    });
+
     $("home-tabs").addEventListener("click", (event) => {
       const button = event.target.closest("[data-tab]");
       if (button) switchTab(button.dataset.tab);
@@ -680,7 +703,8 @@
         const mult = state.usingTomorrowMarket ? 1.35 : Number(state.marketMult) || 1.35;
         const boosts = {};
         for (const tag of tags || []) boosts[tag] = Number(mult.toFixed(2));
-        if (tags && tags.length) state.marketBoosts = boosts;
+        // 目标标签为空也要清掉旧倍率，否则会继续沿用手动模式留下的所有标签加成。
+        state.marketBoosts = boosts;
         headerRefresh();
       }
     });
@@ -794,8 +818,10 @@
   }
 
   function openDishById(id) {
-    if (!E.raw || !Array.isArray(E.raw.foods)) return false;
-    const food = E.raw.foods.find((candidate) => String(candidate.id) === String(id));
+    if (!E.raw || !Array.isArray(E.foods)) return false;
+    // E.raw.foods 是原始数据，没有 effectivePrice / inventoryCraftable 等计算字段；
+    // 必须从 compute() 生成的 E.foods 里取，否则详情会全部显示「—」。
+    const food = E.foods.find((candidate) => String(candidate.id) === String(id));
     if (!food) return false;
     // 从加工/仓库跳进来时先回到收益页并把筛选放宽，保证目标料理在列表里可见。
     state.tierFilter = "all";

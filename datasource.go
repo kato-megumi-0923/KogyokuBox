@@ -228,6 +228,11 @@ func readModInfo(root string) modInfo {
 }
 
 func readExportPointer(root string) exportPointer {
+	// 手动选择的文件不一定位于 AzurLua 的 state\home.inventory 下；
+	// inferLoaderRoot 可能返回空字符串，不能把空 root 当成当前工作目录去读。
+	if strings.TrimSpace(root) == "" {
+		return exportPointer{}
+	}
 	raw, err := readTextFile(filepath.Join(root, "state", "home.inventory", "source.json"))
 	if err != nil {
 		return exportPointer{}
@@ -295,10 +300,10 @@ func inspectExport(path string) (exportInfo, error) {
 		Format    string `json:"format"`
 		Schema    int    `json:"schema"`
 		Inventory *struct {
-			PlayerUID string          `json:"player_uid"`
-			PlayerName string         `json:"player_name"`
-			ItemCount int             `json:"item_count"`
-			Items     json.RawMessage `json:"items"`
+			PlayerUID  string          `json:"player_uid"`
+			PlayerName string          `json:"player_name"`
+			ItemCount  int             `json:"item_count"`
+			Items      json.RawMessage `json:"items"`
 		} `json:"inventory"`
 		PetsExport *struct {
 			TotalPets int `json:"total_pets"`

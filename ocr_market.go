@@ -162,7 +162,9 @@ func splitEventTags(s string) []string {
 }
 
 func (InventoryService) SyncOnlineMarket() (OnlineMarketResult, error) {
-	client := &http.Client{Timeout: 12 * time.Second}
+	// promilia.wiki 在部分网络下只能通过 Windows 系统代理访问（Clash/v2rayN
+	// 默认只改系统代理，不设置环境变量），所以复用更新器那套代理选择。
+	client := updateHTTPClient(12 * time.Second)
 	req, err := http.NewRequest("GET", "https://promilia.wiki/api/home/v1/market", nil)
 	if err != nil {
 		return OnlineMarketResult{}, err
@@ -200,6 +202,7 @@ func (InventoryService) SyncOnlineMarket() (OnlineMarketResult, error) {
 
 	itemPrices := map[string]int{}
 	itemPercents := map[string]int{}
+	percentCounts := map[int]int{}
 	defaultMult := 1.35
 	for _, p := range apiResp.Snapshot.Prices {
 		if p.ItemID == "" {
@@ -210,8 +213,19 @@ func (InventoryService) SyncOnlineMarket() (OnlineMarketResult, error) {
 		}
 		if p.MarketPercent > 0 {
 			itemPercents[p.ItemID] = p.MarketPercent
-			defaultMult = 1.0 + float64(p.MarketPercent)/100.0
+			percentCounts[p.MarketPercent]++
 		}
+	}
+	// 接口可能给不同商品返回不同加成；取出现次数最多的比例作为默认倍率，
+	// 次数相同则取较高的比例，避免结果依赖商品遍历顺序。
+	bestPercent, bestCount := 0, 0
+	for percent, count := range percentCounts {
+		if count > bestCount || (count == bestCount && percent > bestPercent) {
+			bestPercent, bestCount = percent, count
+		}
+	}
+	if bestPercent > 0 {
+		defaultMult = 1.0 + float64(bestPercent)/100.0
 	}
 
 	return OnlineMarketResult{

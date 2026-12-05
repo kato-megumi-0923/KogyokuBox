@@ -110,7 +110,8 @@
     const pioneerReduce = Math.min(0.6, (Number(state.plantPioneerPct || 0) + Number(state.waterPioneerPct || 0)) / 100);
     const techReduce = (state.techTool1 ? 0.05 : 0) + (state.techTool2 ? 0.05 : 0);
     const speedDiv = 1 + Number(state.waterSpeedPct || 0) / 100;
-    return Math.max(0.2, ((1 - pioneerReduce) * (1 - techReduce)) / speedDiv);
+    const farmSpeedDiv = 1 + Number(state.farmSpeedPct || 0) / 100;
+    return Math.max(0.2, ((1 - pioneerReduce) * (1 - techReduce)) / (speedDiv * farmSpeedDiv));
   }
 
   function getEffectiveCraftSpeedFactor() {
@@ -779,6 +780,7 @@
       if (Number.isFinite(loaded.normalPlots) && loaded.normalPlots >= 0) state.normalPlots = loaded.normalPlots;
       if (Number.isFinite(loaded.fertilePlots) && loaded.fertilePlots >= 0) state.fertilePlots = loaded.fertilePlots;
       if (!loaded.plotsSet && state.normalPlots === 0 && state.fertilePlots === 0) state.normalPlots = 12;
+      if (Number.isFinite(loaded.farmSpeedPct)) state.farmSpeedPct = loaded.farmSpeedPct;
       if (Number.isFinite(loaded.plantPioneerPct)) state.plantPioneerPct = loaded.plantPioneerPct;
       if (Number.isFinite(loaded.waterPioneerPct)) state.waterPioneerPct = loaded.waterPioneerPct;
       if (Number.isFinite(loaded.waterSpeedPct)) state.waterSpeedPct = loaded.waterSpeedPct;

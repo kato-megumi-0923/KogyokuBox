@@ -158,7 +158,7 @@ function judgeReleasePet(pet, context) {
   if (pet.hero_id != null && String(pet.hero_id) !== "0" && String(pet.hero_id) !== "") add("已绑角色");
   if (Number(pet.mount_roulette_pos) > 0) add("坐骑轮盘");
   if (pet.is_lock) add("已锁定");
-  if (Number(pet.special) > 0 || pet.is_color || pet.is_flash || pet.is_special) add("异色/闪光/星彩");
+  if (Number(pet.special) > 0 || Number(pet.color) > 0 || pet.is_color || pet.is_flash || pet.is_special) add("异色/闪光/星彩");
   // 野外捕获的进化体也会自带阶数，rank 无法证明玩家投入过培养资源。
   if (Number(pet.favor_lv) >= 2) add(`好感 Lv.${pet.favor_lv}`);
   if ((pet.comprehension ?? []).some(item => item.feed_fruit)) add("已喂果子", true);
@@ -201,6 +201,10 @@ function judgeReleasePet(pet, context) {
       optionalTalents.push(`对口 Lv.3 天赋（非前${config.matchedTalentLaborTopN}）：${info.name ?? talentId}`);
     } else if (config.protectMatchedLv3Talent) {
       add(`对口 Lv.3 天赋：${info.name ?? talentId}`);
+    } else {
+      // 关闭“保护对口 Lv.3”时不能把这类奇波直接落到 safe_release：
+      // 它仍然是可用的备选狗粮，应进入 fodder_optional。
+      optionalTalents.push(`对口 Lv.3 天赋（前${config.matchedTalentLaborTopN}，未启用保护）：${info.name ?? talentId}`);
     }
   }
   if (Number(pet.mount_speed) > 0) {

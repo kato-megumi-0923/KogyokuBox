@@ -121,9 +121,9 @@ func (im *rgbImg) at(x, y int) (uint8, uint8, uint8) {
 }
 
 type gridCell struct {
-	row, col           int
-	cx0, cy0, cx1      int
-	by0, by1           int
+	row, col      int
+	cx0, cy0, cx1 int
+	by0, by1      int
 }
 
 func detectBackpackGrid(im *rgbImg) []gridCell {
@@ -835,8 +835,8 @@ func (InventoryService) RecognizeImage(dataURL string) (RecognizeResult, error) 
 
 	rgb := toRGBImg(img)
 	cells := detectBackpackGrid(rgb)
-	var warehouseCells []gridCell
-	allCells := cells
+	warehouseCells := detectSeedWarehouseSlots(rgb)
+	allCells := append(append([]gridCell{}, cells...), warehouseCells...)
 
 	type rawMatch struct {
 		cell  gridCell

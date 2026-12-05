@@ -251,8 +251,12 @@ func (PetLibrary) UsePath(path string) (string, error) {
 	if !strings.EqualFold(filepath.Ext(chosen), ".json") {
 		return "", fmt.Errorf("仅支持 .json 文件")
 	}
-	if _, err := os.Stat(chosen); err != nil {
+	info, err := os.Stat(chosen)
+	if err != nil {
 		return "", fmt.Errorf("无法访问文件: %w", err)
+	}
+	if info.IsDir() {
+		return "", fmt.Errorf("路径是文件夹")
 	}
 	if err := writePetConfig(chosen); err != nil {
 		return "", fmt.Errorf("无法保存路径：%w", err)
@@ -320,14 +324,24 @@ func (PetLibrary) LoadCache() (PetSnapshot, error) {
 	return snapshot, nil
 }
 
-// Forget drops the remembered path.
+// Forget drops the remembered path from both the current app data directory
+// and the legacy KiboBox / KiboSelector directories. readPetConfig falls back
+// to those old directories, so removing only the new file would resurrect them.
 func (PetLibrary) Forget() error {
-	file, err := petSourceFile()
-	if err != nil {
-		return err
+	files := make([]string, 0, 3)
+	if file, err := petSourceFile(); err == nil {
+		files = append(files, file)
 	}
-	if err := os.Remove(file); err != nil && !os.IsNotExist(err) {
-		return err
+	if local := os.Getenv("LOCALAPPDATA"); local != "" {
+		for _, dir := range []string{"KiboBox", "KiboSelector"} {
+			files = append(files, filepath.Join(local, dir, "pets-source.json"))
+		}
 	}
-	return nil
+	var firstErr error
+	for _, file := range files {
+		if err := os.Remove(file); err != nil && !os.IsNotExist(err) && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
 }

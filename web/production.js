@@ -115,6 +115,8 @@
 
   async function loadInventory() {
     const path = state.settings && state.settings.inventoryJsonPath;
+    // 物品详情缓存只对应当前 inventory；换文件或重读前必须清掉。
+    state.detailNameIndex = null;
     if (!path) {
       state.inventoryError = "未连接游戏数据。可在右上角「设置 → 数据导入」点「重新检测」，或手动选择导出的 data.json。";
       return null;
@@ -988,8 +990,8 @@
     }
     if (state.storageSelectedName === name) {
       scrollIntoViewSoft(document.querySelector(state.storageViewMode === "list"
-        ? `#storage-rows tr[data-name="${name}"]`
-        : `#storage-card-grid [data-name="${name}"]`));
+        ? `#storage-rows tr[data-name="${CSS.escape(String(name))}"]`
+        : `#storage-card-grid [data-name="${CSS.escape(String(name))}"]`));
       return;
     }
     state.storageSelectedName = name;
@@ -997,8 +999,8 @@
     renderStorage(true);
     requestAnimationFrame(() => {
       const target = document.querySelector(state.storageViewMode === "list"
-        ? `#storage-rows tr[data-name="${name}"]`
-        : `#storage-card-grid [data-name="${name}"]`);
+        ? `#storage-rows tr[data-name="${CSS.escape(String(name))}"]`
+        : `#storage-card-grid [data-name="${CSS.escape(String(name))}"]`);
       if (!target) return;
       target.classList.add("is-jump");
       setTimeout(() => target.classList.remove("is-jump"), 600);
@@ -1332,7 +1334,10 @@
       renderCraftChips();
       if (!$("view-craft").hidden) renderCraft(true);
       if (!$("view-storage").hidden) renderStorage(true);
-    })();
+    })().finally(() => {
+      // 失败时也要释放，否则后续 ensure() 会一直复用这个 rejected promise，无法重试。
+      state.loading = null;
+    });
     return state.loading;
   }
 
