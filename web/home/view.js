@@ -883,8 +883,16 @@
     if (first) openRecipe(first, 10, true);
   }
 
-  window.HomePageReady = boot().catch((error) => {
-    const sub = $("home-sub");
-    if (sub) sub.textContent = `数据加载失败：${error.message || error}`;
-  });
+  // 首次进入时启动；失败后清掉 booted 和缓存的 Promise，下次切回来可以重试。
+  window.HomePageBoot = function startHomePage() {
+    if (window.HomePageReady) return window.HomePageReady;
+    window.HomePageReady = boot().catch((error) => {
+      const sub = $("home-sub");
+      if (sub) sub.textContent = `数据加载失败：${error.message || error}`;
+      booted = false;
+      window.HomePageReady = null;
+      throw error;
+    });
+    return window.HomePageReady;
+  };
 })();

@@ -1891,6 +1891,8 @@ function ensureHomeLoaded() {
       notice.textContent = String(error.message || error);
       view.replaceChildren(notice);
       homeAssets = null;
+      // 让 preparePageAssets 感知失败，下次切页才能重新尝试。
+      throw error;
     });
   return homeAssets;
 }
@@ -1899,19 +1901,17 @@ function preparePageAssets(name) {
   if (name === "home") {
     if (!homePageReady) {
       homePageReady = ensureHomeLoaded()
-        .then(() => window.HomePageReady)
-        .catch(() => {
+        .then(() => window.HomePageBoot ? window.HomePageBoot() : window.HomePageReady)
+        .catch((error) => {
           homePageReady = null;
+          throw error;
         });
     }
     return homePageReady;
   }
   if (name === "craft" || name === "storage") {
-    if (!productionPageReady) {
-      productionPageReady = Promise.resolve(window.ProductionPage?.ensure?.()).catch(() => {
-        productionPageReady = null;
-      });
-    }
+    // 每次切入都调用 ensure()：它会重读设置；首次加载和失败重试仍由 load() 去重。
+    productionPageReady = Promise.resolve(window.ProductionPage?.ensure?.());
     return productionPageReady;
   }
   return null;
@@ -1924,7 +1924,13 @@ async function setPage(name, focus = false) {
   // 烹饪/加工/仓库的数据和首屏渲染是异步的。先等它们画完再截转场，
   // 否则首切时上半页已经出来、下半页还是空的，会看到明显的割裂。
   const ready = target !== previous ? preparePageAssets(target) : null;
-  if (ready) await ready;
+  if (ready) {
+    try {
+      await ready;
+    } catch {
+      // 页面内部已经显示加载失败原因；这里继续切页，避免卡在旧页面。
+    }
+  }
   if (request !== pageSwitchSerial || page !== previous) return;
   page = target;
   for (const button of byId("view-tabs").querySelectorAll("[data-view]")) {
@@ -4815,16 +4821,8 @@ async function start() {
   } catch {
     // Fall back to the default page.
   }
-  setPage(savedPage);
-  let savedLive = false;
-  try {
-    savedLive = localStorage.getItem(liveKey) === "1";
-  } catch {
-    // Off by default.
-  }
-  setPetsLive(savedLive, { persist: false });
   // 仓库页换成统一数据文件时，奇波页也跟着换，不用再手动选一次。
-  // 先注册监听，再启动检测；否则启动时 probeDataSource() 找到新路径会漏掉刷新。
+  // 先注册监听，再切页和启动检测；否则启动时 probeDataSource() 找到新路径会漏掉刷新。
   window.addEventListener("kogyoku:data-path", (event) => {
     const path = event.detail;
     if (!path) return;
@@ -4833,6 +4831,16 @@ async function start() {
     petSize = 0;
     if (page === "pets" || page === "catalog") refreshPets();
   });
+  // 等首屏切完再启动 live 检测和 data-path 探测，避免 setPage 还在加载时
+  // 用旧的 page 值误触发奇波刷新，或漏掉家园页刚绑好的 data-path 监听。
+  await setPage(savedPage);
+  let savedLive = false;
+  try {
+    savedLive = localStorage.getItem(liveKey) === "1";
+  } catch {
+    // Off by default.
+  }
+  setPetsLive(savedLive, { persist: false });
   // Go 侧启动时已经检测过一次；这里补一次是为了把状态显示到设置页，并接住检测期间才出现的文件。
   probeDataSource();
   if (hasPetBridge()) {

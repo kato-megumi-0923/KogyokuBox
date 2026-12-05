@@ -1313,6 +1313,7 @@
   // ---------- 入口 ----------
 
   async function load() {
+    if (state.loaded) return;
     if (state.loading) return state.loading;
     state.loading = (async () => {
       const [crafting, cooking] = await Promise.all([
@@ -1366,6 +1367,8 @@
         empty.hidden = false;
         empty.textContent = `数据加载失败：${error.message || error}`;
       }
+      // 让调用方知道失败，下一次切页才能重新加载。
+      throw error;
     });
   }
 
