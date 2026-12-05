@@ -281,6 +281,9 @@ h1, h2, h3, p { margin-top: 0; }
 .result-title { display: flex; align-items: baseline; gap: 11px; }
 .result-title h2 { font-size: 22px; margin: 0; letter-spacing: -.025em; }
 .result-title span { font-size: 13px; color: var(--muted); }
+/* 范围切换时计数会从“215 / 215 只”变短成“29 / 29 只”。
+   给计数留固定宽度，右侧三个范围按钮才不会跟着标题整组前移。 */
+#result-count { min-width: 5.5em; font-variant-numeric: tabular-nums; }
 .result-tools { flex-wrap: wrap; }
 .direction { width: 36px; }
 /* 唯一一套分段控件：顶部功能标签、我的奇波子标签、图鉴的三组切换共用同一套
