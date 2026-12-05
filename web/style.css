@@ -301,6 +301,8 @@ h1, h2, h3, p { margin-top: 0; }
 .card {
   display: block; text-align: left; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: var(--paper); padding: 0;
   transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease; min-width: 0;
+  /* 图鉴 200+ 张卡，切页时只排版视口附近的卡，避免整页样式重算。 */
+  content-visibility: auto; contain-intrinsic-size: auto 300px;
 }
 .card:hover { transform: translateY(-3px); border-color: var(--muted); box-shadow: 0 8px 22px #16161f15; }
 .capture-point-list {
@@ -962,6 +964,7 @@ img[data-art="pixel"] { image-rendering: pixelated; }
   display: grid; align-content: start; gap: 5px; text-align: left; padding: 10px; min-width: 0;
   background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
   transition: transform var(--snappy-duration) var(--snappy-ease), border-color .18s ease-out, box-shadow .18s ease-out;
+  content-visibility: auto; contain-intrinsic-size: auto 220px;
 }
 .pet-card:hover { transform: translateY(-2px); border-color: var(--muted); box-shadow: 0 8px 22px #16161f15; }
 .pet-card[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px transparent; }

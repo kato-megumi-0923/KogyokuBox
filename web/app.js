@@ -49,13 +49,18 @@ function tabMotionDirection(fromButton, toButton, fallback = 1) {
   return toLeft > fromLeft ? -1 : 1;
 }
 
-function enterView(node, { x = 0, y = 0, opacity = .25, duration = motionPage, easing = motionEase } = {}) {
+function enterView(node, { x = 0, y = 0, opacity = .25, duration = motionPage, easing = motionEase, shadow = "" } = {}) {
   entrances.get(node)?.cancel();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  entrances.set(node, node.animate([
+  const frames = [
     { opacity, transform: `translate3d(${x}px, ${y}px, 0)` },
     { opacity: 1, transform: "translate3d(0, 0, 0)" },
-  ], { duration, easing }));
+  ];
+  if (shadow) {
+    frames[0].boxShadow = shadow;
+    frames[1].boxShadow = "0 0 0 #00000000";
+  }
+  entrances.set(node, node.animate(frames, { duration, easing }));
 }
 
 let activeSurfaceTransition = null;
@@ -63,14 +68,129 @@ let surfaceTransitionCleanup = null;
 let surfaceTransitionSerial = 0;
 const surfaceTransitionOwners = new WeakMap();
 
-// 页面和二级面板共用同一套转场：一级页固定旧画面、新画面从方向滑入；
-// 二级面板仍保留交叉淡入。View Transition 不可用时退回单边 enterView。
+// 页面和二级面板共用同一套转场：旧画面留在原处滑出并淡掉，新画面从
+// 按钮方向滑入。这里用 WAAPI 直接动真实节点，不再让 View Transition
+// 截整页快照：图鉴/仓库这种几千个节点的页面，截图和重建样式会卡 70~100ms。
+function animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { crossfade = true } = {}) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!oldNode || !nextNode || oldNode === nextNode || reduced) {
+    update();
+    if (oldNode !== nextNode && nextNode) enterView(nextNode, enter);
+    return;
+  }
+  if (!crossfade) {
+    // 一级页是整页切换，旧页再淡出会变成两层内容叠在一起的重影；
+    // 直接让旧页退出，新页从点击方向整幅盖入。
+    surfaceTransitionCleanup?.();
+    surfaceTransitionCleanup = null;
+    update();
+    enterView(nextNode, { ...enter, opacity: 1 });
+    return;
+  }
+
+  // 先把上一次还没收尾的转场清掉，再量节点位置和样式；否则会把
+  // 上一次留下的 inline position/overflow 当成这次要恢复的基准。
+  surfaceTransitionCleanup?.();
+  surfaceTransitionCleanup = null;
+  const parent = oldNode.parentElement;
+  const oldRect = oldNode.getBoundingClientRect();
+  const parentRect = parent?.getBoundingClientRect();
+  if (!parent || !parentRect) {
+    update();
+    enterView(nextNode, enter);
+    return;
+  }
+
+  // 把旧画面脱离文档流盖在原位置，避免和新画面同时占布局高度。
+  const oldStyle = {
+    position: oldNode.style.position, left: oldNode.style.left, top: oldNode.style.top,
+    width: oldNode.style.width, height: oldNode.style.height, margin: oldNode.style.margin,
+    zIndex: oldNode.style.zIndex, pointerEvents: oldNode.style.pointerEvents,
+    overflow: oldNode.style.overflow, boxSizing: oldNode.style.boxSizing,
+  };
+  const parentStyle = { position: parent.style.position, overflowX: parent.style.overflowX };
+  const parentWasStatic = getComputedStyle(parent).position === "static";
+  const travel = Math.abs(Number(enter.x) || innerTravel());
+  const exitDuration = Math.min(240, Number(enter.duration) || 420);
+  const shadow = direction < 0 ? "-18px 0 32px #0000001f" : "18px 0 32px #0000001f";
+
+  let oldAnimation;
+  let nextAnimation;
+  let oldHiddenAfterUpdate = oldNode.hidden;
+  let cleaned = false;
+  let cleanupTimer = 0;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearTimeout(cleanupTimer);
+    oldAnimation?.cancel();
+    nextAnimation?.cancel();
+    // 各页面自己的 update() 决定旧节点最终是否 hidden：一级页和
+    // 图鉴面板会 hide，奇波仓库则靠 data-pets-tab 的 CSS 隐藏。
+    oldNode.hidden = oldHiddenAfterUpdate;
+    Object.assign(oldNode.style, oldStyle);
+    if (parentWasStatic) parent.style.position = parentStyle.position;
+    parent.style.overflowX = parentStyle.overflowX;
+    if (surfaceTransitionCleanup === cleanup) surfaceTransitionCleanup = null;
+  };
+
+  surfaceTransitionCleanup = cleanup;
+  entrances.get(oldNode)?.cancel();
+  entrances.get(nextNode)?.cancel();
+
+  try {
+    if (parentWasStatic) parent.style.position = "relative";
+    parent.style.overflowX = "clip";
+    Object.assign(oldNode.style, {
+      position: "absolute",
+      left: `${oldRect.left - parentRect.left}px`,
+      top: `${oldRect.top - parentRect.top}px`,
+      width: `${oldRect.width}px`,
+      height: `${Math.min(oldRect.height, window.innerHeight)}px`,
+      margin: "0",
+      zIndex: "3",
+      pointerEvents: "none",
+      overflow: "clip",
+      boxSizing: "border-box",
+    });
+    update();
+    oldHiddenAfterUpdate = oldNode.hidden;
+    oldNode.hidden = false;
+    nextNode.hidden = false;
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+
+  oldAnimation = oldNode.animate([
+    { opacity: 1, transform: "translate3d(0, 0, 0)" },
+    { opacity: 0, transform: `translate3d(${-direction * travel}px, 0, 0)` },
+  ], { duration: exitDuration, easing: innerEase, fill: "both" });
+  nextAnimation = nextNode.animate([
+    {
+      opacity: enter.opacity ?? .25,
+      transform: `translate3d(${direction * travel}px, 0, 0)`,
+      boxShadow: shadow,
+    },
+    { opacity: 1, transform: "translate3d(0, 0, 0)", boxShadow: "0 0 0 #00000000" },
+  ], { duration: enter.duration ?? 420, easing: enter.easing ?? innerEase, fill: "both" });
+
+  cleanupTimer = setTimeout(cleanup, (enter.duration ?? 420) + 250);
+  Promise.allSettled([oldAnimation.finished, nextAnimation.finished]).then(cleanup);
+}
+
+// 页面和二级面板共用同一套转场。默认走轻量的 WAAPI 平移；需要截图式
+// 转场时才显式打开 View Transition。
 function swapSurfaces(oldNode, nextNode, update, {
-  name = "inner-page", direction = 1,
+  name = "inner-page", direction = 1, viewTransition = false, crossfade = true,
   enter = { x: 28 * Math.sign(direction || 1), opacity: .3, duration: motionSwap },
 } = {}) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!oldNode || !nextNode || oldNode === nextNode || reduced || !document.startViewTransition) {
+  if (!viewTransition || !document.startViewTransition) {
+    animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { crossfade });
+    return;
+  }
+  if (!oldNode || !nextNode || oldNode === nextNode || reduced) {
     update();
     if (oldNode !== nextNode && nextNode) enterView(nextNode, enter);
     return;
@@ -684,7 +804,7 @@ function setCatalogSubview(next, animate = true) {
     swapSurfaces(panels[previous], panels[target], applyPanel, {
       name: "inner-page",
       direction,
-      enter: { x: innerTravel() * direction, opacity: .35, duration: 360, easing: innerEase },
+      enter: { x: innerTravel() * direction, opacity: 1, duration: 360, easing: innerEase },
     });
   } else {
     applyPanel();
@@ -1973,7 +2093,13 @@ async function setPage(name, focus = false) {
     swapSurfaces(previousView, nextView, applyPage, {
       name: "app-page",
       direction,
-      enter: { x: direction * 120, opacity: .16, duration: motionPage + 40 },
+      crossfade: false,
+      enter: {
+        x: direction * innerTravel(),
+        opacity: 1,
+        duration: motionPage + 40,
+        shadow: direction < 0 ? "-18px 0 32px #0000001f" : "18px 0 32px #0000001f",
+      },
     });
   } else {
     applyPage();
@@ -3314,7 +3440,7 @@ function setPetsTab(name) {
     swapSurfaces(oldPanel, nextPanel, applyTab, {
       name: "inner-page",
       direction,
-      enter: { x: innerTravel() * direction, opacity: .35, duration: 360, easing: innerEase },
+      enter: { x: innerTravel() * direction, opacity: 1, duration: 360, easing: innerEase },
     });
   } else {
     applyTab();

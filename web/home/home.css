@@ -728,6 +728,8 @@ html[data-theme="dark"] :is(#view-home, #view-craft, #view-storage) {
   color: var(--ink);
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  /* 仓库 400 张卡、加工 99 张卡；切页时跳过视口外的排版和绘制。 */
+  content-visibility: auto; contain-intrinsic-size: auto 110px;
 }
 :is(#view-craft, #view-storage) .craft-card:hover { border-color: var(--line-strong); box-shadow: 0 8px 20px -18px #15152255; }
 :is(#view-craft, #view-storage) .craft-card[data-active="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 8px 20px -18px #bd354b55; }
