@@ -1923,6 +1923,13 @@ async function setPage(name, focus = false) {
   }
   const previousView = previous !== page ? viewNodes.get(previous) : null;
   const nextView = viewNodes.get(page);
+  // 目标按钮在旧按钮右边：新页面从左侧滑入，整体向右平移；
+  // 目标按钮在左边则反向。这样动效方向和点击方向一致。
+  const previousTab = byId("view-tabs").querySelector(`[data-view="${previous}"]`);
+  const nextTab = byId("view-tabs").querySelector(`[data-view="${page}"]`);
+  const previousLeft = previousTab?.getBoundingClientRect().left;
+  const nextLeft = nextTab?.getBoundingClientRect().left;
+  const direction = Number.isFinite(previousLeft) && Number.isFinite(nextLeft) && nextLeft > previousLeft ? -1 : 1;
   const applyPage = () => {
     for (const [name, view] of viewNodes) view.hidden = name !== page;
     // 动画只在「我的奇波」页跑，切走时停掉，避免隐藏页面在后台持续换图。
@@ -1940,16 +1947,16 @@ async function setPage(name, focus = false) {
     if (pageWidth) document.documentElement.style.setProperty("--app-page-width", `${pageWidth}px`);
     // 先回到顶部再截旧页，否则长页在滚动位置截、短页从零截，会出现纵向错位。
     byId("main-content").scrollTo(0, 0);
-    // 一级导航统一使用同向水平滑动，不按标签顺序改变方向。
+    // 一级导航按左右位置决定进入方向，不再固定同向。
     swapSurfaces(previousView, nextView, applyPage, {
       name: "app-page",
-      direction: 1,
-      enter: { x: 120, opacity: .16, duration: motionPage + 40 },
+      direction,
+      enter: { x: direction * 120, opacity: .16, duration: motionPage + 40 },
     });
   } else {
     applyPage();
     if (previous !== page && nextView) {
-      enterView(nextView, { x: 100, opacity: .28, duration: motionPage });
+      enterView(nextView, { x: direction * 100, opacity: .28, duration: motionPage });
     }
   }
   try {
