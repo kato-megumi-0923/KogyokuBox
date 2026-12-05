@@ -22,9 +22,10 @@
   }
 
   const PANES_ORDER = ["income", "crops", "plan"];
-  const PANE_EASE = "cubic-bezier(.22, 1, .36, 1)";
-  const PANE_MOTION = 230;
+  const PANE_EASE = "cubic-bezier(.22, .61, .36, 1)";
+  const PANE_MOTION = 360;
   const paneEntrances = new WeakMap();
+  const paneTravel = () => Math.max(72, Math.round(window.innerWidth * 0.1));
 
   function activePane() {
     return document.querySelector(`[data-pane="${tab}"]`);
@@ -45,7 +46,7 @@
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     paneEntrances.get(node)?.cancel();
     paneEntrances.set(node, node.animate([
-      { opacity: 0.28, transform: `translate3d(${28 * direction}px, 0, 0)` },
+      { opacity: 0.28, transform: `translate3d(${paneTravel() * direction}px, 0, 0)` },
       { opacity: 1, transform: "translate3d(0, 0, 0)" },
     ], { duration: PANE_MOTION, easing: PANE_EASE }));
   }

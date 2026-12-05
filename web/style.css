@@ -72,7 +72,7 @@ a { color: var(--accent); text-underline-offset: 4px; }
   animation: none;
   opacity: 1;
 }
-::view-transition-group(inner-page) { animation-duration: 220ms; animation-timing-function: var(--pane-ease); }
+::view-transition-group(inner-page) { animation: none; }
 :root[data-swap-direction="forward"]::view-transition-old(app-page),
 :root[data-swap-direction="back"]::view-transition-old(app-page) {
   animation: none;
@@ -85,17 +85,22 @@ a { color: var(--accent); text-underline-offset: 4px; }
 :root[data-swap-direction="back"]::view-transition-new(app-page) {
   animation: page-in-back 320ms var(--pane-ease) both;
 }
-:root[data-swap-direction="forward"]::view-transition-old(inner-page) {
-  animation: inner-out-forward 150ms var(--pane-ease) both;
+:root[data-swap-direction="forward"]::view-transition-old(inner-page),
+:root[data-swap-direction="back"]::view-transition-old(inner-page) {
+  animation: none;
+  opacity: 0;
+  transform: none;
+}
+:root[data-swap-direction="forward"]::view-transition-new(inner-page),
+:root[data-swap-direction="back"]::view-transition-new(inner-page) {
+  background: var(--canvas);
+  box-shadow: -18px 0 32px #0000001f;
 }
 :root[data-swap-direction="forward"]::view-transition-new(inner-page) {
-  animation: inner-in-forward 220ms var(--pane-ease) both;
-}
-:root[data-swap-direction="back"]::view-transition-old(inner-page) {
-  animation: inner-out-back 150ms var(--pane-ease) both;
+  animation: inner-page-in-forward 420ms cubic-bezier(.22, .61, .36, 1) both;
 }
 :root[data-swap-direction="back"]::view-transition-new(inner-page) {
-  animation: inner-in-back 220ms var(--pane-ease) both;
+  animation: inner-page-in-back 420ms cubic-bezier(.22, .61, .36, 1) both;
 }
 @keyframes page-in-forward {
   from { transform: translate3d(10vw, 0, 0); }
@@ -103,17 +108,11 @@ a { color: var(--accent); text-underline-offset: 4px; }
 @keyframes page-in-back {
   from { transform: translate3d(-10vw, 0, 0); }
 }
-@keyframes inner-out-forward {
-  to { opacity: 0; transform: translate3d(-14px, 0, 0); }
+@keyframes inner-page-in-forward {
+  from { transform: translate3d(10vw, 0, 0); }
 }
-@keyframes inner-in-forward {
-  from { opacity: 0; transform: translate3d(28px, 0, 0); }
-}
-@keyframes inner-out-back {
-  to { opacity: 0; transform: translate3d(14px, 0, 0); }
-}
-@keyframes inner-in-back {
-  from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+@keyframes inner-page-in-back {
+  from { transform: translate3d(-10vw, 0, 0); }
 }
 @media (forced-colors: none) {
   .shell::-webkit-scrollbar { width: 12px; height: 12px; }

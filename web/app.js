@@ -30,9 +30,14 @@ const compareNumber = new Intl.Collator("zh-CN", { numeric: true });
 const compareText = new Intl.Collator("zh-CN");
 const byId = id => document.getElementById(id);
 const motionEase = "cubic-bezier(.22, 1, .36, 1)";
+const innerEase = "cubic-bezier(.22, .61, .36, 1)";
 const motionPage = 230;
 const motionSwap = 190;
 const entrances = new WeakMap();
+
+function innerTravel() {
+  return Math.max(72, Math.round(window.innerWidth * 0.1));
+}
 
 // 目标按钮在旧按钮右边时返回 -1：新画面从左侧滑入，整体向右平移；
 // 目标在左边则返回 1，新画面从右侧滑入。和一级导航保持同一套方向语义。
@@ -44,13 +49,13 @@ function tabMotionDirection(fromButton, toButton, fallback = 1) {
   return toLeft > fromLeft ? -1 : 1;
 }
 
-function enterView(node, { x = 0, y = 0, opacity = .25, duration = motionPage } = {}) {
+function enterView(node, { x = 0, y = 0, opacity = .25, duration = motionPage, easing = motionEase } = {}) {
   entrances.get(node)?.cancel();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   entrances.set(node, node.animate([
     { opacity, transform: `translate3d(${x}px, ${y}px, 0)` },
     { opacity: 1, transform: "translate3d(0, 0, 0)" },
-  ], { duration, easing: motionEase }));
+  ], { duration, easing }));
 }
 
 let activeSurfaceTransition = null;
@@ -679,7 +684,7 @@ function setCatalogSubview(next, animate = true) {
     swapSurfaces(panels[previous], panels[target], applyPanel, {
       name: "inner-page",
       direction,
-      enter: { x: 28 * direction, opacity: .35, duration: motionSwap },
+      enter: { x: innerTravel() * direction, opacity: .35, duration: 360, easing: innerEase },
     });
   } else {
     applyPanel();
@@ -3303,7 +3308,7 @@ function setPetsTab(name) {
     swapSurfaces(oldPanel, nextPanel, applyTab, {
       name: "inner-page",
       direction,
-      enter: { x: 28 * direction, opacity: .35, duration: motionSwap },
+      enter: { x: innerTravel() * direction, opacity: .35, duration: 360, easing: innerEase },
     });
   } else {
     applyTab();
@@ -4178,7 +4183,12 @@ function bindEvents() {
       catalogGuideTab = next;
       renderHomesteadGuides(true);
       const direction = tabMotionDirection(previousButton, button);
-      enterView(byId("guide-panel-content"), { x: 28 * direction, opacity: .35, duration: motionSwap });
+      enterView(byId("guide-panel-content"), {
+        x: innerTravel() * direction,
+        opacity: .35,
+        duration: 420,
+        easing: innerEase,
+      });
     });
   }
   for (const button of byId("catalog-scope").querySelectorAll("button[data-scope]")) {
