@@ -1904,6 +1904,10 @@ function setPage(name, focus = false) {
     }
   };
   if (previous !== page && previousView && nextView) {
+    // group 宽度必须跟页面内容宽度一致；用视口宽度会把快照横向拉宽，
+    // 转场结束时再恢复实际宽度，看起来就是“画面突然缩一下”。
+    const pageWidth = previousView.getBoundingClientRect().width;
+    if (pageWidth) document.documentElement.style.setProperty("--app-page-width", `${pageWidth}px`);
     // 先回到顶部再截旧页，否则长页在滚动位置截、短页从零截，会出现纵向错位。
     byId("main-content").scrollTo(0, 0);
     // 一级导航统一使用同向水平滑动，不按标签顺序改变方向。
