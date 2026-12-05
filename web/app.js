@@ -1912,12 +1912,12 @@ function setPage(name, focus = false) {
     swapSurfaces(previousView, nextView, applyPage, {
       name: "app-page",
       direction: 1,
-      enter: { x: 22, opacity: .16, duration: motionPage + 40 },
+      enter: { x: 120, opacity: .16, duration: motionPage + 40 },
     });
   } else {
     applyPage();
     if (previous !== page && nextView) {
-      enterView(nextView, { x: 16, opacity: .28, duration: motionPage });
+      enterView(nextView, { x: 100, opacity: .28, duration: motionPage });
     }
   }
   try {

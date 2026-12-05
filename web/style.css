@@ -77,16 +77,16 @@ a { color: var(--accent); text-underline-offset: 4px; }
   animation: inner-in-back 220ms var(--pane-ease) both;
 }
 @keyframes page-out-forward {
-  to { opacity: 0; transform: translate3d(-24px, 0, 0) scale(.992); }
+  to { opacity: 0; transform: translate3d(-10vw, 0, 0); }
 }
 @keyframes page-in-forward {
-  from { opacity: 0; transform: translate3d(30px, 0, 0) scale(.994); }
+  from { opacity: 0; transform: translate3d(10vw, 0, 0); }
 }
 @keyframes page-out-back {
-  to { opacity: 0; transform: translate3d(24px, 0, 0) scale(.992); }
+  to { opacity: 0; transform: translate3d(10vw, 0, 0); }
 }
 @keyframes page-in-back {
-  from { opacity: 0; transform: translate3d(-30px, 0, 0) scale(.994); }
+  from { opacity: 0; transform: translate3d(-10vw, 0, 0); }
 }
 @keyframes inner-out-forward {
   to { opacity: 0; transform: translate3d(-10px, 0, 0); }
