@@ -87,7 +87,7 @@ function swapSurfaces(oldNode, nextNode, update, {
   nextNode.style.viewTransitionName = name;
   surfaceTransitionOwners.set(oldNode, token);
   surfaceTransitionOwners.set(nextNode, token);
-  root.dataset.swapDirection = direction > 0 ? "forward" : direction < 0 ? "back" : "neutral";
+  root.dataset.swapDirection = direction >= 0 ? "forward" : "back";
   try {
     transition = document.startViewTransition(() => update());
   } catch {
@@ -1908,16 +1908,16 @@ function setPage(name, focus = false) {
     }
   };
   if (previous !== page && previousView && nextView) {
-    // 一级导航不按标签顺序做左右位移，五个入口统一用同一套淡入上浮。
+    // 一级导航统一使用同向水平滑动，不按标签顺序改变方向。
     swapSurfaces(previousView, nextView, applyPage, {
       name: "app-page",
-      direction: 0,
-      enter: { y: 10, opacity: .28, duration: motionPage + 40 },
+      direction: 1,
+      enter: { x: 22, opacity: .16, duration: motionPage + 40 },
     });
   } else {
     applyPage();
     if (previous !== page && nextView) {
-      enterView(nextView, { y: 10, opacity: .28, duration: motionPage });
+      enterView(nextView, { x: 16, opacity: .28, duration: motionPage });
     }
   }
   try {
