@@ -48,8 +48,8 @@ let surfaceTransitionCleanup = null;
 let surfaceTransitionSerial = 0;
 const surfaceTransitionOwners = new WeakMap();
 
-// 页面和二级面板共用同一套转场：旧画面淡出，新画面从切换方向滑入。
-// View Transition 不可用时退回原来的单边 enterView，不影响功能。
+// 页面和二级面板共用同一套转场：一级页固定旧画面、新画面从方向滑入；
+// 二级面板仍保留交叉淡入。View Transition 不可用时退回单边 enterView。
 function swapSurfaces(oldNode, nextNode, update, {
   name = "inner-page", direction = 1,
   enter = { x: 16 * Math.sign(direction || 1), opacity: .3, duration: motionSwap },
@@ -1895,10 +1895,6 @@ function setPage(name, focus = false) {
   const nextView = viewNodes.get(page);
   const applyPage = () => {
     for (const [name, view] of viewNodes) view.hidden = name !== page;
-    if (previous !== page) {
-      // 换页统一回到顶部，避免长页切长页时停在上一个页面的滚动位置。
-      byId("main-content").scrollTo(0, 0);
-    }
     // 动画只在「我的奇波」页跑，切走时停掉，避免隐藏页面在后台持续换图。
     if (page === "pets") {
       syncCardPlayback();
@@ -1908,6 +1904,8 @@ function setPage(name, focus = false) {
     }
   };
   if (previous !== page && previousView && nextView) {
+    // 先回到顶部再截旧页，否则长页在滚动位置截、短页从零截，会出现纵向错位。
+    byId("main-content").scrollTo(0, 0);
     // 一级导航统一使用同向水平滑动，不按标签顺序改变方向。
     swapSurfaces(previousView, nextView, applyPage, {
       name: "app-page",

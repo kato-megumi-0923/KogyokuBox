@@ -44,22 +44,30 @@ button:disabled { cursor: default; opacity: .35; }
 a { color: var(--accent); text-underline-offset: 4px; }
 .shell { min-width: 0; padding-inline: 36px; overflow: auto; scrollbar-gutter: stable; }
 
-/* 一级页 / 二级面板转场：旧画面淡出，新画面从切换方向滑入。
-   View Transition 负责保留旧画面，避免 hidden 一切换就“啪”地跳掉。 */
+/* 一级页：固定尺寸的横向盖入。页面高度差很大时，View Transition 默认会
+   连 group 的 width/height 一起插值，长页切长页会变成纵向拉伸；这里把
+   group 固定成视口尺寸，只让新页面从右侧平移到原位。 */
 ::view-transition-old(app-page),
 ::view-transition-new(app-page),
 ::view-transition-old(inner-page),
 ::view-transition-new(inner-page) { mix-blend-mode: normal; }
-::view-transition-group(app-page) { animation-duration: 320ms; animation-timing-function: var(--pane-ease); }
+::view-transition-old(app-page),
+::view-transition-new(app-page) { background: var(--canvas); }
+::view-transition-group(app-page) {
+  animation: none;
+  width: 100%;
+  height: 100dvh;
+  overflow: clip;
+}
 ::view-transition-group(inner-page) { animation-duration: 220ms; animation-timing-function: var(--pane-ease); }
-:root[data-swap-direction="forward"]::view-transition-old(app-page) {
-  animation: page-out-forward 190ms var(--pane-ease) both;
+:root[data-swap-direction="forward"]::view-transition-old(app-page),
+:root[data-swap-direction="back"]::view-transition-old(app-page) {
+  animation: none;
+  opacity: 1;
+  transform: none;
 }
 :root[data-swap-direction="forward"]::view-transition-new(app-page) {
   animation: page-in-forward 320ms var(--pane-ease) both;
-}
-:root[data-swap-direction="back"]::view-transition-old(app-page) {
-  animation: page-out-back 190ms var(--pane-ease) both;
 }
 :root[data-swap-direction="back"]::view-transition-new(app-page) {
   animation: page-in-back 320ms var(--pane-ease) both;
@@ -76,17 +84,11 @@ a { color: var(--accent); text-underline-offset: 4px; }
 :root[data-swap-direction="back"]::view-transition-new(inner-page) {
   animation: inner-in-back 220ms var(--pane-ease) both;
 }
-@keyframes page-out-forward {
-  to { opacity: 0; transform: translate3d(-10vw, 0, 0); }
-}
 @keyframes page-in-forward {
-  from { opacity: 0; transform: translate3d(10vw, 0, 0); }
-}
-@keyframes page-out-back {
-  to { opacity: 0; transform: translate3d(10vw, 0, 0); }
+  from { transform: translate3d(10vw, 0, 0); }
 }
 @keyframes page-in-back {
-  from { opacity: 0; transform: translate3d(-10vw, 0, 0); }
+  from { transform: translate3d(-10vw, 0, 0); }
 }
 @keyframes inner-out-forward {
   to { opacity: 0; transform: translate3d(-10px, 0, 0); }
