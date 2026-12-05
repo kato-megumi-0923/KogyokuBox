@@ -4,17 +4,40 @@
 都夹在 DOM 代码中间。小玉工具箱要把界面按设计稿重做，所以先把计算边界切出来：
 按函数名截取，去掉里面的 DOM 调用，拼成一个只依赖 state 的模块。
 
-它不是抄写，是切片：函数体与源文件逐字一致，方便对拍。
+它不是抄写，是切片：绝大多数函数体与源文件逐字一致，方便对拍。
+少数旧版计算器缺少的字段由下方补丁函数明确补齐，避免重新生成时丢失修复。
 用法：python tools/build-engine.py [计算器仓库路径]
+未传路径时依次读取 AZURCALC_SRC 环境变量，或在项目目录旁查找
+AzurCalc；都找不到则直接报错，不再回退到已删除的固定路径。
 """
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(r"D:/WindowsDev/家园收益计算器")
+
+
+def resolve_source() -> Path:
+    if len(sys.argv) > 1:
+        return Path(sys.argv[1]).expanduser().resolve()
+    if os.environ.get("AZURCALC_SRC"):
+        return Path(os.environ["AZURCALC_SRC"]).expanduser().resolve()
+    for candidate in (
+        PROJECT.parent / "AzurCalc",
+        Path.cwd() / "AzurCalc",
+    ):
+        if (candidate / "web" / "app.js").is_file():
+            return candidate
+    raise SystemExit(
+        "找不到计算器源码。请传入仓库路径，或设置 AZURCALC_SRC，"
+        "例如：python tools/build-engine.py D:\\WindowsDev\\AzurCalc"
+    )
+
+
+SRC = resolve_source()
 APP = SRC / "web" / "app.js"
 OUT = PROJECT / "web" / "home" / "engine.js"
 
@@ -224,6 +247,31 @@ def slice_function(lines: list[str], name: str) -> str:
     return "\n".join(lines[start:end]).rstrip()
 
 
+def patch_farm_speed(body: str) -> str:
+    """把旧版计算器漏掉的作物成熟提速补进生长时间计算。"""
+    if "farmSpeedDiv" in body:
+        return body
+    old = """    const speedDiv = 1 + Number(state.waterSpeedPct || 0) / 100;
+    return Math.max(0.2, ((1 - pioneerReduce) * (1 - techReduce)) / speedDiv);"""
+    new = """    const speedDiv = 1 + Number(state.waterSpeedPct || 0) / 100;
+    const farmSpeedDiv = 1 + Number(state.farmSpeedPct || 0) / 100;
+    return Math.max(0.2, ((1 - pioneerReduce) * (1 - techReduce)) / (speedDiv * farmSpeedDiv));"""
+    if old not in body:
+        raise SystemExit("getGrowTimeFactor 结构与预期不一致，无法补 farmSpeedPct")
+    return body.replace(old, new, 1)
+
+
+def patch_load_settings_farm_speed(body: str) -> str:
+    """旧版计算器保存了 farmSpeedPct，却没有在读设置时恢复它。"""
+    if "loaded.farmSpeedPct" in body:
+        return body
+    marker = "      if (!loaded.plotsSet && state.normalPlots === 0 && state.fertilePlots === 0) state.normalPlots = 12;\n"
+    line = "      if (Number.isFinite(loaded.farmSpeedPct)) state.farmSpeedPct = loaded.farmSpeedPct;\n"
+    if marker not in body:
+        raise SystemExit("loadSettings 结构与预期不一致，无法补 farmSpeedPct")
+    return body.replace(marker, marker + line, 1)
+
+
 def main() -> None:
     lines = APP.read_text(encoding="utf-8").splitlines()
     chunks = []
@@ -246,6 +294,9 @@ def main() -> None:
             body = body.replace("    const effPlots = getEffectivePlotsForFertile();\n", "")
         if name == "loadSettings":
             body = body.replace("\n    syncControlUi();\n", "\n")
+            body = patch_load_settings_farm_speed(body)
+        if name == "getGrowTimeFactor":
+            body = patch_farm_speed(body)
         chunks.append(body)
 
     engine = HEADER + "\n\n" + "\n\n".join(chunks) + FOOTER
