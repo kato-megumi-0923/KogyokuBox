@@ -736,12 +736,12 @@ function updateCatalogScope() {
 function setCatalogScope(scope) {
   if (scope !== "all" && !catalogScopeAvailable) return;
   if (catalogScope === scope) return;
-  // 按「全部 → 已开 → 未开」的顺序决定内容往哪边滑，跟切标签一致。
-  const travel = Math.sign(["all", "unlocked", "locked"].indexOf(scope) -
-    ["all", "unlocked", "locked"].indexOf(catalogScope));
+  // 范围切换只替换结果，不让整块结果横向滑入：全部（215 只）和
+  // 未开（29 只）高度差很大，滑入时旧结果还撑着页面高度，收起时会
+  // 像整页抖一下。范围按钮自己保留指示器动画即可。
   catalogScope = scope;
   updateCatalogScope();
-  renderResults(false, travel);
+  renderResults(false);
 }
 
 function applyPetCatalog(data) {
