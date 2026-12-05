@@ -606,7 +606,6 @@ input[type="checkbox"]:not(.settings-switch):disabled { opacity: .45; cursor: de
 .pets-star-empty { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 13.5px; }
 .pets-heading { display: grid; gap: 14px; padding-top: 8px; margin-bottom: 8px; }
 .pets-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.pets-title h2 { font-size: 30px; margin: 0; letter-spacing: -.02em; }
 .pets-title span { color: var(--muted); font-size: 12px; }
 .pets-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; }
 .pets-multi-filter { position: relative; min-width: 0; }
