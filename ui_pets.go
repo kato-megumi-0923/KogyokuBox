@@ -494,8 +494,14 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		return
 	}
 	cols := 5
+	if a.petsState.detailOpen && available < 850 {
+		cols = 4
+	}
 	if !a.petsState.detailOpen {
 		cols = 7
+		if available < 850 {
+			cols = 6
+		}
 	}
 	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
 		a.petsState.collection.render(c, len(pets), 8, 150, 210, available, cols, func(i int) {
