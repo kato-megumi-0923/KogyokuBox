@@ -428,7 +428,7 @@ func (a *nativeApp) incomeTierSelect(c *ui.Context) {
 		panel.Padding(4, 8).Gap(2).Background(a.pal.paper).Border(1, a.pal.line).Radius(10)
 		for _, option := range options {
 			highlighted := false
-			item := sel.Item(option).AlignSelf(ui.Start).Padding(5, 6).Radius(7)
+			item := sel.Item(option).AlignSelf(ui.Start).Padding(5, 2, 5, 6).Radius(7)
 			if item.Highlighted() {
 				highlighted = true
 				item.Background(a.pal.accentFill)
