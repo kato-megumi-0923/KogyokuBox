@@ -247,7 +247,7 @@ func (a *nativeApp) petFilterSingleSelect(c *ui.Context, key string, current *st
 }
 
 func (a *nativeApp) petFilterNumeric(c *ui.Context, value *string, width float32) {
-	ui.TextInput(c, value).Width(width).Height(38).Radius(8).Padding(14, 0).Placeholder("不限")
+	ui.TextInput(c, value).Width(width).Height(38).Radius(8).Padding(0, 14).Placeholder("不限")
 }
 
 func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
@@ -430,7 +430,7 @@ func (a *nativeApp) petChevron(c *ui.Context, open bool) {
 // petFilterMenu 画 trigger 和它的弹层外壳；rows 在打开时才构建。
 func (a *nativeApp) petFilterMenu(c *ui.Context, key string, width, height float32, summary string, mutedSummary bool, rows func()) {
 	open := a.petsState.filterDraft.Open == key
-	trigger := ui.ButtonBase(c).Width(width).Height(38).Padding(14, 0).Radius(8).
+	trigger := ui.ButtonBase(c).Width(width).Height(38).Padding(0, 14).Radius(8).
 		Border(1, a.pal.line).Background(a.pal.paper).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 		color := a.pal.ink
 		if mutedSummary {
