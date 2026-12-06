@@ -497,7 +497,7 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		cols = 6
 	}
 	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
-		a.petsState.collection.render(c, len(pets), 18, 146, 202, available, cols, func(i int) {
+		a.petsState.collection.render(c, len(pets), 12, 146, 222, available, cols, func(i int) {
 			a.petCard(c, &pets[i])
 		}, func(i int) {
 			a.petListRow(c, &pets[i])
@@ -506,8 +506,8 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 }
 
 func (a *nativeApp) petsSidePane(c *ui.Context, selected *nativePet) {
-	ui.Column(c).Width(336).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(19).
-		Padding(13).Children(func() {
+	ui.Column(c).Width(336).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(20).
+		Padding(14).Children(func() {
 		if selected == nil {
 			ui.Text(c, "奇波详情").FontSize(11).Bold().TextColor(a.pal.accent)
 			ui.Text(c, "选择一只奇波").FontSize(20).Bold()
@@ -530,18 +530,18 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 		border = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).FillWidth().Height(202).Radius(12).Background(bg).Border(1, border).
+	b := ui.ButtonBase(c).FillWidth().Height(222).Radius(14).Background(bg).Border(1, border).
 		Padding(10).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
-		ui.Column(c).FillWidth().Gap(5).Children(func() {
-			ui.Box(c).FillWidth().Height(82).Children(func() {
-				ui.Row(c).FillWidth().Height(82).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-					a.image(c, a.petArt(pet.PetID), 82, 82, nativeInitial(pet.Name))
+		ui.Column(c).FillWidth().Gap(3).Children(func() {
+			ui.Box(c).FillWidth().Height(136).Children(func() {
+				ui.Row(c).FillWidth().Height(136).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+					a.image(c, a.petArt(pet.PetID), 112, 112, nativeInitial(pet.Name))
 				})
 			})
 			ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, pet.Name).FontSize(13.5).Bold().Grow(1).MaxLines(1)
 				if pet.IsLock {
-					ui.Text(c, "锁").FontSize(9).TextColor(a.pal.muted)
+					ui.Icon(c, iconLock).Size(13, 13).TextColor(a.pal.muted)
 				}
 			})
 			item := a.catalogItemByID(fmt.Sprint(pet.PetID))
@@ -549,9 +549,9 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 			if item != nil && item.Number != "" {
 				number = item.Number
 			}
-			meta := fmt.Sprintf("Lv. %d · No.%s", pet.Lv, number)
+			meta := fmt.Sprintf("Lv. %d · No. %s", pet.Lv, number)
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, meta).FontSize(10.5).TextColor(a.pal.muted).Grow(1).MaxLines(1)
+				ui.Text(c, meta).FontSize(11).TextColor(a.pal.muted).Grow(1).MaxLines(1)
 			})
 			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 				grade := petGradeLetter(pet.GradeRank)
@@ -583,8 +583,8 @@ func (a *nativeApp) petBadge(c *ui.Context, text string, accent bool) {
 		bg = a.pal.accentSoft
 		color = a.pal.accent
 	}
-	ui.Box(c).Padding(1, 5).Radius(7).Background(bg).Children(func() {
-		ui.Text(c, text).FontSize(9.5).NoWrap().TextColor(color)
+	ui.Box(c).Padding(3, 10).Radius(12).Background(bg).Children(func() {
+		ui.Text(c, text).FontSize(11.5).Bold().NoWrap().TextColor(color)
 	})
 }
 
@@ -615,14 +615,14 @@ func (a *nativeApp) petElementBadge(c *ui.Context, element string) {
 	case "暗":
 		color, bg = ui.Hex("#5a5570"), ui.Hex("#f0eef5")
 	}
-	ui.Box(c).Padding(1, 5).Radius(7).Background(bg).Children(func() {
-		ui.Text(c, element).FontSize(9).NoWrap().TextColor(color)
+	ui.Box(c).Height(22).MinWidth(22).Padding(0, 5).Radius(6).Background(bg).Center().Children(func() {
+		ui.Text(c, element).FontSize(11).NoWrap().TextColor(color)
 	})
 }
 
 func (a *nativeApp) petReasonBadge(c *ui.Context, text string) {
-	ui.Box(c).Padding(1, 7).Radius(7).Border(1, a.pal.line).Children(func() {
-		ui.Text(c, text).FontSize(10).NoWrap().TextColor(a.pal.muted)
+	ui.Box(c).Padding(2, 8).Radius(12).Border(1, a.pal.line).Children(func() {
+		ui.Text(c, text).FontSize(11).NoWrap().TextColor(a.pal.muted)
 	})
 }
 
@@ -682,12 +682,12 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 		}
 	}
 
-	ui.Box(c).FillWidth().Height(138).Padding(11).Background(a.pal.petHero).Radius(11).Children(func() {
-		ui.Row(c).FillWidth().Gap(6).Children(func() {
+	ui.Box(c).FillWidth().Height(138).Padding(13).Background(a.pal.petHero).Radius(11).Children(func() {
+		ui.Row(c).FillWidth().Gap(10).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-				ui.Text(c, "No."+number).FontSize(11).TextColor(a.pal.muted)
-				ui.Text(c, pet.Name).FontSize(18).Bold().Ellipsis(pet.Name)
-				ui.Text(c, petRoleText(item)).FontSize(10.5).TextColor(a.pal.muted)
+				ui.Text(c, "No. "+number).FontSize(11.5).Bold().TextColor(a.pal.muted)
+				ui.Text(c, pet.Name).FontSize(19).Bold().Ellipsis(pet.Name)
+				ui.Text(c, petRoleText(item)).FontSize(12).TextColor(a.pal.muted)
 				if element != "" {
 					a.petElementBadge(c, element)
 				}
@@ -699,12 +699,12 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 	})
 
 	tier, tierLabel, reasons := a.petRelease(*pet)
-	ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Margin(13, 0, 0, 0).Children(func() {
-		ui.Text(c, "放生评估").FontSize(11).Bold().TextColor(a.pal.accent)
-		a.petBadge(c, tierLabel, tier == "hard_protect")
+	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Margin(14, 0, 0, 0).Children(func() {
+		ui.Text(c, "放生评估").FontSize(13).Bold().TextColor(a.pal.accent)
+		a.petBadge(c, "● "+tierLabel, false)
 	})
-	ui.ScrollHorizontal(c).Height(24).Margin(3, 0, 0, 0).Children(func() {
-		ui.Row(c).Gap(4).Children(func() {
+	ui.ScrollHorizontal(c).Height(26).Margin(4, 0, 0, 0).Children(func() {
+		ui.Row(c).Gap(5).Children(func() {
 			for _, reason := range reasons {
 				a.petReasonBadge(c, reason)
 			}
@@ -714,24 +714,24 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 		})
 	})
 	if tier != "" {
-		b := ui.ButtonBase(c).FillWidth().Height(30).Margin(6, 0, 0, 0).Radius(7).Background(a.pal.paper).
+		b := ui.ButtonBase(c).FillWidth().Height(34).Margin(7, 0, 0, 0).Radius(8).Background(a.pal.paper).
 			Border(1, a.pal.line).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-			ui.Text(c, "本物种加入保护白名单").FontSize(10.5).TextColor(a.pal.ink)
+			ui.Text(c, "本物种加入保护白名单").FontSize(11.5).TextColor(a.pal.ink)
 		})
 		if b.Clicked() {
 			// 白名单目前只影响提示，不重构本地配置。
 		}
 	}
 
-	a.petSectionTitle(c, "个体资料", "", "info")
+	a.petPlainSectionTitle(c, "个体资料")
 	rows := []detailRow{
-		{Label: "等级", Value: fmt.Sprintf("%d / %d", pet.Lv, pet.Lv)},
+		{Label: "等级", Value: fmt.Sprintf("%d / 70", pet.Lv)},
 		{Label: "总评", Value: fmt.Sprintf("%s · %s", petGradeLetter(pet.GradeRank), a.fmtCount(pet.Grade))},
-		{Label: "突破阶段", Value: map[bool]string{true: "已突破", false: "未突破"}[pet.MutationTimes > 0]},
+		{Label: "突破阶段", Value: map[bool]string{true: fmt.Sprintf("%d 阶", pet.Rank), false: "未突破"}[pet.Rank > 0]},
 		{Label: "天资皇冠", Value: petCrownName(pet.PetTalentID)},
-		{Label: "小屋", Value: fallback(pet.BoxName, "未分小屋")},
-		{Label: "槽位", Value: fmt.Sprintf("%d号位", pet.BoxSlot)},
-		{Label: "锁定", Value: map[bool]string{true: "是", false: "否"}[pet.IsLock]},
+		{Label: "小屋", Value: fallback(pet.BoxName, "未放入小屋")},
+		{Label: "槽位", Value: fmt.Sprintf("%d 号位", pet.BoxSlot)},
+		{Label: "锁定", Value: map[bool]string{true: "已锁定", false: "否"}[pet.IsLock]},
 		{Label: "好感度", Value: fmt.Sprintf("Lv.%d · 经验 %s", pet.FavorLV, a.fmtCount(pet.FavorVal))},
 		{Label: "出战角色", Value: a.petHeroName(pet)},
 		{Label: "捕获星结卡", Value: a.petCatchName(pet.CatchItem)},
@@ -795,12 +795,16 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 	}
 }
 
+func (a *nativeApp) petPlainSectionTitle(c *ui.Context, title string) {
+	ui.Text(c, title).FontSize(13).Bold().TextColor(a.pal.accent).Margin(14, 0, 7, 0)
+}
+
 func (a *nativeApp) petSectionTitle(c *ui.Context, title, note, key string) {
 	open := a.petsState.sections[key]
-	b := ui.ButtonBase(c).FillWidth().Height(30).Margin(8, 0, 0, 0).Padding(9, 0, 0, 0).
+	b := ui.ButtonBase(c).FillWidth().Height(28).Margin(14, 0, 0, 0).Padding(9, 0, 0, 0).
 		BorderWidth(1, 0, 0, 0).BorderColor(a.pal.line).Children(func() {
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-			ui.Text(c, title).FontSize(12).Bold().TextColor(a.pal.accent).Grow(1)
+			ui.Text(c, title).FontSize(13).Bold().TextColor(a.pal.accent).Grow(1)
 			if note != "" {
 				ui.Text(c, note).FontSize(10).TextColor(a.pal.muted)
 			}
@@ -818,7 +822,7 @@ func (a *nativeApp) petSectionTitle(c *ui.Context, title, note, key string) {
 
 func (a *nativeApp) petInfoGrid(c *ui.Context, rows []detailRow) {
 	for i := 0; i < len(rows); i += 2 {
-		ui.Row(c).FillWidth().Gap(8).Children(func() {
+		ui.Row(c).FillWidth().Gap(12).Children(func() {
 			a.petInfoCell(c, rows[i])
 			if i+1 < len(rows) {
 				a.petInfoCell(c, rows[i+1])
@@ -830,9 +834,9 @@ func (a *nativeApp) petInfoGrid(c *ui.Context, rows []detailRow) {
 }
 
 func (a *nativeApp) petInfoCell(c *ui.Context, row detailRow) {
-	ui.Row(c).Grow(1).MinWidth(0).Padding(10, 0).Children(func() {
-		ui.Text(c, row.Label).Width(56).FontSize(10).TextColor(a.pal.muted)
-		ui.Text(c, fallback(row.Value, "—")).FontSize(11).Grow(1).MaxLines(1)
+	ui.Column(c).Grow(1).MinWidth(0).Gap(2).Padding(3, 0).BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+		ui.Text(c, row.Label).FontSize(12).LineHeight(1.2).TextColor(a.pal.muted)
+		ui.Text(c, fallback(row.Value, "—")).FontSize(14).LineHeight(1.2).MaxLines(1)
 	})
 }
 
@@ -844,12 +848,12 @@ func (a *nativeApp) petKeyValueRow(c *ui.Context, label, value string) {
 }
 
 func (a *nativeApp) petSkillRow(c *ui.Context, name, element string, level int) {
-	ui.Row(c).FillWidth().Height(26).Padding(2, 0).Gap(5).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, name).FontSize(11).Grow(1).MaxLines(1)
+	ui.Row(c).FillWidth().Height(24).Padding(1, 0).Gap(7).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, name).FontSize(12).Grow(1).MaxLines(1)
 		if element != "" {
 			a.petElementBadge(c, element)
 		}
-		ui.Text(c, fmt.Sprintf("Lv.%d", level)).FontSize(10).TextColor(a.pal.muted)
+		ui.Text(c, fmt.Sprintf("Lv.%d", level)).FontSize(11).TextColor(a.pal.muted)
 	})
 }
 
@@ -1058,6 +1062,9 @@ func (a *nativeApp) starPage(c *ui.Context) {
 
 func (a *nativeApp) petArt(petID int) string {
 	if item := a.catalogItemByID(fmt.Sprint(petID)); item != nil {
+		if path := nativeCatalogPixelArtPath(*item); path != "" {
+			return path
+		}
 		return nativeCatalogArtPath(*item)
 	}
 	return ""

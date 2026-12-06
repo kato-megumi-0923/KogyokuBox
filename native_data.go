@@ -572,6 +572,18 @@ func nativeCatalogArtPath(item nativeCatalogItem) string {
 	return ""
 }
 
+func nativeCatalogPixelArtPath(item nativeCatalogItem) string {
+	if item.ID != "" {
+		for _, ext := range []string{".png", ".webp"} {
+			candidate := "web/data/art-pixel/" + item.ID + ext
+			if nativeAssetExists(candidate) {
+				return candidate
+			}
+		}
+	}
+	return ""
+}
+
 func nativeDataImagePath(raw string) string {
 	if raw == "" {
 		return ""
