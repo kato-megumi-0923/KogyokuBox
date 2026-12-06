@@ -48,6 +48,11 @@ func TestPreview(t *testing.T) {
 	case "pets-live":
 		app.petsState.live = true
 		tt.Frame()
+	case "pets-live-pulse":
+		app.petsState.live = true
+		app.liveDotAt = time.Now().Add(-time.Second)
+		app.livePulseStart = time.Now().Add(-600 * time.Millisecond)
+		tt.Frame()
 	case "filter":
 		openFilter("")
 	case "filter-bottom":

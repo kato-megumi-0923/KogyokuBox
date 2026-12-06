@@ -146,6 +146,7 @@ type nativeApp struct {
 	liveSize       int64
 	liveMod        time.Time
 	livePulseStart time.Time
+	liveDotAt      time.Time
 
 	petAnimKey   string
 	petAnimStart time.Time
