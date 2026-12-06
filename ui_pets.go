@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -497,7 +498,7 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		cols = 6
 	}
 	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
-		a.petsState.collection.render(c, len(pets), 12, 146, 222, available, cols, func(i int) {
+		a.petsState.collection.render(c, len(pets), 8, 150, 218, available, cols, func(i int) {
 			a.petCard(c, &pets[i])
 		}, func(i int) {
 			a.petListRow(c, &pets[i])
@@ -530,12 +531,12 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 		border = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).FillWidth().Height(222).Radius(14).Background(bg).Border(1, border).
+	b := ui.ButtonBase(c).FillWidth().Height(218).Radius(14).Background(bg).Border(1, border).
 		Padding(10).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
 		ui.Column(c).FillWidth().Gap(3).Children(func() {
-			ui.Box(c).FillWidth().Height(136).Children(func() {
-				ui.Row(c).FillWidth().Height(136).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-					a.image(c, a.petArt(pet.PetID), 112, 112, nativeInitial(pet.Name))
+			ui.Box(c).FillWidth().Height(118).Children(func() {
+				ui.Row(c).FillWidth().Height(118).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+					a.petArtElement(c, pet, 110, selected)
 				})
 			})
 			ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
@@ -627,14 +628,14 @@ func (a *nativeApp) petReasonBadge(c *ui.Context, text string) {
 }
 
 func (a *nativeApp) petFlagBadge(c *ui.Context, text string, star bool) {
-	color := a.pal.muted
-	bg := a.pal.surface
+	color := ui.Hex("#8a5a33")
+	bg := ui.Hex("#f2e7d8")
 	if star {
 		color = ui.Hex("#3f8a63")
 		bg = ui.Hex("#eef7f1")
 	}
-	ui.Box(c).Padding(1, 5).Radius(7).Background(bg).Children(func() {
-		ui.Text(c, text).FontSize(9).NoWrap().TextColor(color)
+	ui.Box(c).Padding(1, 5).Radius(4).Background(bg).Children(func() {
+		ui.Text(c, text).FontSize(10).NoWrap().TextColor(color)
 	})
 }
 
@@ -656,7 +657,7 @@ func (a *nativeApp) petListRow(c *ui.Context, pet *nativePet) {
 	}
 	b := ui.ButtonBase(c).FillWidth().Height(64).Radius(10).Background(bg).Border(1, a.pal.line).Padding(8, 10).Children(func() {
 		ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
-			a.image(c, a.petArt(pet.PetID), 44, 44, nativeInitial(pet.Name))
+			a.image(c, a.petArt(pet, 0), 44, 44, nativeInitial(pet.Name))
 			ui.Column(c).Grow(1).Gap(2).Children(func() {
 				ui.Text(c, pet.Name).FontSize(13).Bold().Ellipsis(pet.Name)
 				ui.Text(c, fmt.Sprintf("Lv.%d · %s · 总评 %s", pet.Lv, fallback(pet.BoxName, "未分小屋"), a.fmtCount(pet.Grade))).FontSize(10.5).TextColor(a.pal.muted)
@@ -693,7 +694,7 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 				}
 			})
 			ui.Box(c).Width(92).Children(func() {
-				a.image(c, a.petArt(pet.PetID), 92, 92, nativeInitial(pet.Name))
+				a.petArtElement(c, pet, 92, true)
 			})
 		})
 	})
@@ -1060,14 +1061,39 @@ func (a *nativeApp) starPage(c *ui.Context) {
 	})
 }
 
-func (a *nativeApp) petArt(petID int) string {
-	if item := a.catalogItemByID(fmt.Sprint(petID)); item != nil {
-		if path := nativeCatalogPixelArtPath(*item); path != "" {
-			return path
-		}
+func (a *nativeApp) petArt(pet *nativePet, frame int) string {
+	frames := nativePetPixelFrames(pet.PetID, pet.Color)
+	if len(frames) > 0 {
+		return frames[frame%len(frames)]
+	}
+	if item := a.catalogItemByID(fmt.Sprint(pet.PetID)); item != nil {
 		return nativeCatalogArtPath(*item)
 	}
 	return ""
+}
+
+// petArtElement draws the pixel sprite. The selected one animates its 8 frames
+// at 100ms each through the painter, so a frame repaints only the sprite
+// instead of rebuilding the whole 458-card page.
+func (a *nativeApp) petArtElement(c *ui.Context, pet *nativePet, size float32, animate bool) {
+	frames := nativePetPixelFrames(pet.PetID, pet.Color)
+	if !animate || len(frames) < 2 {
+		a.image(c, a.petArt(pet, 0), size, size, nativeInitial(pet.Name))
+		return
+	}
+	key := fmt.Sprintf("%d:%d", pet.PetID, pet.Color)
+	if a.petAnimKey != key || a.petAnimStart.IsZero() {
+		a.petAnimKey = key
+		a.petAnimStart = time.Now()
+	}
+	start := a.petAnimStart
+	ui.Box(c).Width(size).Height(size).Draw(func(p *ui.Painter, r ui.Rect) {
+		frame := int(time.Since(start)/(100*time.Millisecond)) % len(frames)
+		if bmp := a.assets.pixelBitmap(frames[frame], int(size)); bmp != nil {
+			p.Image(bmp, r, ui.Contain)
+		}
+		p.After(100 * time.Millisecond)
+	})
 }
 
 func (a *nativeApp) catalogItemByID(id string) *nativeCatalogItem {

@@ -584,6 +584,34 @@ func nativeCatalogPixelArtPath(item nativeCatalogItem) string {
 	return ""
 }
 
+// nativePetPixelFrames returns the eight 100ms frames the legacy page played
+// for a pet, trying the pet's colour skin first and falling back to the base
+// colour when that skin has no frames.
+func nativePetPixelFrames(id, color int) []string {
+	stems := []string{}
+	if color > 0 {
+		stems = append(stems, fmt.Sprintf("%d_s%d", id, color))
+	}
+	stems = append(stems, fmt.Sprint(id))
+	for _, stem := range stems {
+		var frames []string
+		for i := 1; i <= 8; i++ {
+			name := stem
+			if i > 1 {
+				name = fmt.Sprintf("%s_v%d", stem, i)
+			}
+			path := "web/data/art-pixel/" + name + ".png"
+			if nativeAssetExists(path) {
+				frames = append(frames, path)
+			}
+		}
+		if len(frames) > 0 {
+			return frames
+		}
+	}
+	return nil
+}
+
 func nativeDataImagePath(raw string) string {
 	if raw == "" {
 		return ""

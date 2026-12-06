@@ -2,6 +2,7 @@ package main
 
 import (
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -115,6 +116,9 @@ type nativeApp struct {
 	catalogState nativeCatalogState
 	petsState    nativePetsState
 	homeState    nativeHomeState
+
+	petAnimKey   string
+	petAnimStart time.Time
 }
 
 var (
