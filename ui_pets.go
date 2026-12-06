@@ -493,12 +493,18 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		})
 		return
 	}
-	cols := 8
-	if a.petsState.detailOpen {
-		cols = 6
+	cols := int((available + 8) / (170 + 8))
+	if a.petsState.detailOpen && cols > 5 {
+		cols = 5
+	}
+	if !a.petsState.detailOpen && cols > 7 {
+		cols = 7
+	}
+	if cols < 1 {
+		cols = 1
 	}
 	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
-		a.petsState.collection.render(c, len(pets), 8, 150, 218, available, cols, func(i int) {
+		a.petsState.collection.render(c, len(pets), 8, 170, 240, available, cols, func(i int) {
 			a.petCard(c, &pets[i])
 		}, func(i int) {
 			a.petListRow(c, &pets[i])
@@ -531,11 +537,11 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 		border = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).FillWidth().Height(218).Radius(14).Background(bg).Border(1, border).
+	b := ui.ButtonBase(c).FillWidth().Height(240).Radius(14).Background(bg).Border(1, border).
 		Padding(10).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
 		ui.Column(c).FillWidth().Gap(3).Children(func() {
-			ui.Box(c).FillWidth().Height(118).Children(func() {
-				ui.Row(c).FillWidth().Height(118).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			ui.Box(c).FillWidth().Height(140).Children(func() {
+				ui.Row(c).FillWidth().Height(140).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 					a.petArtElement(c, pet, 110, selected)
 				})
 			})
