@@ -140,6 +140,9 @@ type nativeApp struct {
 	releaseConfig   ReleaseConfig
 	releaseVerdicts map[string]releaseVerdict
 
+	// liveStop 是实时同步轮询的停止信号；nil 表示没在跑。
+	liveStop chan struct{}
+
 	petAnimKey   string
 	petAnimStart time.Time
 }

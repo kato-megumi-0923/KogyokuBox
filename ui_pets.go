@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -420,7 +421,112 @@ func (a *nativeApp) petLiveButton(c *ui.Context) {
 		b.Background(a.pal.hover)
 	}
 	if b.Clicked() {
-		a.petsState.live = !on
+		a.setPetsLive(!on)
+	}
+}
+
+// setPetsLive 开关实时同步：开启时每 2 秒看一眼数据文件的修改时间和大小，
+// 变了就在 UI 线程重读一次，和旧版 syncPets 的做法一致。
+func (a *nativeApp) setPetsLive(on bool) {
+	wasOn := a.petsState.live
+	a.petsState.live = on
+	if !on {
+		if a.liveStop != nil {
+			close(a.liveStop)
+			a.liveStop = nil
+		}
+		return
+	}
+	if wasOn || a.liveStop != nil || a.win == nil {
+		return
+	}
+	stop := make(chan struct{})
+	a.liveStop = stop
+	path := a.petSourcePath
+	apply := func(path string) {
+		a.win.Update(func() {
+			if !a.petsState.live {
+				return
+			}
+			a.reloadPets(path)
+		})
+	}
+	go a.watchPetsFile(stop, path, apply)
+}
+
+// petsLiveInterval 是实时同步的轮询间隔；测试里会调小。
+var petsLiveInterval = 2 * time.Second
+
+// watchPetsFile 是实时同步的轮询循环；检测到变化时把路径交给 apply，
+// UI 状态的改动由 apply 负责切到 UI 线程。
+func (a *nativeApp) watchPetsFile(stop <-chan struct{}, path string, apply func(string)) {
+	ticker := time.NewTicker(petsLiveInterval)
+	defer ticker.Stop()
+
+	var mod time.Time
+	var size int64 = -1
+	if path != "" {
+		if info, err := os.Stat(path); err == nil {
+			mod, size = info.ModTime(), info.Size()
+		}
+	}
+
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+		}
+
+		if path == "" {
+			// 还没选文件时，每次看看配置里是不是已经指到一份数据。
+			if found, err := readPetConfig(); err == nil && strings.TrimSpace(found) != "" {
+				path = strings.TrimSpace(found)
+				info, err := os.Stat(path)
+				if err != nil {
+					continue
+				}
+				mod, size = info.ModTime(), info.Size()
+				apply(path)
+			}
+			continue
+		}
+
+		info, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+		if size >= 0 && info.Size() == size && info.ModTime().Equal(mod) {
+			continue
+		}
+		mod, size = info.ModTime(), info.Size()
+		apply(path)
+	}
+}
+
+// reloadPets 只重读奇波快照，不动库存和加工；选中项没了就清空。
+func (a *nativeApp) reloadPets(path string) {
+	pets, err := loadNativePets(path)
+	a.pets, a.petsErr = pets, err
+	a.petSourcePath = path
+	if info, statErr := os.Stat(path); statErr == nil {
+		a.petSourceUpdated = info.ModTime().Format("2006-01-02 15:04")
+	}
+	a.recomputeRelease()
+	a.petsState.collection.lastN = -1
+	if a.petsState.selected != "" {
+		found := false
+		if a.pets != nil {
+			for _, pet := range a.pets.Pets {
+				if pet.GUID == a.petsState.selected {
+					found = true
+					break
+				}
+			}
+		}
+		if !found {
+			a.petsState.selected = ""
+		}
 	}
 }
 
