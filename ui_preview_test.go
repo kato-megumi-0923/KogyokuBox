@@ -194,6 +194,12 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageCatalog)
 		app.catalogState.subview = 1
 		tt.Frame()
+	case "catalog-counter-hover":
+		app.setPage(nativePageCatalog)
+		app.catalogState.subview = 1
+		tt.Frame()
+		tt.Move(400, 320)
+		tt.Frame()
 	case "catalog-locked":
 		app.setPage(nativePageCatalog)
 		app.catalogState.scope = "未开"

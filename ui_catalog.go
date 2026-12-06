@@ -525,7 +525,7 @@ func (a *nativeApp) catalogPanelPlaceholder(c *ui.Context, title string) {
 }
 
 func (a *nativeApp) catalogCounterPanel(c *ui.Context) {
-	a.catalogPanelPlaceholder(c, "属性克制")
+	a.catalogCounterTable(c)
 }
 
 func (a *nativeApp) catalogGuidePanel(c *ui.Context) {
