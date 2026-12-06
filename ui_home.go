@@ -417,7 +417,7 @@ func (a *nativeApp) homeIncomeToolbar(c *ui.Context, rightWidth float32) {
 func (a *nativeApp) incomeTierSelect(c *ui.Context) {
 	options := []string{"全部", "普通 · 1星", "优质 · 2星", "卓越 · 3星", "完美 · 4星", "臻品 · 5星"}
 	sel := ui.SelectBase(c, &a.homeState.tier)
-	sel.Trigger.Width(153).Height(30).Padding(4, 8).Background(a.pal.canvas).
+	sel.Trigger.Width(104).Height(30).Padding(4, 8).Background(a.pal.canvas).
 		Border(1, a.pal.line).Radius(8).Children(func() {
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
 			ui.Text(c, a.homeState.tier).FontSize(13).Grow(1).NoWrap()
