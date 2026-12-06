@@ -411,7 +411,7 @@ func (a *nativeApp) petLiveButton(c *ui.Context) {
 		text = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).Height(38).Radius(8).Padding(8, 9).
+	b := ui.ButtonBase(c).Height(38).Radius(8).Padding(8, 6).
 		Background(bg).Border(1, ui.RGBA(0, 0, 0, 0)).
 		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
@@ -426,33 +426,84 @@ func (a *nativeApp) petLiveButton(c *ui.Context) {
 	if b.Clicked() {
 		a.setPetsLive(!on)
 	}
-	if on {
-		// 脉冲环要连续重画；旧版是 CSS 动画，这里按 25fps 申请下一帧。
-		c.After(40 * time.Millisecond)
+	// 脉冲和圆点换色都要连续重画：开启态一直跑，关闭后 0.2s 内还要把颜色过渡画完。
+	if on || time.Since(a.liveDotAt) < 250*time.Millisecond {
+		c.After(16 * time.Millisecond)
 	}
 }
 
-// petLiveDot 画 7px 状态点；开启时外加一圈从 0 扩到 6px 再淡出的脉冲环，
-// 对应 @keyframes live-pulse（2s，0-70% 扩散）。
+// petLiveDot 画 7px 状态点；开启时外加一圈从 0 扩到 6px 再淡出的脉冲光晕，
+// 对应 .live-dot 上的 box-shadow 动画与 @keyframes live-pulse（2s ease-out）。
 func (a *nativeApp) petLiveDot(c *ui.Context, on bool) {
-	const box = 13
+	// 光晕最大到圆点外 6px，盒子要留到 19 才不会被裁。
+	const box = 19
 	ui.Box(c).Size(box, box).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
 		cx, cy := r.X+r.W/2, r.Y+r.H/2
 		if on {
 			phase := float32(time.Since(a.livePulseStart).Seconds() / 2)
 			phase -= float32(math.Floor(float64(phase)))
-			if k := phase / 0.7; k < 1 {
-				ring := float32(7 + 6*k)
-				p.Stroke(ui.Rect{X: cx - ring/2, Y: cy - ring/2, W: ring, H: ring},
-					ui.RGBA(63, 138, 99, 0.35*(1-k)), ring/2, 1.2)
+			// 0→70% 扩散并淡出；70→100% 两端都是透明，不用画。
+			if phase < 0.7 {
+				q := cssEaseOut(phase / 0.7)
+				radius := 3.5 + 6*q
+				p.Fill(ui.Rect{X: cx - radius, Y: cy - radius, W: radius * 2, H: radius * 2},
+					ui.RGBA(63, 138, 99, 0.33*(1-q)), radius)
 			}
 		}
-		color := ui.Hex("#b4c1b6")
-		if on {
-			color = ui.Hex("#3f8a63")
-		}
-		p.Fill(ui.Rect{X: cx - 3.5, Y: cy - 3.5, W: 7, H: 7}, color, 3.5)
+		p.Fill(ui.Rect{X: cx - 3.5, Y: cy - 3.5, W: 7, H: 7}, a.liveDotColor(on), 3.5)
 	})
+}
+
+// liveDotColor 让圆点底色按 .live-dot 的 transition .2s ease-out 过渡，而不是硬切。
+func (a *nativeApp) liveDotColor(on bool) ui.Color {
+	from, to := ui.Hex("#b4c1b6"), ui.Hex("#3f8a63")
+	if !on {
+		from, to = to, from
+	}
+	k := float32(time.Since(a.liveDotAt).Seconds() / 0.2)
+	if k >= 1 {
+		return to
+	}
+	k = cssEaseOut(k)
+	mix := func(f, t uint8) uint8 {
+		return uint8(float32(f) + (float32(t)-float32(f))*k)
+	}
+	return ui.RGBA(mix(from.R, to.R), mix(from.G, to.G), mix(from.B, to.B), float32(mix(from.A, to.A))/255)
+}
+
+// cssEaseOut 求 CSS ease-out（cubic-bezier(0,0,.58,1)）在 t 处的进度。
+func cssEaseOut(t float32) float32 {
+	if t <= 0 {
+		return 0
+	}
+	if t >= 1 {
+		return 1
+	}
+	u := t
+	for i := 0; i < 5; i++ {
+		slope := bezierSlope(u, 0, 0.58)
+		if slope < 1e-4 {
+			break
+		}
+		u -= (bezierPoint(u, 0, 0.58) - t) / slope
+		if u < 0 {
+			u = 0
+		} else if u > 1 {
+			u = 1
+		}
+	}
+	return bezierPoint(u, 0, 1)
+}
+
+// bezierPoint 是三次贝塞尔在参数 u 处的取值，控制点固定为 (0,0)(a)(b)(1,1)。
+func bezierPoint(u, a, b float32) float32 {
+	inv := 1 - u
+	return 3*inv*inv*u*a + 3*inv*u*u*b + u*u*u
+}
+
+func bezierSlope(u, a, b float32) float32 {
+	inv := 1 - u
+	return 3*inv*inv*a + 6*inv*u*(b-a) + 3*u*u*(1-b)
 }
 
 // setPetsLive 开关实时同步；状态写进 pets-options.json，下次启动恢复。
@@ -462,6 +513,7 @@ func (a *nativeApp) setPetsLive(on bool) {
 	}
 	a.petsState.live = on
 	a.livePulseStart = time.Now()
+	a.liveDotAt = time.Now()
 	cfg := a.releaseConfig
 	cfg.LiveSync = on
 	// 顺带把详情卡当前状态写实，免得只翻个开关就把卡片状态写成默认值。
