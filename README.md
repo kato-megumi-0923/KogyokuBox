@@ -61,6 +61,7 @@
 ```text
 main.go                 Go 宿主、窗口、数据源与更新器
 web/                    前端页面与样式
+web/pages.js            五个一级页面的 render 函数与空容器模板
 web/home/               烹饪收益计算与界面
 web/production.js       加工、仓库数据与渲染
 tools/build-engine.py   从旧计算器重新生成 home/engine.js

@@ -1994,15 +1994,11 @@ let pageSwitchSerial = 0;
 // 家园页是星原计算器搬过来的独立脚本，第一次进入时再取，避免首屏多付一份解析成本。
 function ensureHomeLoaded() {
   if (homeAssets) return homeAssets;
-  homeAssets = fetch("./home/home.html")
-    .then((response) => {
-      if (!response.ok) throw new Error(`家园页加载失败：${response.status}`);
-      return response.text();
-    })
-    .then((markup) => {
-      const view = byId("view-home");
-      view.replaceChildren();
-      view.innerHTML = markup;
+  const view = byId("view-home");
+  // 页面骨架现在由 pages.js 统一生成；上一次加载失败会清空容器，这里重建。
+  if (!view.querySelector(".home-page")) window.PageShells?.render?.("home", true);
+  homeAssets = Promise.resolve()
+    .then(() => {
       const load = (src) =>
         new Promise((resolve, reject) => {
           const script = document.createElement("script");
@@ -2014,7 +2010,6 @@ function ensureHomeLoaded() {
       return load("./home/engine.js").then(() => load("./home/view.js"));
     })
     .catch((error) => {
-      const view = byId("view-home");
       const notice = document.createElement("p");
       notice.className = "counter-note muted";
       notice.textContent = String(error.message || error);
@@ -2054,7 +2049,7 @@ function prefetchPageData() {
   if (document.visibilityState === "hidden") return Promise.resolve();
   const urls = [];
   if (page !== "home") {
-    urls.push("./home/home.html", "./home/home.css", "./home/engine.js", "./home/view.js");
+    urls.push("./home/home.css", "./home/engine.js", "./home/view.js");
   }
   if (page !== "craft" && page !== "storage") urls.push("./data/crafting.json");
   // 烹饪和加工/仓库都用这份家园数据，去重后只取一次。
