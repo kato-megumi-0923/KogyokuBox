@@ -27,7 +27,7 @@ type buildInfo struct {
 }
 
 func loadBuildInfo() buildInfo {
-	fallback := buildInfo{Version: "0.1.0", Display: "0.1.0"}
+	fallback := buildInfo{Version: "0.4.0", Display: "0.4.0"}
 	raw, err := frontend.ReadFile("web/version.json")
 	if err != nil {
 		return fallback
