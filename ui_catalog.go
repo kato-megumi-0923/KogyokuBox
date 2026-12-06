@@ -571,7 +571,7 @@ func (a *nativeApp) catalogFilterCard(c *ui.Context) {
 					a.catalogState.descending = false
 					a.catalogState.scope = "全部"
 				})
-				a.catalogOutlineButton(c, "☷ 配置筛选", func() { a.catalogState.configOpen = true })
+				a.catalogOutlineButton(c, "配置筛选", a.catalogTrigramIcon, func() { a.catalogState.configOpen = true })
 			})
 		})
 	})
@@ -616,7 +616,7 @@ func (a *nativeApp) catalogFacetButton(c *ui.Context, name, values string, activ
 func (a *nativeApp) catalogQuietButton(c *ui.Context, label string, action func()) {
 	b := ui.ButtonBase(c).Height(36).Padding(0, 12).Radius(8).Background(a.pal.paper).
 		AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(13).TextColor(a.pal.ink)
+		ui.Text(c, label).FontSize(13).TextColor(a.pal.muted)
 	})
 	if b.Hovered() {
 		b.Background(a.pal.hover)
@@ -626,9 +626,14 @@ func (a *nativeApp) catalogQuietButton(c *ui.Context, label string, action func(
 	}
 }
 
-func (a *nativeApp) catalogOutlineButton(c *ui.Context, label string, action func()) {
-	b := ui.ButtonBase(c).Height(36).Padding(0, 13).Radius(8).Border(1, a.pal.line).
-		Background(a.pal.paper).AlignItems(ui.Center).Children(func() {
+// catalogOutlineButton 是旧版 .outline：白底细边、墨色字；带 icon 的按钮把图标画出来，
+// 不依赖字体里有没有 ☷ 这类符号。
+func (a *nativeApp) catalogOutlineButton(c *ui.Context, label string, icon func(*ui.Context), action func()) {
+	b := ui.ButtonBase(c).Height(36).Padding(0, 12).Radius(8).Border(1, a.pal.line).
+		Background(a.pal.paper).AlignItems(ui.Center).Gap(7).Children(func() {
+		if icon != nil {
+			icon(c)
+		}
 		ui.Text(c, label).FontSize(13).TextColor(a.pal.ink).NoWrap()
 	})
 	if b.Hovered() {
@@ -637,6 +642,20 @@ func (a *nativeApp) catalogOutlineButton(c *ui.Context, label string, action fun
 	if b.Clicked() {
 		action()
 	}
+}
+
+// catalogTrigramIcon 是旧版配置按钮前的 ☷：三条断开的横线。
+func (a *nativeApp) catalogTrigramIcon(c *ui.Context) {
+	ui.Box(c).Size(14, 14).Draw(func(p *ui.Painter, r ui.Rect) {
+		thickness := float32(1.2)
+		segment := r.W * 0.34
+		gap := r.W * 0.30
+		for i := 0; i < 3; i++ {
+			y := r.Y + r.H*0.20 + float32(i)*r.H*0.30
+			p.Fill(ui.Rect{X: r.X, Y: y, W: segment, H: thickness}, a.pal.ink, 1)
+			p.Fill(ui.Rect{X: r.X + segment + gap, Y: y, W: segment, H: thickness}, a.pal.ink, 1)
+		}
+	})
 }
 
 // catalogResultBar 是结果栏：标题 + 计数 + 全部/已开/未开，右侧排序与视图切换。
@@ -698,7 +717,7 @@ func (a *nativeApp) catalogResultBar(c *ui.Context, found int) {
 		if a.catalogState.descending {
 			arrow = "↓"
 		}
-		a.catalogOutlineButton(c, arrow+"  ", func() { a.catalogState.descending = !a.catalogState.descending })
+		a.catalogOutlineButton(c, arrow, nil, func() { a.catalogState.descending = !a.catalogState.descending })
 		ui.Segmented(c, &a.catalogState.view, "卡片", "列表")
 	})
 }
