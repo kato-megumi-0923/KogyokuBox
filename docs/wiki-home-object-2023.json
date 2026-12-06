@@ -1,0 +1,22 @@
+{
+ "schemaVersion": "azpr-content/2",
+ "module": "home",
+ "id": "object-2023",
+ "title": "夏露露-奇波神龛",
+ "summary": "夏露露-奇波神龛",
+ "category": "家园物件",
+ "image": {
+  "url": "/media/cbt3-replacements/tex_icon_homebuilding_kiboshrine.png",
+  "source": "CN_PC_3217420",
+  "sha256": "2bd165e8519bfa66ef2d407daf26f735047035ce403ccaca71191db5e3df2916",
+  "width": 300,
+  "height": 300,
+  "alt": "tex_icon_homebuilding_kiboshrine.png",
+  "contentType": "image/png"
+ },
+ "source": {
+  "entityUid": "native:object:2023",
+  "primaryId": "2023",
+  "table": "home_object"
+ }
+}

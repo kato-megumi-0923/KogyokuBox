@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 // nativeInventory is the part of the game export the native pages need.
@@ -371,13 +372,15 @@ func (a *nativeApp) loadLocalData() {
 }
 
 // applyPetsOptions 读回仓库选项；只有用户真的保存过才覆盖详情卡的默认状态，
-// 否则沿用界面原来的默认展开。
+// 否则沿用界面原来的默认展开。实时开关同理，保存过才恢复。
 func (a *nativeApp) applyPetsOptions() {
 	a.releaseConfig = loadReleaseConfig()
 	if path := petsOptionsPath(); path != "" {
 		if _, err := os.Stat(path); err == nil {
 			a.petsState.sections = copyBoolMap(a.releaseConfig.DetailSections)
 			a.petsState.detailOpen = !a.releaseConfig.DetailCollapsed
+			a.petsState.live = a.releaseConfig.LiveSync
+			a.livePulseStart = time.Now()
 		}
 	}
 	a.recomputeRelease()

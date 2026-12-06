@@ -141,7 +141,11 @@ type nativeApp struct {
 	releaseVerdicts map[string]releaseVerdict
 
 	// liveStop 是实时同步轮询的停止信号；nil 表示没在跑。
-	liveStop chan struct{}
+	liveStop       chan struct{}
+	livePath       string
+	liveSize       int64
+	liveMod        time.Time
+	livePulseStart time.Time
 
 	petAnimKey   string
 	petAnimStart time.Time
@@ -174,10 +178,10 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 				"labor":   true,
 			},
 		},
-		petsOptions:     nativePetsOptionsState{tab: "detail", config: defaultReleaseConfig()},
-		releaseConfig:   defaultReleaseConfig(),
-		storage:         nativeStorageState{group: "all"},
-		craft:           nativeCraftState{tier: "全部", facility: "all"},
+		petsOptions:   nativePetsOptionsState{tab: "detail", config: defaultReleaseConfig()},
+		releaseConfig: defaultReleaseConfig(),
+		storage:       nativeStorageState{group: "all"},
+		craft:         nativeCraftState{tier: "全部", facility: "all"},
 	}
 }
 
@@ -244,6 +248,11 @@ func (a *nativeApp) view(c *ui.Context) {
 	a.pal = nativePaletteFor(dark)
 	c.SetTheme(nativeTheme(a.pal, dark))
 
+	// 上次退出时实时是开的：等窗口就绪后接着轮询。
+	if a.petsState.live {
+		a.startLiveWatcher()
+	}
+
 	if a.petsState.filterOpen {
 		open := true
 		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
@@ -287,6 +296,14 @@ func (a *nativeApp) setPage(page nativePage) {
 		a.catalogState.grid.ScrollTo(0, ui.Start)
 	}
 	a.page = page
+	// 旧版只在「我的奇波 / 图鉴」页挂着实时轮询，离开就停。
+	if a.petsState.live {
+		if page == nativePagePets || page == nativePageCatalog {
+			a.startLiveWatcher()
+		} else {
+			a.stopLiveWatcher()
+		}
+	}
 }
 
 func (a *nativeApp) topBar(c *ui.Context) {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"sort"
 	"strings"
@@ -400,76 +401,138 @@ func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, ac
 	}
 }
 
-// petLiveButton 是工具条上的「实时」开关：小圆点 + 文字，开启时底色和文字转成
-// accent、圆点变绿。对应旧版 web/style.css 的 .pets-live。
+// petLiveButton 是工具条上的「实时」开关，对应旧版 .quiet.pets-live：
+// 无边框、透明底、muted 文字；开启时 accent-soft 底 + accent 字，圆点转绿并带脉冲。
 func (a *nativeApp) petLiveButton(c *ui.Context) {
 	on := a.petsState.live
-	bg, border, text := a.pal.paper, a.pal.line, a.pal.muted
-	dotColor := ui.Hex("#b4c1b6")
+	text := a.pal.muted
+	bg := ui.RGBA(0, 0, 0, 0)
 	if on {
-		bg, border, text = a.pal.accentSoft, a.pal.accent, a.pal.accent
-		dotColor = ui.Hex("#3f8a63")
+		text = a.pal.accent
+		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).Width(62).Height(32).Padding(4, 11).Radius(9).
-		Background(bg).Border(1, border).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+	b := ui.ButtonBase(c).Height(38).Radius(8).Padding(8, 9).
+		Background(bg).Border(1, ui.RGBA(0, 0, 0, 0)).
+		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Box(c).Size(7, 7).Radius(3.5).Background(dotColor)
-			ui.Text(c, "实时").FontSize(11).TextColor(text)
+			a.petLiveDot(c, on)
+			ui.Text(c, "实时").FontSize(11).TextColor(text).NoWrap()
 		})
 	})
-	if b.Hovered() {
+	// .quiet:hover 只在关闭态露出来；开启态的 accent-soft 底优先级更高。
+	if b.Hovered() && !on {
 		b.Background(a.pal.hover)
 	}
 	if b.Clicked() {
 		a.setPetsLive(!on)
 	}
+	if on {
+		// 脉冲环要连续重画；旧版是 CSS 动画，这里按 25fps 申请下一帧。
+		c.After(40 * time.Millisecond)
+	}
 }
 
-// setPetsLive 开关实时同步：开启时每 2 秒看一眼数据文件的修改时间和大小，
-// 变了就在 UI 线程重读一次，和旧版 syncPets 的做法一致。
-func (a *nativeApp) setPetsLive(on bool) {
-	wasOn := a.petsState.live
-	a.petsState.live = on
-	if !on {
-		if a.liveStop != nil {
-			close(a.liveStop)
-			a.liveStop = nil
+// petLiveDot 画 7px 状态点；开启时外加一圈从 0 扩到 6px 再淡出的脉冲环，
+// 对应 @keyframes live-pulse（2s，0-70% 扩散）。
+func (a *nativeApp) petLiveDot(c *ui.Context, on bool) {
+	const box = 13
+	ui.Box(c).Size(box, box).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		if on {
+			phase := float32(time.Since(a.livePulseStart).Seconds() / 2)
+			phase -= float32(math.Floor(float64(phase)))
+			if k := phase / 0.7; k < 1 {
+				ring := float32(7 + 6*k)
+				p.Stroke(ui.Rect{X: cx - ring/2, Y: cy - ring/2, W: ring, H: ring},
+					ui.RGBA(63, 138, 99, 0.35*(1-k)), ring/2, 1.2)
+			}
 		}
+		color := ui.Hex("#b4c1b6")
+		if on {
+			color = ui.Hex("#3f8a63")
+		}
+		p.Fill(ui.Rect{X: cx - 3.5, Y: cy - 3.5, W: 7, H: 7}, color, 3.5)
+	})
+}
+
+// setPetsLive 开关实时同步；状态写进 pets-options.json，下次启动恢复。
+func (a *nativeApp) setPetsLive(on bool) {
+	if a.petsState.live == on {
 		return
 	}
-	if wasOn || a.liveStop != nil || a.win == nil {
+	a.petsState.live = on
+	a.livePulseStart = time.Now()
+	cfg := a.releaseConfig
+	cfg.LiveSync = on
+	// 顺带把详情卡当前状态写实，免得只翻个开关就把卡片状态写成默认值。
+	cfg.DetailCollapsed = !a.petsState.detailOpen
+	cfg.DetailSections = copyBoolMap(a.petsState.sections)
+	a.releaseConfig = cfg
+	_ = saveReleaseConfig(cfg)
+	if !on {
+		a.stopLiveWatcher()
+		return
+	}
+	a.startLiveWatcher()
+}
+
+func (a *nativeApp) stopLiveWatcher() {
+	if a.liveStop == nil {
+		return
+	}
+	close(a.liveStop)
+	a.liveStop = nil
+}
+
+// startLiveWatcher 起轮询；旧版只在「我的奇波 / 图鉴」页挂着定时器，
+// 进这两页时会先静默对齐一次。
+func (a *nativeApp) startLiveWatcher() {
+	if a.liveStop != nil || a.win == nil || !a.petsState.live {
+		return
+	}
+	if a.page != nativePagePets && a.page != nativePageCatalog {
 		return
 	}
 	stop := make(chan struct{})
 	a.liveStop = stop
 	path := a.petSourcePath
-	apply := func(path string) {
-		a.win.Update(func() {
-			if !a.petsState.live {
-				return
-			}
-			a.reloadPets(path)
-		})
+	go a.watchPetsFile(stop, path, a.applyLiveStat)
+	a.win.Update(a.applyLiveNow)
+}
+
+// applyLiveNow 是开启实时（或回到奇波页）时的立即对齐。
+func (a *nativeApp) applyLiveNow() {
+	if a.petSourcePath == "" {
+		return
 	}
-	go a.watchPetsFile(stop, path, apply)
+	if info, err := os.Stat(a.petSourcePath); err == nil {
+		a.applyLiveStat(a.petSourcePath, info.Size(), info.ModTime())
+	}
+}
+
+// applyLiveStat 在 UI 线程决定要不要重读：页面不对就跳过且不记基线，
+// 上次读取失败时即使 stat 没变也强制重读，避免卡在警告态。
+func (a *nativeApp) applyLiveStat(path string, size int64, mod time.Time) {
+	if !a.petsState.live {
+		return
+	}
+	if a.page != nativePagePets && a.page != nativePageCatalog {
+		return
+	}
+	if a.petsErr == nil && a.livePath == path && a.liveSize == size && a.liveMod.Equal(mod) {
+		return
+	}
+	a.livePath, a.liveSize, a.liveMod = path, size, mod
+	a.reloadPets(path)
 }
 
 // petsLiveInterval 是实时同步的轮询间隔；测试里会调小。
 var petsLiveInterval = 2 * time.Second
 
-// watchPetsFile 是实时同步的轮询循环；检测到变化时把路径交给 apply，
-// UI 状态的改动由 apply 负责切到 UI 线程。
-func (a *nativeApp) watchPetsFile(stop <-chan struct{}, path string, apply func(string)) {
+// watchPetsFile 是实时同步的轮询循环：每轮只做一次 Stat，把结果交给 apply。
+func (a *nativeApp) watchPetsFile(stop <-chan struct{}, path string, apply func(string, int64, time.Time)) {
 	ticker := time.NewTicker(petsLiveInterval)
 	defer ticker.Stop()
-
-	var mod time.Time
-	var size int64 = -1
-	if path != "" {
-		if info, err := os.Stat(path); err == nil {
-			mod, size = info.ModTime(), info.Size()
-		}
-	}
 
 	for {
 		select {
@@ -478,29 +541,21 @@ func (a *nativeApp) watchPetsFile(stop <-chan struct{}, path string, apply func(
 		case <-ticker.C:
 		}
 
-		if path == "" {
-			// 还没选文件时，每次看看配置里是不是已经指到一份数据。
-			if found, err := readPetConfig(); err == nil && strings.TrimSpace(found) != "" {
-				path = strings.TrimSpace(found)
-				info, err := os.Stat(path)
-				if err != nil {
-					continue
-				}
-				mod, size = info.ModTime(), info.Size()
-				apply(path)
+		if path != "" {
+			if info, err := os.Stat(path); err == nil {
+				apply(path, info.Size(), info.ModTime())
+				continue
 			}
+		}
+		// 没路径、或原文件不在了：看看配置是不是已经指到别的数据文件。
+		found, err := readPetConfig()
+		if err != nil || strings.TrimSpace(found) == "" {
 			continue
 		}
-
-		info, err := os.Stat(path)
-		if err != nil {
-			continue
+		path = strings.TrimSpace(found)
+		if info, err := os.Stat(path); err == nil {
+			apply(path, info.Size(), info.ModTime())
 		}
-		if size >= 0 && info.Size() == size && info.ModTime().Equal(mod) {
-			continue
-		}
-		mod, size = info.ModTime(), info.Size()
-		apply(path)
 	}
 }
 
@@ -530,7 +585,8 @@ func (a *nativeApp) reloadPets(path string) {
 	}
 }
 
-func (a *nativeApp) petElementLabels() []string {	labels := []string{"全部元素"}
+func (a *nativeApp) petElementLabels() []string {
+	labels := []string{"全部元素"}
 	seen := map[string]bool{}
 	if a.pets != nil {
 		for _, pet := range a.pets.Pets {

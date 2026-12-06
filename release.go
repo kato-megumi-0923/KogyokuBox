@@ -33,6 +33,9 @@ type ReleaseConfig struct {
 
 	DetailCollapsed bool            `json:"detailCollapsed"`
 	DetailSections  map[string]bool `json:"detailSections"`
+
+	// LiveSync 是「实时」开关的持久化状态，和旧版的 localStorage 同位。
+	LiveSync bool `json:"liveSync"`
 }
 
 // petDetailSectionDefs 是详情卡片里可以折叠的区块，顺序即设置页的展示顺序。

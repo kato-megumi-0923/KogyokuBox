@@ -1,0 +1,416 @@
+{
+ "310002": {
+  "name": "优质金麦种子",
+  "icon": "tex_icon_item_seed01",
+  "diff": 0.311,
+  "second": 14.951
+ },
+ "310003": {
+  "name": "卓越金麦种子",
+  "icon": "tex_icon_item_seed01",
+  "diff": 0.311,
+  "second": 14.951
+ },
+ "310004": {
+  "name": "完美金麦种子",
+  "icon": "tex_icon_item_seed01",
+  "diff": 0.311,
+  "second": 14.951
+ },
+ "310005": {
+  "name": "臻品金麦种子",
+  "icon": "tex_icon_item_seed01",
+  "diff": 0.311,
+  "second": 14.951
+ },
+ "310007": {
+  "name": "优质丰盈玉米种子",
+  "icon": "tex_icon_item_seed02",
+  "diff": 0.309,
+  "second": 15.467
+ },
+ "310008": {
+  "name": "卓越丰盈玉米种子",
+  "icon": "tex_icon_item_seed02",
+  "diff": 0.309,
+  "second": 15.467
+ },
+ "310009": {
+  "name": "完美丰盈玉米种子",
+  "icon": "tex_icon_item_seed02",
+  "diff": 0.309,
+  "second": 15.467
+ },
+ "310010": {
+  "name": "臻品丰盈玉米种子",
+  "icon": "tex_icon_item_seed02",
+  "diff": 0.309,
+  "second": 15.467
+ },
+ "310013": {
+  "name": "卓越脆心红萝种子",
+  "icon": "tex_icon_item_seed05",
+  "diff": 0.335,
+  "second": 12.687
+ },
+ "310014": {
+  "name": "完美脆心红萝种子",
+  "icon": "tex_icon_item_seed05",
+  "diff": 0.335,
+  "second": 12.687
+ },
+ "310015": {
+  "name": "臻品脆心红萝种子",
+  "icon": "tex_icon_item_seed05",
+  "diff": 0.335,
+  "second": 12.687
+ },
+ "310019": {
+  "name": "完美新月薯种子",
+  "icon": "tex_icon_item_seed07",
+  "diff": 0.331,
+  "second": 13.936
+ },
+ "310020": {
+  "name": "臻品新月薯种子",
+  "icon": "tex_icon_item_seed07",
+  "diff": 0.331,
+  "second": 13.936
+ },
+ "310023": {
+  "name": "卓越狼椒种子",
+  "icon": "tex_icon_item_seed08",
+  "diff": 0.373,
+  "second": 21.92
+ },
+ "310024": {
+  "name": "完美狼椒种子",
+  "icon": "tex_icon_item_seed08",
+  "diff": 0.373,
+  "second": 21.92
+ },
+ "310025": {
+  "name": "臻品狼椒种子",
+  "icon": "tex_icon_item_seed08",
+  "diff": 0.373,
+  "second": 21.92
+ },
+ "310027": {
+  "name": "优质红茄种子",
+  "icon": "tex_icon_item_seed10",
+  "diff": 0.326,
+  "second": 12.41
+ },
+ "310028": {
+  "name": "卓越红茄种子",
+  "icon": "tex_icon_item_seed10",
+  "diff": 0.326,
+  "second": 12.41
+ },
+ "310029": {
+  "name": "完美红茄种子",
+  "icon": "tex_icon_item_seed10",
+  "diff": 0.326,
+  "second": 12.41
+ },
+ "310030": {
+  "name": "臻品红茄种子",
+  "icon": "tex_icon_item_seed10",
+  "diff": 0.326,
+  "second": 12.41
+ },
+ "310032": {
+  "name": "优质水灵瓜种子",
+  "icon": "tex_icon_item_seed06",
+  "diff": 0.287,
+  "second": 14.848
+ },
+ "310033": {
+  "name": "卓越水灵瓜种子",
+  "icon": "tex_icon_item_seed06",
+  "diff": 0.287,
+  "second": 14.848
+ },
+ "310034": {
+  "name": "完美水灵瓜种子",
+  "icon": "tex_icon_item_seed06",
+  "diff": 0.287,
+  "second": 14.848
+ },
+ "310035": {
+  "name": "臻品水灵瓜种子",
+  "icon": "tex_icon_item_seed06",
+  "diff": 0.287,
+  "second": 14.848
+ },
+ "310037": {
+  "name": "优质糖心包菜种子",
+  "icon": "tex_icon_item_seed03",
+  "diff": 0.276,
+  "second": 12.333
+ },
+ "310038": {
+  "name": "卓越糖心包菜种子",
+  "icon": "tex_icon_item_seed03",
+  "diff": 0.276,
+  "second": 12.333
+ },
+ "310039": {
+  "name": "完美糖心包菜种子",
+  "icon": "tex_icon_item_seed03",
+  "diff": 0.276,
+  "second": 12.333
+ },
+ "310040": {
+  "name": "臻品糖心包菜种子",
+  "icon": "tex_icon_item_seed03",
+  "diff": 0.276,
+  "second": 12.333
+ },
+ "310047": {
+  "name": "优质金沙南瓜种子",
+  "icon": "tex_icon_item_seed04",
+  "diff": 0.316,
+  "second": 12.674
+ },
+ "310049": {
+  "name": "完美金沙南瓜种子",
+  "icon": "tex_icon_item_seed04",
+  "diff": 0.316,
+  "second": 12.674
+ },
+ "310050": {
+  "name": "臻品金沙南瓜种子",
+  "icon": "tex_icon_item_seed04",
+  "diff": 0.316,
+  "second": 12.674
+ },
+ "310970": {
+  "name": "因子果树种子",
+  "icon": "tex_icon_item_seedex02",
+  "diff": 0.314,
+  "second": 15.044
+ },
+ "310971": {
+  "name": "因子果树种子",
+  "icon": "tex_icon_item_seedex02",
+  "diff": 0.314,
+  "second": 15.044
+ },
+ "310972": {
+  "name": "因子果树种子",
+  "icon": "tex_icon_item_seedex02",
+  "diff": 0.314,
+  "second": 15.044
+ },
+ "310973": {
+  "name": "因子果树种子",
+  "icon": "tex_icon_item_seedex02",
+  "diff": 0.314,
+  "second": 15.044
+ },
+ "310974": {
+  "name": "因子果树种子",
+  "icon": "tex_icon_item_seedex02",
+  "diff": 0.314,
+  "second": 15.044
+ },
+ "310975": {
+  "name": "星语果树种子",
+  "icon": "tex_icon_item_seedex01",
+  "diff": 0.277,
+  "second": 12.364
+ },
+ "310976": {
+  "name": "星语果树种子",
+  "icon": "tex_icon_item_seedex01",
+  "diff": 0.277,
+  "second": 12.364
+ },
+ "310977": {
+  "name": "星语果树种子",
+  "icon": "tex_icon_item_seedex01",
+  "diff": 0.277,
+  "second": 12.364
+ },
+ "310978": {
+  "name": "星语果树种子",
+  "icon": "tex_icon_item_seedex01",
+  "diff": 0.277,
+  "second": 12.364
+ },
+ "310979": {
+  "name": "星语果树种子",
+  "icon": "tex_icon_item_seedex01",
+  "diff": 0.277,
+  "second": 12.364
+ },
+ "311910": {
+  "name": "优质派派种子",
+  "icon": "tex_icon_item_seed19",
+  "diff": 0.348,
+  "second": 23.751
+ },
+ "311911": {
+  "name": "卓越派派种子",
+  "icon": "tex_icon_item_seed19",
+  "diff": 0.348,
+  "second": 23.751
+ },
+ "311912": {
+  "name": "完美派派种子",
+  "icon": "tex_icon_item_seed19",
+  "diff": 0.348,
+  "second": 23.751
+ },
+ "311913": {
+  "name": "臻品派派种子",
+  "icon": "tex_icon_item_seed19",
+  "diff": 0.348,
+  "second": 23.751
+ },
+ "311914": {
+  "name": "源脉果树种子",
+  "icon": "tex_icon_item_seedex04",
+  "diff": 0.39,
+  "second": 15.106
+ },
+ "311915": {
+  "name": "源脉果树种子",
+  "icon": "tex_icon_item_seedex04",
+  "diff": 0.39,
+  "second": 15.106
+ },
+ "311916": {
+  "name": "源脉果树种子",
+  "icon": "tex_icon_item_seedex04",
+  "diff": 0.39,
+  "second": 15.106
+ },
+ "311917": {
+  "name": "源脉果树种子",
+  "icon": "tex_icon_item_seedex04",
+  "diff": 0.39,
+  "second": 15.106
+ },
+ "311918": {
+  "name": "源脉果树种子",
+  "icon": "tex_icon_item_seedex04",
+  "diff": 0.39,
+  "second": 15.106
+ },
+ "400201": {
+  "name": "普通新月薯",
+  "icon": "tex_icon_item_crop07",
+  "diff": 0.498,
+  "second": 21.425
+ },
+ "400202": {
+  "name": "优质新月薯",
+  "icon": "tex_icon_item_crop07",
+  "diff": 0.498,
+  "second": 21.425
+ },
+ "400305": {
+  "name": "臻品丰盈玉米",
+  "icon": "tex_icon_item_crop02",
+  "diff": 0.519,
+  "second": 29.082
+ },
+ "400405": {
+  "name": "臻品脆心红萝",
+  "icon": "tex_icon_item_crop05",
+  "diff": 0.462,
+  "second": 26.336
+ },
+ "400605": {
+  "name": "臻品糖心包菜",
+  "icon": "tex_icon_item_crop03",
+  "diff": 0.446,
+  "second": 34.377
+ },
+ "400705": {
+  "name": "臻品狼椒",
+  "icon": "tex_icon_item_crop08",
+  "diff": 0.34,
+  "second": 31.777
+ },
+ "400805": {
+  "name": "臻品水灵瓜",
+  "icon": "tex_icon_item_crop06",
+  "diff": 0.398,
+  "second": 30.741
+ },
+ "400806": {
+  "name": "耀目的水灵瓜",
+  "icon": "tex_icon_item_goldcrop03",
+  "diff": 0.433,
+  "second": 24.558
+ },
+ "400905": {
+  "name": "臻品金沙南瓜",
+  "icon": "tex_icon_item_crop04",
+  "diff": 0.534,
+  "second": 32.553
+ },
+ "400906": {
+  "name": "耀目的金沙南瓜",
+  "icon": "tex_icon_item_goldcrop04",
+  "diff": 0.572,
+  "second": 25.871
+ },
+ "401001": {
+  "name": "普通派派",
+  "icon": "tex_icon_item_crop13",
+  "diff": 0.375,
+  "second": 40.139
+ },
+ "401003": {
+  "name": "卓越派派",
+  "icon": "tex_icon_item_crop13",
+  "diff": 0.375,
+  "second": 40.139
+ },
+ "401004": {
+  "name": "完美派派",
+  "icon": "tex_icon_item_crop13",
+  "diff": 0.375,
+  "second": 40.139
+ },
+ "602004": {
+  "name": "纤羽叶",
+  "icon": "tex_icon_item_fieldxysg04",
+  "diff": 0.381,
+  "second": 39.544
+ },
+ "1810011": {
+  "name": "平凡记忆",
+  "icon": "tex_icon_item_soulessencecard01",
+  "diff": 0.29,
+  "second": 18.332
+ },
+ "3100012": {
+  "name": "玛姆浆果",
+  "icon": "tex_icon_item_stickyberry",
+  "diff": 0.274,
+  "second": 22.948
+ },
+ "3100013": {
+  "name": "星引树木材",
+  "icon": "tex_icon_item_wood05",
+  "diff": 0.316,
+  "second": 22.198
+ },
+ "3100014": {
+  "name": "焰羽树树叶",
+  "icon": "tex_icon_item_fieryleaves",
+  "diff": 0.327,
+  "second": 29.918
+ },
+ "3100016": {
+  "name": "纯净水晶",
+  "icon": "tex_icon_item_purecrystal",
+  "diff": 0.254,
+  "second": 29.722
+ }
+}

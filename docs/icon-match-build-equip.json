@@ -1,0 +1,1739 @@
+{
+ "buildings": [
+  {
+   "id": "product-710000",
+   "outputId": "facility-10000",
+   "name": "工作台",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_workbench_pixel",
+     "mse": 5.47
+    },
+    {
+     "stem": "tex_icon_homebuilding_workbench",
+     "mse": 2945.61
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 3643.44
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut",
+     "mse": 3697.24
+    },
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 3699.48
+    }
+   ]
+  },
+  {
+   "id": "product-710001",
+   "outputId": "facility-10011",
+   "name": "奇波餐桌",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_petdiningtable",
+     "mse": 1053.07
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench",
+     "mse": 2067.95
+    },
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbench",
+     "mse": 2128.84
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpot",
+     "mse": 2325.22
+    },
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 2362.94
+    }
+   ]
+  },
+  {
+   "id": "product-710010",
+   "outputId": "facility-20041",
+   "name": "熔炉",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_furnace_pixel",
+     "mse": 6.83
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace",
+     "mse": 3333.73
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachinel2_pixel",
+     "mse": 4351.31
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 4561.29
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 4630.35
+    }
+   ]
+  },
+  {
+   "id": "product-710013",
+   "outputId": "facility-20071",
+   "name": "制革台",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_pixel",
+     "mse": 6.63
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 4281.43
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_harvest_pixel",
+     "mse": 4305.79
+    },
+    {
+     "stem": "tex_icon_homebuilding_spinningwheel_l2",
+     "mse": 4319.52
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpot_l2",
+     "mse": 4330.84
+    }
+   ]
+  },
+  {
+   "id": "product-710014",
+   "outputId": "facility-20081",
+   "name": "纺车",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_spinningwheel_pixel",
+     "mse": 9.34
+    },
+    {
+     "stem": "tex_icon_homebuilding_spinningwheel",
+     "mse": 3771.54
+    },
+    {
+     "stem": "tex_icon_homebuilding_workbench",
+     "mse": 3831.9
+    },
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 3870.41
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut",
+     "mse": 3933.62
+    }
+   ]
+  },
+  {
+   "id": "product-710015",
+   "outputId": "facility-20091",
+   "name": "元素石炉",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_elementstonefurnace_pixel",
+     "mse": 8.04
+    },
+    {
+     "stem": "tex_icon_homebuilding_elementstonefurnace",
+     "mse": 2243.6
+    },
+    {
+     "stem": "tex_icon_homebuilding_dingdansuo",
+     "mse": 2466.8
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 2515.37
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 2516.92
+    }
+   ]
+  },
+  {
+   "id": "product-710017",
+   "outputId": "facility-90011",
+   "name": "炼金台",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_spinningwheell2_pixel",
+     "mse": 3119.01
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 3404.25
+    },
+    {
+     "stem": "tex_icon_homebuilding_elementstonefurnace_pixel",
+     "mse": 3448.97
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 3661.03
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_harvest_pixel",
+     "mse": 3662.21
+    }
+   ]
+  },
+  {
+   "id": "product-710018",
+   "outputId": "facility-100011",
+   "name": "烹饪锅",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_spinningwheell2_pixel",
+     "mse": 4746.38
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_pixel",
+     "mse": 4804.07
+    },
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbench_l2",
+     "mse": 4924.05
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 4991.48
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_harvest_pixel",
+     "mse": 5042.22
+    }
+   ]
+  },
+  {
+   "id": "product-710019",
+   "outputId": "facility-110011",
+   "name": "共鸣石台",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 3113.99
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 3135.07
+    },
+    {
+     "stem": "tex_icon_homebuilding_elementstonefurnace_pixel",
+     "mse": 3167.65
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 3181.66
+    },
+    {
+     "stem": "tex_icon_homebuilding_spinningwheel_l2",
+     "mse": 3404.13
+    }
+   ]
+  },
+  {
+   "id": "product-710020",
+   "outputId": "facility-30231",
+   "name": "孵化桩",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed_pixel",
+     "mse": 14.27
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_pixel",
+     "mse": 4908.64
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 5067.07
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachinel2_pixel",
+     "mse": 5324.29
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_harvest_pixel",
+     "mse": 5418.12
+    }
+   ]
+  },
+  {
+   "id": "product-710026",
+   "outputId": "facility-20141",
+   "name": "磨坊",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_mill_pixel",
+     "mse": 12.9
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_pixel",
+     "mse": 5599.07
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpot_l2",
+     "mse": 5616.45
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbenchl2_pixel",
+     "mse": 5694.23
+    },
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbenchl2_pixel",
+     "mse": 5822.5
+    }
+   ]
+  },
+  {
+   "id": "product-710028",
+   "outputId": "facility-20161",
+   "name": "旱田",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_farminghut_sow_pixel",
+     "mse": 5.45
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 3036.95
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachinel2_pixel",
+     "mse": 3047.76
+    },
+    {
+     "stem": "tex_icon_homebuilding_zonghecaikuangchang",
+     "mse": 3313.45
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 3468.1
+    }
+   ]
+  },
+  {
+   "id": "product-710029",
+   "outputId": "facility-20171",
+   "name": "耕作小屋",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_farminghut_pixel",
+     "mse": 26.25
+    },
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbench_l2",
+     "mse": 3782.64
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpotl2_pixel",
+     "mse": 4202.05
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench_l2",
+     "mse": 4211.31
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpot_l2",
+     "mse": 4248.24
+    }
+   ]
+  },
+  {
+   "id": "product-710030",
+   "outputId": "facility-20231",
+   "name": "工作室",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_workbenchl2_pixel",
+     "mse": 7.56
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbenchl2_pixel",
+     "mse": 2849.52
+    },
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbenchl2_pixel",
+     "mse": 3974.47
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpotl2_pixel",
+     "mse": 3985.31
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_pixel",
+     "mse": 4593.66
+    }
+   ]
+  },
+  {
+   "id": "product-710031",
+   "outputId": "facility-20241",
+   "name": "锻造铺",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbenchl2_pixel",
+     "mse": 1102.29
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbenchl2_pixel",
+     "mse": 3596.15
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpotl2_pixel",
+     "mse": 3707.92
+    },
+    {
+     "stem": "tex_icon_homebuilding_workbenchl2_pixel",
+     "mse": 3905.95
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_pixel",
+     "mse": 4217.9
+    }
+   ]
+  },
+  {
+   "id": "product-710036",
+   "outputId": "facility-20201",
+   "name": "熔炼铺",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_furnacel2_pixel",
+     "mse": 7.85
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachinel2_pixel",
+     "mse": 3120.74
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 3754.28
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 3801.48
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench_l2",
+     "mse": 4381.58
+    }
+   ]
+  },
+  {
+   "id": "product-710037",
+   "outputId": "facility-20221",
+   "name": "纺织铺",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_spinningwheell2_pixel",
+     "mse": 7.52
+    },
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 3049.69
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench_l2",
+     "mse": 3114.63
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 3184.19
+    },
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbench_l2",
+     "mse": 3316.26
+    }
+   ]
+  },
+  {
+   "id": "product-710038",
+   "outputId": "facility-20271",
+   "name": "料理铺",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_cookingpotl2_pixel",
+     "mse": 7.79
+    },
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbenchl2_pixel",
+     "mse": 3644.0
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbenchl2_pixel",
+     "mse": 3764.55
+    },
+    {
+     "stem": "tex_icon_homebuilding_workbenchl2_pixel",
+     "mse": 3989.24
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut_pixel",
+     "mse": 4048.99
+    }
+   ]
+  },
+  {
+   "id": "product-710039",
+   "outputId": "facility-20211",
+   "name": "制革铺",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_tannerymachinel2_pixel",
+     "mse": 5.49
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 1846.73
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 2343.11
+    },
+    {
+     "stem": "tex_icon_homebuilding_yuansujitan",
+     "mse": 2629.11
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace",
+     "mse": 2663.86
+    }
+   ]
+  },
+  {
+   "id": "product-710040",
+   "outputId": "facility-60011",
+   "name": "交易站",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_dingdansuo",
+     "mse": 60.23
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 1444.23
+    },
+    {
+     "stem": "tex_icon_homebuilding_elementstonefurnace",
+     "mse": 1772.53
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench",
+     "mse": 1846.7
+    },
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 1855.65
+    }
+   ]
+  },
+  {
+   "id": "product-710041",
+   "outputId": "facility-80011",
+   "name": "元素星楔",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_elementstorehouse",
+     "mse": 133.32
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2419.17
+    },
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 2809.35
+    },
+    {
+     "stem": "tex_icon_homebuilding_zonghecaikuangchang",
+     "mse": 3236.52
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench",
+     "mse": 3294.4
+    }
+   ]
+  },
+  {
+   "id": "product-710042",
+   "outputId": "facility-130011",
+   "name": "林果园",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbench_l2",
+     "mse": 3705.41
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 3807.88
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 3888.84
+    },
+    {
+     "stem": "tex_icon_homebuilding_linguoyuan",
+     "mse": 3918.86
+    },
+    {
+     "stem": "tex_icon_homebuilding_zonghecaikuangchang",
+     "mse": 3946.07
+    }
+   ]
+  },
+  {
+   "id": "product-710043",
+   "outputId": "facility-130021",
+   "name": "风铜矿场",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 3977.5
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut",
+     "mse": 4288.6
+    },
+    {
+     "stem": "tex_icon_homebuilding_petdiningtable",
+     "mse": 4328.77
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 4405.73
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 4501.4
+    }
+   ]
+  },
+  {
+   "id": "product-710044",
+   "outputId": "facility-130031",
+   "name": "星辉矿场",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 3742.3
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut",
+     "mse": 4271.06
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 4303.33
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 4322.5
+    },
+    {
+     "stem": "tex_icon_homebuilding_petdiningtable",
+     "mse": 4344.48
+    }
+   ]
+  },
+  {
+   "id": "product-710045",
+   "outputId": "facility-130041",
+   "name": "元素祭坛",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_furnace",
+     "mse": 3834.07
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l2",
+     "mse": 3861.31
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 4077.49
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 4089.67
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 4100.94
+    }
+   ]
+  },
+  {
+   "id": "product-710046",
+   "outputId": "facility-130051",
+   "name": "投食点",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_cookingpot_l2",
+     "mse": 6772.25
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpotl2_pixel",
+     "mse": 6962.64
+    },
+    {
+     "stem": "tex_icon_homebuilding_mill_pixel",
+     "mse": 7198.92
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_pixel",
+     "mse": 7264.14
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbenchl2_pixel",
+     "mse": 7278.12
+    }
+   ]
+  },
+  {
+   "id": "product-710047",
+   "outputId": "facility-130111",
+   "name": "闪锡矿场",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 3977.5
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut",
+     "mse": 4288.6
+    },
+    {
+     "stem": "tex_icon_homebuilding_petdiningtable",
+     "mse": 4328.77
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 4405.73
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 4501.4
+    }
+   ]
+  },
+  {
+   "id": "product-710048",
+   "outputId": "facility-130121",
+   "name": "镜铁矿场",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 3977.5
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut",
+     "mse": 4288.6
+    },
+    {
+     "stem": "tex_icon_homebuilding_petdiningtable",
+     "mse": 4328.77
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 4405.73
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 4501.4
+    }
+   ]
+  },
+  {
+   "id": "product-710049",
+   "name": "空铁矿场",
+   "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1035)>"
+  },
+  {
+   "id": "product-720001",
+   "outputId": "facility-30051",
+   "name": "汁石木船",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbench",
+     "mse": 1986.41
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench",
+     "mse": 2222.09
+    },
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 2246.23
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 2272.76
+    },
+    {
+     "stem": "tex_icon_homebuilding_dingdansuo",
+     "mse": 2352.11
+    }
+   ]
+  },
+  {
+   "id": "product-720002",
+   "outputId": "facility-30061",
+   "name": "篝火柱",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_elementstorehouse",
+     "mse": 1751.24
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 1934.24
+    },
+    {
+     "stem": "tex_icon_homebuilding_zonghecaikuangchang",
+     "mse": 2531.06
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 2757.47
+    },
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 2782.49
+    }
+   ]
+  },
+  {
+   "id": "product-720003",
+   "outputId": "facility-30071",
+   "name": "火盆",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_linguoyuan",
+     "mse": 1916.37
+    },
+    {
+     "stem": "tex_icon_homebuilding_mill",
+     "mse": 2289.88
+    },
+    {
+     "stem": "tex_icon_homebuilding_workbench_l2",
+     "mse": 2691.1
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2721.51
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 2845.66
+    }
+   ]
+  },
+  {
+   "id": "product-720004",
+   "outputId": "facility-30081",
+   "name": "木板车",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_dingdansuo",
+     "mse": 2124.92
+    },
+    {
+     "stem": "tex_icon_homebuilding_weaponcraftingbench",
+     "mse": 2337.98
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 2443.32
+    },
+    {
+     "stem": "tex_icon_homebuilding_elementstonefurnace",
+     "mse": 2662.05
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 2678.7
+    }
+   ]
+  },
+  {
+   "id": "product-720005",
+   "outputId": "facility-30091",
+   "name": "祭灵之鼓",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 2434.77
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpot",
+     "mse": 2464.71
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 2630.18
+    },
+    {
+     "stem": "tex_icon_homebuilding_mill",
+     "mse": 2644.74
+    },
+    {
+     "stem": "tex_icon_homebuilding_spinningwheel",
+     "mse": 2691.9
+    }
+   ]
+  },
+  {
+   "id": "product-720007",
+   "outputId": "facility-30171",
+   "name": "狼神礼赞",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_linguoyuan",
+     "mse": 2455.53
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2518.95
+    },
+    {
+     "stem": "tex_icon_homebuilding_mill",
+     "mse": 2746.82
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 2967.76
+    },
+    {
+     "stem": "tex_icon_homebuilding_zonghecaikuangchang",
+     "mse": 3024.42
+    }
+   ]
+  },
+  {
+   "id": "product-720008",
+   "outputId": "facility-30121",
+   "name": "「储备粮」",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 1718.47
+    },
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 1844.59
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 1892.83
+    },
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 2207.96
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 2217.94
+    }
+   ]
+  },
+  {
+   "id": "product-720009",
+   "outputId": "facility-30131",
+   "name": "小木马",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_farminghut",
+     "mse": 1865.79
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 1963.47
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 2198.8
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpot",
+     "mse": 2245.76
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 2282.8
+    }
+   ]
+  },
+  {
+   "id": "product-720010",
+   "outputId": "facility-30141",
+   "name": "「笔直」的灯柱",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_elementstorehouse",
+     "mse": 1679.36
+    },
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 2113.23
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2225.58
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench",
+     "mse": 2589.73
+    },
+    {
+     "stem": "tex_icon_homebuilding_zonghecaikuangchang",
+     "mse": 2859.2
+    }
+   ]
+  },
+  {
+   "id": "product-720011",
+   "outputId": "facility-30151",
+   "name": "「木桩开会」",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2317.48
+    },
+    {
+     "stem": "tex_icon_homebuilding_mill",
+     "mse": 2329.08
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 2382.65
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace",
+     "mse": 2515.09
+    },
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 2597.93
+    }
+   ]
+  },
+  {
+   "id": "product-720012",
+   "outputId": "facility-30161",
+   "name": "鸮面图腾",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2122.6
+    },
+    {
+     "stem": "tex_icon_homebuilding_zonghecaikuangchang",
+     "mse": 2262.4
+    },
+    {
+     "stem": "tex_icon_homebuilding_elementstorehouse",
+     "mse": 2423.86
+    },
+    {
+     "stem": "tex_icon_homebuilding_linguoyuan",
+     "mse": 2542.11
+    },
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 2766.96
+    }
+   ]
+  },
+  {
+   "id": "product-720013",
+   "outputId": "facility-30111",
+   "name": "「紫丁花」盆栽",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 1749.39
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 2040.47
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench_l2",
+     "mse": 2050.77
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 2149.89
+    },
+    {
+     "stem": "tex_icon_homebuilding_farminghut",
+     "mse": 2258.51
+    }
+   ]
+  },
+  {
+   "id": "product-720014",
+   "outputId": "facility-30181",
+   "name": "「蜜粉花」盆栽",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 1595.86
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 1803.03
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 1889.13
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpot",
+     "mse": 1930.87
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench_l2",
+     "mse": 2035.68
+    }
+   ]
+  },
+  {
+   "id": "product-720015",
+   "outputId": "facility-30191",
+   "name": "「野山团」盆栽",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 1600.39
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 1993.86
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 2080.54
+    },
+    {
+     "stem": "tex_icon_homebuilding_dingdansuo",
+     "mse": 2399.47
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench_l2",
+     "mse": 2653.28
+    }
+   ]
+  },
+  {
+   "id": "product-720016",
+   "outputId": "facility-30201",
+   "name": "「倾斜」的灯柱",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_elementstorehouse",
+     "mse": 1881.99
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2119.95
+    },
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 2132.52
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench",
+     "mse": 2701.12
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 2740.55
+    }
+   ]
+  },
+  {
+   "id": "product-720017",
+   "outputId": "facility-30211",
+   "name": "「弯曲」的灯柱",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 2201.87
+    },
+    {
+     "stem": "tex_icon_homebuilding_elementstorehouse",
+     "mse": 2300.78
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2418.81
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 2542.66
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench",
+     "mse": 2598.17
+    }
+   ]
+  },
+  {
+   "id": "product-720018",
+   "outputId": "facility-30221",
+   "name": "蘑菇树桩",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_mill",
+     "mse": 2259.38
+    },
+    {
+     "stem": "tex_icon_homebuilding_linguoyuan",
+     "mse": 2263.47
+    },
+    {
+     "stem": "tex_icon_homebuilding_xinghuikuangchang",
+     "mse": 2615.88
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 2649.88
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 2713.28
+    }
+   ]
+  },
+  {
+   "id": "product-720019",
+   "outputId": "facility-30241",
+   "name": "奇波神龛",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_mill",
+     "mse": 2303.35
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench_l2",
+     "mse": 2495.07
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace_l2",
+     "mse": 2627.51
+    },
+    {
+     "stem": "tex_icon_homebuilding_workbench_l2",
+     "mse": 2668.93
+    },
+    {
+     "stem": "tex_icon_homebuilding_hatcherybed",
+     "mse": 2751.54
+    }
+   ]
+  },
+  {
+   "id": "product-720021",
+   "outputId": "facility-50011",
+   "name": "夏露露风宿舍",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_dorm_l1",
+     "mse": 316.49
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine_l2",
+     "mse": 2228.74
+    },
+    {
+     "stem": "tex_icon_homebuilding_furnace",
+     "mse": 2823.54
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachinel2_pixel",
+     "mse": 2861.29
+    },
+    {
+     "stem": "tex_icon_homebuilding_yuansujitan",
+     "mse": 2871.88
+    }
+   ]
+  },
+  {
+   "id": "product-720023",
+   "outputId": "facility-50021",
+   "name": "弗利斯风宿舍",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_dorm_l2",
+     "mse": 23.99
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 2434.05
+    },
+    {
+     "stem": "tex_icon_homebuilding_tannerymachine",
+     "mse": 2591.02
+    },
+    {
+     "stem": "tex_icon_homebuilding_cookingpot_l2",
+     "mse": 2799.88
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 2921.44
+    }
+   ]
+  },
+  {
+   "id": "product-720024",
+   "outputId": "facility-130101",
+   "name": "奇波展示台",
+   "candidates": [
+    {
+     "stem": "tex_icon_homebuilding_zhanshitai",
+     "mse": 9.28
+    },
+    {
+     "stem": "tex_icon_homebuilding_armorcraftingbench",
+     "mse": 1530.52
+    },
+    {
+     "stem": "tex_icon_homebuilding_petworkshop",
+     "mse": 1703.8
+    },
+    {
+     "stem": "tex_icon_homebuilding_Alchemyplatform",
+     "mse": 1771.06
+    },
+    {
+     "stem": "tex_icon_homebuilding_elementstonefurnace",
+     "mse": 1809.79
+    }
+   ]
+  }
+ ],
+ "equipment": [
+  {
+   "id": "product-200001",
+   "outputId": "1010211",
+   "name": "见习猎人短刀",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit1_8",
+     "mse": 2.2
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_8",
+     "mse": 1410.7
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_11",
+     "mse": 1923.74
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_8",
+     "mse": 2081.27
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_1",
+     "mse": 2084.4
+    }
+   ]
+  },
+  {
+   "id": "product-200002",
+   "outputId": "1020111",
+   "name": "见习猎人轻甲",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit1_4",
+     "mse": 2.81
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_4",
+     "mse": 3913.91
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit19_2",
+     "mse": 4171.53
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_12",
+     "mse": 4233.69
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_4",
+     "mse": 4458.24
+    }
+   ]
+  },
+  {
+   "id": "product-200003",
+   "outputId": "1030111",
+   "name": "见习猎人下装",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit1_5",
+     "mse": 1424.09
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit4_5",
+     "mse": 2613.29
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_5",
+     "mse": 3707.71
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_5",
+     "mse": 4659.17
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit1_4",
+     "mse": 5144.71
+    }
+   ]
+  },
+  {
+   "id": "product-200004",
+   "outputId": "1040111",
+   "name": "见习猎人耳饰",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit1_6",
+     "mse": 3.02
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_3_12",
+     "mse": 3054.1
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_14",
+     "mse": 3411.2
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit4_6",
+     "mse": 3506.12
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_12",
+     "mse": 3659.49
+    }
+   ]
+  },
+  {
+   "id": "product-200005",
+   "outputId": "1050111",
+   "name": "见习猎人之戒",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit1_7",
+     "mse": 2.82
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_7",
+     "mse": 3478.9
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit4_7",
+     "mse": 4658.39
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_7",
+     "mse": 5222.18
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit6_7",
+     "mse": 6179.01
+    }
+   ]
+  },
+  {
+   "id": "product-200006",
+   "outputId": "1110111",
+   "name": "游历者之剑",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit3_1",
+     "mse": 2.37
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_1",
+     "mse": 1059.97
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_8",
+     "mse": 1060.83
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_21",
+     "mse": 1244.03
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_8",
+     "mse": 1562.87
+    }
+   ]
+  },
+  {
+   "id": "product-200007",
+   "outputId": "1120111",
+   "name": "游历者之铠",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit3_4",
+     "mse": 3.37
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit1_4",
+     "mse": 4490.37
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_4",
+     "mse": 5408.99
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit19_2",
+     "mse": 5850.99
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit6_5",
+     "mse": 7146.23
+    }
+   ]
+  },
+  {
+   "id": "product-200008",
+   "outputId": "1130111",
+   "name": "游历者之裳",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit3_5",
+     "mse": 3.56
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_5",
+     "mse": 4140.86
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit1_5",
+     "mse": 4471.31
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit4_5",
+     "mse": 4994.19
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit4_4",
+     "mse": 6557.36
+    }
+   ]
+  },
+  {
+   "id": "product-200009",
+   "outputId": "1140111",
+   "name": "游历者耳饰",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit3_6",
+     "mse": 2.48
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_6",
+     "mse": 2381.62
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_10",
+     "mse": 2849.03
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_1",
+     "mse": 2917.03
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_3_1",
+     "mse": 3031.49
+    }
+   ]
+  },
+  {
+   "id": "product-200010",
+   "outputId": "1150111",
+   "name": "游历者之戒",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit3_7",
+     "mse": 321.44
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_10",
+     "mse": 2525.5
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_8",
+     "mse": 2761.37
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_7",
+     "mse": 2823.34
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_1",
+     "mse": 2871.87
+    }
+   ]
+  },
+  {
+   "id": "product-200011",
+   "outputId": "1110211",
+   "name": "巡林者之刃",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit3_8",
+     "mse": 1.97
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_1",
+     "mse": 1057.17
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_8",
+     "mse": 1307.44
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_1",
+     "mse": 1559.88
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_21",
+     "mse": 1693.91
+    }
+   ]
+  },
+  {
+   "id": "product-200012",
+   "outputId": "1120211",
+   "name": "巡林者之披",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit4_4",
+     "mse": 4.77
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit4_5",
+     "mse": 4937.45
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit6_5",
+     "mse": 5446.98
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit1_5",
+     "mse": 5660.22
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit19_2",
+     "mse": 6412.61
+    }
+   ]
+  },
+  {
+   "id": "product-200013",
+   "outputId": "1130211",
+   "name": "巡林者之裤",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit4_5",
+     "mse": 3.89
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit1_5",
+     "mse": 3436.81
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_5",
+     "mse": 4181.85
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit4_4",
+     "mse": 4915.56
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_5",
+     "mse": 4973.73
+    }
+   ]
+  },
+  {
+   "id": "product-200014",
+   "outputId": "1140211",
+   "name": "巡林者耳饰",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit4_6",
+     "mse": 5.4
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_6",
+     "mse": 3006.83
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_10",
+     "mse": 3133.28
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_1",
+     "mse": 3415.57
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_7",
+     "mse": 3417.71
+    }
+   ]
+  },
+  {
+   "id": "product-200015",
+   "outputId": "1150211",
+   "name": "巡林者之戒",
+   "candidates": [
+    {
+     "stem": "tex_icon_equipment_item_suit4_7",
+     "mse": 5.78
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit5_7",
+     "mse": 4215.15
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit1_7",
+     "mse": 4643.99
+    },
+    {
+     "stem": "tex_icon_equipment_item_weapon_4_10",
+     "mse": 5930.49
+    },
+    {
+     "stem": "tex_icon_equipment_item_suit3_6",
+     "mse": 6053.18
+    }
+   ]
+  }
+ ]
+}
