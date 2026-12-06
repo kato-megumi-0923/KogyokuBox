@@ -1,0 +1,22 @@
+{
+ "schemaVersion": "azpr-content/2",
+ "module": "home",
+ "id": "object-2022",
+ "title": "夏露露-猫头鹰图腾",
+ "summary": "夏露露-猫头鹰图腾",
+ "category": "家园物件",
+ "image": {
+  "url": "/media/cbt3-replacements/tex_icon_homebuilding_charlulutotemowl.png",
+  "source": "CN_PC_3217420",
+  "sha256": "d8e5ec7a1ac0069d688e3b4c5697ecc355ea542f6fc320cf14965242440f7af9",
+  "width": 300,
+  "height": 300,
+  "alt": "tex_icon_homebuilding_charlulutotemowl.png",
+  "contentType": "image/png"
+ },
+ "source": {
+  "entityUid": "native:object:2022",
+  "primaryId": "2022",
+  "table": "home_object"
+ }
+}

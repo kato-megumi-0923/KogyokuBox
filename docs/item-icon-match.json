@@ -1,0 +1,2103 @@
+{
+ "known": {
+  "100000": "tex_icon_item_carddroplet",
+  "1000002": "tex_icon_item_kibocard02",
+  "1000003": "tex_icon_item_kibocard03",
+  "1000004": "tex_icon_item_kibocard04",
+  "1000005": "tex_icon_item_kibocard05",
+  "1000006": "tex_icon_item_kibocard07",
+  "1000007": "tex_icon_item_kibocard08",
+  "1000008": "tex_icon_item_kibocard09",
+  "1000091": "tex_icon_item_kibocard_starcolor",
+  "100010": "tex_icon_item_monthlycarddroplet",
+  "100013": "tex_icon_item_astraxiom",
+  "100014": "tex_icon_item_astraxiom",
+  "110001": "tex_icon_item_gift_01",
+  "110005": "tex_icon_item_gift_05",
+  "1200005": "tex_icon_item_souvenir05",
+  "1200015": "tex_icon_item_souvenir15",
+  "1200016": "tex_icon_item_souvenir16",
+  "1400101": "tex_icon_item_millproduct01",
+  "1400102": "tex_icon_item_millproduct01",
+  "1400103": "tex_icon_item_millproduct01",
+  "1400104": "tex_icon_item_millproduct01",
+  "1400105": "tex_icon_item_millproduct01",
+  "1400201": "tex_icon_item_millproduct03",
+  "1400202": "tex_icon_item_millproduct03",
+  "1400203": "tex_icon_item_millproduct03",
+  "1400204": "tex_icon_item_millproduct03",
+  "1400205": "tex_icon_item_millproduct03",
+  "1400301": "tex_icon_item_millproduct02",
+  "1400302": "tex_icon_item_millproduct02",
+  "1400303": "tex_icon_item_millproduct02",
+  "1400304": "tex_icon_item_millproduct02",
+  "1400401": "tex_icon_item_millproduct05",
+  "1400402": "tex_icon_item_millproduct05",
+  "1400403": "tex_icon_item_millproduct05",
+  "1400404": "tex_icon_item_millproduct05",
+  "1400405": "tex_icon_item_millproduct05",
+  "1400501": "tex_icon_item_millproduct04",
+  "1400502": "tex_icon_item_millproduct04",
+  "1400503": "tex_icon_item_millproduct04",
+  "1400504": "tex_icon_item_millproduct04",
+  "1400505": "tex_icon_item_millproduct04",
+  "1400601": "tex_icon_item_millproduct06",
+  "1400602": "tex_icon_item_millproduct06",
+  "1400603": "tex_icon_item_millproduct06",
+  "1400604": "tex_icon_item_millproduct06",
+  "1400605": "tex_icon_item_millproduct06",
+  "1505002": "tex_icon_item_break_4_001",
+  "1505004": "tex_icon_item_break_4_002",
+  "1505006": "tex_icon_item_break_4_003",
+  "1520002": "tex_icon_item_universalbox03",
+  "1520003": "tex_icon_item_universalbox03",
+  "1520004": "tex_icon_item_universalbox03",
+  "1520005": "tex_icon_item_universalbox03",
+  "1520013": "tex_icon_item_universalbox04",
+  "1520900": "tex_icon_item_battlepass_soulessencecard01",
+  "1530001": "tex_icon_item_gift_0_001",
+  "1530002": "tex_icon_item_gift_0_002",
+  "1530003": "tex_icon_item_gift_0_003",
+  "1530004": "tex_icon_item_gift_0_004",
+  "1530005": "tex_icon_item_gift_0_005",
+  "1530006": "tex_icon_item_gift_0_006",
+  "1530007": "tex_icon_item_gift_0_007",
+  "1531001": "tex_icon_item_gift_1_002",
+  "1531002": "tex_icon_item_gift_1_003",
+  "1531003": "tex_icon_item_gift_1_004",
+  "1531004": "tex_icon_item_gift_1_005",
+  "1531005": "tex_icon_item_gift_1_006",
+  "1531006": "tex_icon_item_gift_1_007",
+  "1531007": "tex_icon_item_gift_1_008",
+  "1531008": "tex_icon_item_gift_1_009",
+  "1531009": "tex_icon_item_gift_1_010",
+  "1531010": "tex_icon_item_gift_1_050",
+  "1531011": "tex_icon_item_gift_1_051",
+  "1531012": "tex_icon_item_gift_1_052",
+  "1531014": "tex_icon_item_gift_1_054",
+  "1531015": "tex_icon_item_gift_1_055",
+  "1531016": "tex_icon_item_gift_1_056",
+  "1532002": "tex_icon_item_gift_2_003",
+  "1532003": "tex_icon_item_gift_2_004",
+  "1532005": "tex_icon_item_gift_2_006",
+  "1532006": "tex_icon_item_gift_2_007",
+  "1532007": "tex_icon_item_gift_2_008",
+  "1532008": "tex_icon_item_gift_2_009",
+  "1532014": "tex_icon_item_gift_2_015",
+  "1532015": "tex_icon_item_gift_2_050",
+  "1532016": "tex_icon_item_gift_2_051",
+  "1532017": "tex_icon_item_gift_2_052",
+  "1532018": "tex_icon_item_gift_2_053",
+  "1532019": "tex_icon_item_gift_2_054",
+  "1532020": "tex_icon_item_gift_2_055",
+  "1532021": "tex_icon_item_gift_2_056",
+  "1533001": "tex_icon_item_gift_3_008",
+  "1533002": "tex_icon_item_gift_3_009",
+  "1533003": "tex_icon_item_gift_3_010",
+  "1533004": "tex_icon_item_gift_3_011",
+  "1533005": "tex_icon_item_gift_3_012",
+  "1533006": "tex_icon_item_gift_3_013",
+  "1533007": "tex_icon_item_gift_3_014",
+  "1533008": "tex_icon_item_gift_3_015",
+  "1533009": "tex_icon_item_gift_3_016",
+  "1533010": "tex_icon_item_gift_3_050",
+  "1533011": "tex_icon_item_gift_3_051",
+  "1533012": "tex_icon_item_gift_3_052",
+  "1533013": "tex_icon_item_gift_3_053",
+  "1533014": "tex_icon_item_gift_3_054",
+  "1533015": "tex_icon_item_gift_3_055",
+  "1533016": "tex_icon_item_gift_3_056",
+  "1534000": "tex_icon_item_gift_4_100",
+  "1534001": "tex_icon_item_gift_4_008",
+  "1534002": "tex_icon_item_gift_4_009",
+  "1534003": "tex_icon_item_gift_4_011",
+  "1534004": "tex_icon_item_gift_4_012",
+  "1534005": "tex_icon_item_gift_4_013",
+  "1534006": "tex_icon_item_gift_4_014",
+  "1534007": "tex_icon_item_gift_4_015",
+  "1534008": "tex_icon_item_gift_4_016",
+  "1600031": "tex_icon_item_equipmentupgrade_0_1",
+  "1600032": "tex_icon_item_equipmentupgrade_0_2",
+  "1600033": "tex_icon_item_equipmentupgrade_0_3",
+  "1600034": "tex_icon_item_equipmentupgrade_0_4",
+  "1600035": "tex_icon_item_equipmentupgrade_0_5",
+  "1600050": "tex_icon_item_xingkonglibao",
+  "1700001": "tex_icon_item_attack_01",
+  "1700002": "tex_icon_item_hp_01",
+  "1700003": "tex_icon_item_defense_01",
+  "1700004": "tex_icon_item_break_01",
+  "1700005": "tex_icon_item_crit_01",
+  "1700006": "tex_icon_item_mark_01",
+  "1720001": "tex_icon_item_soul_fruit01",
+  "1720002": "tex_icon_item_soul_fruit02",
+  "1720003": "tex_icon_item_soul_fruit03",
+  "1720004": "tex_icon_item_soul_fruit04",
+  "1750001": "tex_icon_item_dna_fruit06_01",
+  "1750007": "tex_icon_item_dna_fruit06_01",
+  "1750017": "tex_icon_item_dna_fruit06_01",
+  "1750021": "tex_icon_item_dna_fruit06_03",
+  "1750022": "tex_icon_item_dna_fruit06_03",
+  "1750025": "tex_icon_item_dna_fruit06_03",
+  "1750032": "tex_icon_item_dna_fruit06_02",
+  "1750033": "tex_icon_item_dna_fruit06_01",
+  "1750038": "tex_icon_item_dna_fruit01_01",
+  "1750039": "tex_icon_item_dna_fruit01_03",
+  "1750040": "tex_icon_item_dna_fruit01_03",
+  "1750054": "tex_icon_item_dna_fruit01_01",
+  "1750055": "tex_icon_item_dna_fruit01_03",
+  "1750056": "tex_icon_item_dna_fruit01_03",
+  "1750059": "tex_icon_item_dna_fruit01_03",
+  "1760000": "tex_icon_item_pet_train",
+  "1799901": "tex_icon_item_origingold_fruit",
+  "1800007": "tex_icon_item_explore_02",
+  "1800009": "tex_icon_item_explore_04",
+  "1820001": "tex_icon_item_soulessencespecial",
+  "1830001": "tex_icon_item_astraxiom_sub01",
+  "2020001": "tex_icon_item_metallurgy_19",
+  "2020002": "tex_icon_item_metallurgy_20",
+  "2200001": "tex_icon_item_kiboecho_500002",
+  "2200002": "tex_icon_item_kiboecho_500005",
+  "2200004": "tex_icon_item_kiboecho_500023",
+  "2200005": "tex_icon_item_kiboecho_500035",
+  "2200006": "tex_icon_item_kiboecho_500037",
+  "2200007": "tex_icon_item_kiboecho_500040",
+  "2200008": "tex_icon_item_kiboecho_500043",
+  "2200009": "tex_icon_item_kiboecho_500046",
+  "2200010": "tex_icon_item_kiboecho_500051",
+  "2200012": "tex_icon_item_kiboecho_500057",
+  "2200013": "tex_icon_item_kiboecho_500058",
+  "2200014": "tex_icon_item_kiboecho_500064",
+  "2200015": "tex_icon_item_kiboecho_500066",
+  "2200018": "tex_icon_item_kiboecho_500079",
+  "2200019": "tex_icon_item_kiboecho_500083",
+  "2200020": "tex_icon_item_kiboecho_500092",
+  "2200021": "tex_icon_item_kiboecho_500093",
+  "2200022": "tex_icon_item_kiboecho_500095",
+  "2200023": "tex_icon_item_kiboecho_500097",
+  "2200024": "tex_icon_item_kiboecho_500110",
+  "2200025": "tex_icon_item_kiboecho_500114",
+  "2200026": "tex_icon_item_kiboecho_500117",
+  "2200027": "tex_icon_item_kiboecho_500120",
+  "2200028": "tex_icon_item_kiboecho_500123",
+  "2200029": "tex_icon_item_kiboecho_500126",
+  "2200030": "tex_icon_item_kiboecho_500129",
+  "2200031": "tex_icon_item_kiboecho_500132",
+  "2200032": "tex_icon_item_kiboecho_500133",
+  "2200033": "tex_icon_item_kiboecho_500135",
+  "2200034": "tex_icon_item_kiboecho_500138",
+  "2200035": "tex_icon_item_kiboecho_500147",
+  "2200036": "tex_icon_item_kiboecho_500156",
+  "2200037": "tex_icon_item_kiboecho_500164",
+  "2200038": "tex_icon_item_kiboecho_500167",
+  "2200039": "tex_icon_item_kiboecho_500173",
+  "2200040": "tex_icon_item_kiboecho_500179",
+  "2200041": "tex_icon_item_kiboecho_500186",
+  "2200043": "tex_icon_item_kiboecho_500206",
+  "2200044": "tex_icon_item_kiboecho_500207",
+  "2200045": "tex_icon_item_kiboecho_500211",
+  "2200047": "tex_icon_item_kiboecho_500214",
+  "2200048": "tex_icon_item_kiboecho_500220",
+  "2200050": "tex_icon_item_kiboecho_500244",
+  "2200051": "tex_icon_item_kiboecho_500247",
+  "2200052": "tex_icon_item_kiboecho_500254",
+  "2200053": "tex_icon_item_kiboecho_500258",
+  "2200055": "tex_icon_item_kiboecho_500293",
+  "2200056": "tex_icon_item_kiboecho_500304",
+  "2200057": "tex_icon_item_kiboecho_500313",
+  "2200060": "tex_icon_item_kiboecho_500354",
+  "2200061": "tex_icon_item_kiboecho_500357",
+  "2200062": "tex_icon_item_kiboecho_500364",
+  "2200063": "tex_icon_item_kiboecho_500365",
+  "2200064": "tex_icon_item_kiboecho_500368",
+  "2200065": "tex_icon_item_kiboecho_500371",
+  "2200066": "tex_icon_item_kiboecho_500399",
+  "2200067": "tex_icon_item_kiboecho_500419",
+  "2200069": "tex_icon_item_kiboecho_500467",
+  "2200070": "tex_icon_item_kiboecho_500469",
+  "2200071": "tex_icon_item_kiboecho_500516",
+  "2200072": "tex_icon_item_kiboecho_500537",
+  "2200073": "tex_icon_item_kiboecho_500557",
+  "2200074": "tex_icon_item_kiboecho_500573",
+  "2200075": "tex_icon_item_kiboecho_500576",
+  "2200076": "tex_icon_item_kiboecho_500599",
+  "2200077": "tex_icon_item_kiboecho_500602",
+  "2200078": "tex_icon_item_kiboecho_500605",
+  "2200079": "tex_icon_item_kiboecho_500609",
+  "2200080": "tex_icon_item_kiboecho_500713",
+  "2200081": "tex_icon_item_kiboecho_500764",
+  "2200082": "tex_icon_item_kiboecho_500812",
+  "2200083": "tex_icon_item_kiboecho_500815",
+  "2200084": "tex_icon_item_kiboecho_500817",
+  "2200085": "tex_icon_item_kiboecho_500819",
+  "2200087": "tex_icon_item_kiboecho_500896",
+  "2200088": "tex_icon_item_kiboecho_500932",
+  "2290001": "tex_icon_item_kiboecho_500072",
+  "2290004": "tex_icon_item_kiboecho_500297",
+  "2290006": "tex_icon_item_kiboecho_500356",
+  "2290017": "tex_icon_item_kiboecho_500755",
+  "300000": "tex_icon_item_wood01",
+  "300001": "tex_icon_item_wood02",
+  "301000": "tex_icon_item_stone01",
+  "301001": "tex_icon_item_stone02",
+  "302001": "tex_icon_item_skin01",
+  "302002": "tex_icon_item_skin02",
+  "302011": "tex_icon_item_kiboproduct01",
+  "302012": "tex_icon_item_kiboproduct02",
+  "302013": "tex_icon_item_kiboproduct03",
+  "302014": "tex_icon_item_kiboproduct04",
+  "302015": "tex_icon_item_kiboproduct05",
+  "302016": "tex_icon_item_kiboproduct07",
+  "302017": "tex_icon_item_kiboproduct06",
+  "302018": "tex_icon_item_kiboproduct101",
+  "302019": "tex_icon_item_kiboproduct102",
+  "302020": "tex_icon_item_kiboproduct103",
+  "302021": "tex_icon_item_kiboproduct104",
+  "302022": "tex_icon_item_kiboproduct105",
+  "302023": "tex_icon_item_kiboproduct106",
+  "302024": "tex_icon_item_kiboproduct107",
+  "302025": "tex_icon_item_kiboproduct08",
+  "302026": "tex_icon_item_kiboproduct09",
+  "302027": "tex_icon_item_kiboproduct109",
+  "302028": "tex_icon_item_kiboproduct108",
+  "303000": "tex_icon_item_ore04",
+  "303001": "tex_icon_item_ore07",
+  "303004": "tex_icon_item_ore03",
+  "303005": "tex_icon_item_ore16",
+  "303007": "tex_icon_item_ore17",
+  "303008": "tex_icon_item_stone05",
+  "303014": "tex_icon_item_ore13",
+  "303018": "tex_icon_item_ore06",
+  "305901": "tex_icon_item_crop11",
+  "305902": "tex_icon_item_crop12",
+  "306000": "tex_icon_item_fruit04",
+  "306001": "tex_icon_item_fruit06",
+  "306002": "tex_icon_item_fruit03",
+  "306003": "tex_icon_item_fruit05",
+  "306004": "tex_icon_item_fruit01",
+  "306006": "tex_icon_item_fruit07",
+  "306012": "tex_icon_item_eaglebeans",
+  "307000": "tex_icon_item_drug01",
+  "307001": "tex_icon_item_drug02",
+  "307002": "tex_icon_item_drug03",
+  "307003": "tex_icon_item_drug04",
+  "307004": "tex_icon_item_drug05",
+  "307005": "tex_icon_item_drug06",
+  "307006": "tex_icon_item_drug07",
+  "307007": "tex_icon_item_drug08",
+  "307008": "tex_icon_item_drug09",
+  "307012": "tex_icon_item_drug04",
+  "307013": "tex_icon_item_drug05",
+  "308000": "tex_icon_item_meat01",
+  "308003": "tex_icon_item_meat04",
+  "308009": "tex_icon_item_homeproduct101",
+  "308010": "tex_icon_item_homeproduct105",
+  "3100005": "tex_icon_item_stickybomb",
+  "310001": "tex_icon_item_seed01",
+  "310006": "tex_icon_item_seed02",
+  "310011": "tex_icon_item_seed05",
+  "310012": "tex_icon_item_seed05",
+  "310016": "tex_icon_item_seed07",
+  "310017": "tex_icon_item_seed07",
+  "310018": "tex_icon_item_seed07",
+  "310021": "tex_icon_item_seed08",
+  "310022": "tex_icon_item_seed08",
+  "310026": "tex_icon_item_seed10",
+  "310031": "tex_icon_item_seed06",
+  "310036": "tex_icon_item_seed03",
+  "310046": "tex_icon_item_seed04",
+  "310048": "tex_icon_item_seed04",
+  "310901": "tex_icon_item_seed11",
+  "310902": "tex_icon_item_seed12",
+  "311909": "tex_icon_item_seed19",
+  "312001": "tex_icon_item_capturematerial01",
+  "313001": "tex_icon_item_leather01",
+  "313002": "tex_icon_item_leather02",
+  "313011": "tex_icon_item_textile01",
+  "313013": "tex_icon_item_textile03",
+  "314001": "tex_icon_item_collection036",
+  "314002": "tex_icon_item_collection037",
+  "314003": "tex_icon_item_collection038",
+  "314004": "tex_icon_item_collection039",
+  "317001": "tex_icon_item_fibre05",
+  "350000": "tex_icon_item_woodmaterial01",
+  "350001": "tex_icon_item_woodmaterial02",
+  "350006": "tex_icon_item_woodmaterial99",
+  "351000": "tex_icon_item_stonematerial01",
+  "351001": "tex_icon_item_stonematerial02",
+  "353000": "tex_icon_item_metal03",
+  "353002": "tex_icon_item_metal02",
+  "353005": "tex_icon_item_metal_kongtieding",
+  "353006": "tex_icon_item_metal08",
+  "353007": "tex_icon_item_metal09",
+  "353012": "tex_icon_item_metal16",
+  "353016": "tex_icon_item_metal07",
+  "360004": "tex_icon_item_homeproduct104",
+  "360005": "tex_icon_item_homeproduct103",
+  "400000": "tex_icon_item_expitemhero01",
+  "400001": "tex_icon_item_expitemhero02",
+  "400002": "tex_icon_item_expitemhero03",
+  "400101": "tex_icon_item_crop01",
+  "400102": "tex_icon_item_crop01",
+  "400103": "tex_icon_item_crop01",
+  "400104": "tex_icon_item_crop01",
+  "400105": "tex_icon_item_crop01",
+  "400106": "tex_icon_item_goldcrop06",
+  "400203": "tex_icon_item_crop07",
+  "400204": "tex_icon_item_crop07",
+  "400205": "tex_icon_item_crop07",
+  "400206": "tex_icon_item_goldcrop05",
+  "400301": "tex_icon_item_crop02",
+  "400302": "tex_icon_item_crop02",
+  "400303": "tex_icon_item_crop02",
+  "400304": "tex_icon_item_crop02",
+  "400306": "tex_icon_item_goldcrop02",
+  "400401": "tex_icon_item_crop05",
+  "400402": "tex_icon_item_crop05",
+  "400403": "tex_icon_item_crop05",
+  "400404": "tex_icon_item_crop05",
+  "400406": "tex_icon_item_goldcrop01",
+  "400501": "tex_icon_item_crop10",
+  "400502": "tex_icon_item_crop10",
+  "400503": "tex_icon_item_crop10",
+  "400504": "tex_icon_item_crop10",
+  "400505": "tex_icon_item_crop10",
+  "400506": "tex_icon_item_goldcrop09",
+  "400601": "tex_icon_item_crop03",
+  "400602": "tex_icon_item_crop03",
+  "400603": "tex_icon_item_crop03",
+  "400604": "tex_icon_item_crop03",
+  "400606": "tex_icon_item_goldcrop08",
+  "400701": "tex_icon_item_crop08",
+  "400702": "tex_icon_item_crop08",
+  "400703": "tex_icon_item_crop08",
+  "400704": "tex_icon_item_crop08",
+  "400706": "tex_icon_item_goldcrop07",
+  "400801": "tex_icon_item_crop06",
+  "400802": "tex_icon_item_crop06",
+  "400803": "tex_icon_item_crop06",
+  "400804": "tex_icon_item_crop06",
+  "400901": "tex_icon_item_crop04",
+  "400902": "tex_icon_item_crop04",
+  "400903": "tex_icon_item_crop04",
+  "400904": "tex_icon_item_crop04",
+  "401002": "tex_icon_item_crop13",
+  "401005": "tex_icon_item_crop13",
+  "401006": "tex_icon_item_goldcrop10",
+  "402000": "tex_icon_item_expitempet01",
+  "402001": "tex_icon_item_expitempet02",
+  "402002": "tex_icon_item_expitempet03",
+  "402003": "tex_icon_item_expitempet04",
+  "501000": "tex_icon_item_regularticket",
+  "501001": "tex_icon_item_eventticket",
+  "501002": "tex_icon_item_limitedvoucher",
+  "502000": "tex_icon_item_herochange01",
+  "502001": "tex_icon_item_herochange02",
+  "502002": "tex_icon_item_homecurrency_01",
+  "602001": "tex_icon_item_fieldxysg01",
+  "602002": "tex_icon_item_fieldxysg02",
+  "602003": "tex_icon_item_fruit02",
+  "9002901": "tex_icon_item_dishes901"
+ },
+ "craft": {
+  "1800006": {
+   "name": "寻识图腾（大）",
+   "icon": "tex_icon_item_explore_01",
+   "diff": 0.3100000023841858,
+   "second": 31.85562515258789
+  },
+  "1800008": {
+   "name": "感应行灯（大）",
+   "icon": "tex_icon_item_explore_03",
+   "diff": 0.2931250035762787,
+   "second": 34.423126220703125
+  },
+  "1830002": {
+   "name": "丰壤星律罗盘",
+   "icon": "tex_icon_item_astraxiom_sub01",
+   "diff": 1.9331250190734863,
+   "second": 28.59000015258789
+  },
+  "1400305": {
+   "name": "臻品狼椒粉",
+   "icon": "tex_icon_item_millproduct02",
+   "diff": 0.5212500095367432,
+   "second": 39.176876068115234
+  },
+  "1000001": {
+   "name": "普通的星结卡",
+   "icon": "tex_icon_item_kibocard01",
+   "diff": 0.3893750011920929,
+   "second": 28.99250030517578
+  },
+  "1000009": {
+   "name": "无瑕的星结卡",
+   "icon": "tex_icon_item_kibocard10",
+   "diff": 0.3881250023841858,
+   "second": 7.889999866485596
+  },
+  "1810001": {
+   "name": "未开封的平凡记忆",
+   "icon": "tex_icon_item_soulessencecard01",
+   "diff": 0.30562499165534973,
+   "second": 18.569374084472656
+  },
+  "1810002": {
+   "name": "未开封的特别记忆",
+   "icon": "tex_icon_item_soulessencecard02",
+   "diff": 1.111875057220459,
+   "second": 18.70687484741211
+  },
+  "1810003": {
+   "name": "未开封的珍贵记忆",
+   "icon": "tex_icon_item_soulessencecard03",
+   "diff": 0.9631249904632568,
+   "second": 20.23062515258789
+  },
+  "1200001": {
+   "name": "苗鸡木雕",
+   "icon": "tex_icon_item_souvenir01",
+   "diff": 0.37062498927116394,
+   "second": 31.806249618530273
+  },
+  "1200002": {
+   "name": "迷你狼神石俑",
+   "icon": "tex_icon_item_souvenir_wolfidol",
+   "diff": 0.24812500178813934,
+   "second": 23.489999771118164
+  },
+  "1200003": {
+   "name": "皮制加多利摆件",
+   "icon": "tex_icon_item_souvenir03",
+   "diff": 0.30562499165534973,
+   "second": 37.46062469482422
+  },
+  "1200007": {
+   "name": "拼色皮革风景画",
+   "icon": "tex_icon_item_souvenir07",
+   "diff": 0.2750000059604645,
+   "second": 30.330625534057617
+  },
+  "1200008": {
+   "name": "铁艺花园雕塑",
+   "icon": "tex_icon_item_souvenir08",
+   "diff": 0.3893750011920929,
+   "second": 36.16875076293945
+  },
+  "1200017": {
+   "name": "浮音风铃",
+   "icon": "tex_icon_item_souvenir17",
+   "diff": 0.20812499523162842,
+   "second": 23.170000076293945
+  },
+  "1200019": {
+   "name": "公正之仪摆件",
+   "icon": "tex_icon_item_souvenir19",
+   "diff": 0.1887499988079071,
+   "second": 30.291250228881836
+  },
+  "1200020": {
+   "name": "木关节岩蹄玩具",
+   "icon": "tex_icon_item_souvenir20",
+   "diff": 0.3787499964237213,
+   "second": 45.131248474121094
+  },
+  "1200021": {
+   "name": "彩窗装饰",
+   "icon": "tex_icon_item_souvenir21",
+   "diff": 0.19187499582767487,
+   "second": 16.37874984741211
+  },
+  "1200022": {
+   "name": "雕花首饰盒",
+   "icon": "tex_icon_item_souvenir22",
+   "diff": 0.3568750023841858,
+   "second": 37.70375061035156
+  },
+  "1200025": {
+   "name": "轻羽冠",
+   "icon": "tex_icon_item_souvenir_feathercrown",
+   "diff": 0.21375000476837158,
+   "second": 21.66812515258789
+  },
+  "1200026": {
+   "name": "凝辉吊坠",
+   "icon": "tex_icon_item_souvenir_glowpendant",
+   "diff": 0.36375001072883606,
+   "second": 32.8068733215332
+  },
+  "1200027": {
+   "name": "密文环饰",
+   "icon": "tex_icon_item_souvenir_runering",
+   "diff": 0.3293749988079071,
+   "second": 34.154998779296875
+  },
+  "1200028": {
+   "name": "新芽塔香",
+   "icon": "tex_icon_item_souvenir_sproutincense",
+   "diff": 0.35062500834465027,
+   "second": 34.11687469482422
+  },
+  "1200029": {
+   "name": "凝质晶球",
+   "icon": "tex_icon_item_souvenirdemoncrystalball",
+   "diff": 0.3206250071525574,
+   "second": 34.561248779296875
+  },
+  "1200030": {
+   "name": "软绒围巾",
+   "icon": "tex_icon_item_souvenir_plushscarf",
+   "diff": 0.25687500834465027,
+   "second": 19.186874389648438
+  },
+  "1200031": {
+   "name": "灵角摆饰",
+   "icon": "tex_icon_item_souvenir_spirithorn",
+   "diff": 0.2018750011920929,
+   "second": 27.575624465942383
+  },
+  "1200032": {
+   "name": "锋喙契印",
+   "icon": "tex_icon_item_souvenir_beakseal",
+   "diff": 0.31187498569488525,
+   "second": 40.970001220703125
+  },
+  "1200033": {
+   "name": "斑斓羽冠",
+   "icon": "tex_icon_item_souvenirgarland",
+   "diff": 0.26124998927116394,
+   "second": 31.583749771118164
+  },
+  "3100001": {
+   "name": "玻璃镜片",
+   "icon": "tex_icon_item_glasslenses",
+   "diff": 0.296875,
+   "second": 29.03125
+  },
+  "3100004": {
+   "name": "「孢子快跑解毒瓶」",
+   "icon": "tex_icon_item_antidotebottle",
+   "diff": 0.35499998927116394,
+   "second": 29.2393741607666
+  },
+  "3100006": {
+   "name": "夏露露村祭祀武器",
+   "icon": "tex_icon_item_sacrificialsword",
+   "diff": 0.13875000178813934,
+   "second": 15.057499885559082
+  },
+  "3100007": {
+   "name": "夏露露村仪式篝火",
+   "icon": "tex_icon_item_sacrificialbonfire",
+   "diff": 0.18125000596046448,
+   "second": 16.348125457763672
+  },
+  "3100009": {
+   "name": "世界树圣楔",
+   "icon": "tex_icon_item_holywedge",
+   "diff": 0.1237500011920929,
+   "second": 15.0287504196167
+  }
+ },
+ "food": {
+  "306000": {
+   "name": "红果",
+   "icon": "tex_icon_item_fruit04",
+   "diff": 0.4925000071525574,
+   "second": 32.083126068115234
+  },
+  "306001": {
+   "name": "清月果",
+   "icon": "tex_icon_item_fruit06",
+   "diff": 0.3631249964237213,
+   "second": 32.86687469482422
+  },
+  "306002": {
+   "name": "苦阳果",
+   "icon": "tex_icon_item_fruit03",
+   "diff": 0.3187499940395355,
+   "second": 24.930625915527344
+  },
+  "306003": {
+   "name": "桃荔子",
+   "icon": "tex_icon_item_fruit05",
+   "diff": 0.3737500011920929,
+   "second": 32.91374969482422
+  },
+  "306004": {
+   "name": "汁石",
+   "icon": "tex_icon_item_fruit01",
+   "diff": 0.5337499976158142,
+   "second": 35.98125076293945
+  },
+  "306006": {
+   "name": "斑红菇",
+   "icon": "tex_icon_item_fruit07",
+   "diff": 0.31312501430511475,
+   "second": 39.548126220703125
+  },
+  "306012": {
+   "name": "鹰咬豆",
+   "icon": "tex_icon_item_eaglebeans",
+   "diff": 0.4099999964237213,
+   "second": 41.36687469482422
+  },
+  "307000": {
+   "name": "曼德龙草",
+   "icon": "tex_icon_item_drug01",
+   "diff": 0.23874999582767487,
+   "second": 29.985624313354492
+  },
+  "307001": {
+   "name": "水霖花",
+   "icon": "tex_icon_item_drug02",
+   "diff": 0.3737500011920929,
+   "second": 33.001251220703125
+  },
+  "307002": {
+   "name": "余烬菇",
+   "icon": "tex_icon_item_drug03",
+   "diff": 0.4449999928474426,
+   "second": 47.837501525878906
+  },
+  "307003": {
+   "name": "空之莲",
+   "icon": "tex_icon_item_drug04",
+   "diff": 0.4493750035762787,
+   "second": 33.163124084472656
+  },
+  "307004": {
+   "name": "霜狼茅",
+   "icon": "tex_icon_item_drug05",
+   "diff": 0.2199999988079071,
+   "second": 21.272499084472656
+  },
+  "307005": {
+   "name": "震雷果",
+   "icon": "tex_icon_item_drug06",
+   "diff": 0.34812501072883606,
+   "second": 34.653751373291016
+  },
+  "307006": {
+   "name": "喵须草",
+   "icon": "tex_icon_item_drug07",
+   "diff": 0.41874998807907104,
+   "second": 37.54624938964844
+  },
+  "307007": {
+   "name": "夜明菇",
+   "icon": "tex_icon_item_drug08",
+   "diff": 0.4137499928474426,
+   "second": 22.159374237060547
+  },
+  "307008": {
+   "name": "薰影草",
+   "icon": "tex_icon_item_drug09",
+   "diff": 0.32374998927116394,
+   "second": 33.8068733215332
+  },
+  "307009": {
+   "name": "强效的曼德龙草",
+   "icon": "tex_icon_item_drug01",
+   "diff": 0.23874999582767487,
+   "second": 29.985624313354492
+  },
+  "307010": {
+   "name": "强效的水霖花",
+   "icon": "tex_icon_item_drug02",
+   "diff": 0.3737500011920929,
+   "second": 33.001251220703125
+  },
+  "307011": {
+   "name": "强效的余烬菇",
+   "icon": "tex_icon_item_drug03",
+   "diff": 0.4449999928474426,
+   "second": 47.837501525878906
+  },
+  "307012": {
+   "name": "强效的空之莲",
+   "icon": "tex_icon_item_drug04",
+   "diff": 0.4493750035762787,
+   "second": 33.163124084472656
+  },
+  "307013": {
+   "name": "强效的霜狼茅",
+   "icon": "tex_icon_item_drug05",
+   "diff": 0.2199999988079071,
+   "second": 21.272499084472656
+  },
+  "307014": {
+   "name": "强效的震雷果",
+   "icon": "tex_icon_item_drug06",
+   "diff": 0.34812501072883606,
+   "second": 34.653751373291016
+  },
+  "307015": {
+   "name": "强效的喵须草",
+   "icon": "tex_icon_item_drug07",
+   "diff": 0.41874998807907104,
+   "second": 37.54624938964844
+  },
+  "307016": {
+   "name": "强效的夜明菇",
+   "icon": "tex_icon_item_drug08",
+   "diff": 0.4137499928474426,
+   "second": 22.159374237060547
+  },
+  "307017": {
+   "name": "强效的薰影草",
+   "icon": "tex_icon_item_drug09",
+   "diff": 0.32374998927116394,
+   "second": 33.8068733215332
+  },
+  "602001": {
+   "name": "雾荧蕈",
+   "icon": "tex_icon_item_fieldxysg01",
+   "diff": 0.37687501311302185,
+   "second": 23.575624465942383
+  },
+  "602002": {
+   "name": "赤化汁石",
+   "icon": "tex_icon_item_fieldxysg02",
+   "diff": 0.46000000834465027,
+   "second": 37.45750045776367
+  },
+  "602003": {
+   "name": "晶幽莓",
+   "icon": "tex_icon_item_fruit02",
+   "diff": 0.47062501311302185,
+   "second": 43.786251068115234
+  },
+  "9000101": {
+   "name": "普通金麦面包",
+   "icon": "tex_icon_item_dishes201",
+   "diff": 0.3199999928474426,
+   "second": 24.920625686645508
+  },
+  "9000102": {
+   "name": "优质金麦面包",
+   "icon": "tex_icon_item_dishes201",
+   "diff": 0.3199999928474426,
+   "second": 24.920625686645508
+  },
+  "9000103": {
+   "name": "卓越金麦面包",
+   "icon": "tex_icon_item_dishes201",
+   "diff": 0.3199999928474426,
+   "second": 24.920625686645508
+  },
+  "9000104": {
+   "name": "完美金麦面包",
+   "icon": "tex_icon_item_dishes201",
+   "diff": 0.3199999928474426,
+   "second": 24.920625686645508
+  },
+  "9000105": {
+   "name": "臻品金麦面包",
+   "icon": "tex_icon_item_dishes201",
+   "diff": 0.3199999928474426,
+   "second": 24.920625686645508
+  },
+  "9000201": {
+   "name": "普通玉米煎饼",
+   "icon": "tex_icon_item_dishes202",
+   "diff": 0.23937499523162842,
+   "second": 25.45687484741211
+  },
+  "9000202": {
+   "name": "优质玉米煎饼",
+   "icon": "tex_icon_item_dishes202",
+   "diff": 0.23937499523162842,
+   "second": 25.45687484741211
+  },
+  "9000203": {
+   "name": "卓越玉米煎饼",
+   "icon": "tex_icon_item_dishes202",
+   "diff": 0.23937499523162842,
+   "second": 25.45687484741211
+  },
+  "9000204": {
+   "name": "完美玉米煎饼",
+   "icon": "tex_icon_item_dishes202",
+   "diff": 0.23937499523162842,
+   "second": 25.45687484741211
+  },
+  "9000205": {
+   "name": "臻品玉米煎饼",
+   "icon": "tex_icon_item_dishes202",
+   "diff": 0.23937499523162842,
+   "second": 25.45687484741211
+  },
+  "9000301": {
+   "name": "普通惊奇爆谷",
+   "icon": "tex_icon_item_dishes203",
+   "diff": 0.5481250286102295,
+   "second": 30.910625457763672
+  },
+  "9000302": {
+   "name": "优质惊奇爆谷",
+   "icon": "tex_icon_item_dishes203",
+   "diff": 0.5481250286102295,
+   "second": 30.910625457763672
+  },
+  "9000303": {
+   "name": "卓越惊奇爆谷",
+   "icon": "tex_icon_item_dishes203",
+   "diff": 0.5481250286102295,
+   "second": 30.910625457763672
+  },
+  "9000304": {
+   "name": "完美惊奇爆谷",
+   "icon": "tex_icon_item_dishes203",
+   "diff": 0.5481250286102295,
+   "second": 30.910625457763672
+  },
+  "9000305": {
+   "name": "臻品惊奇爆谷",
+   "icon": "tex_icon_item_dishes203",
+   "diff": 0.5481250286102295,
+   "second": 30.910625457763672
+  },
+  "9000401": {
+   "name": "普通禽肉卷饼",
+   "icon": "tex_icon_item_dishes204",
+   "diff": 0.2631250023841858,
+   "second": 28.205625534057617
+  },
+  "9000402": {
+   "name": "优质禽肉卷饼",
+   "icon": "tex_icon_item_dishes204",
+   "diff": 0.2631250023841858,
+   "second": 28.205625534057617
+  },
+  "9000403": {
+   "name": "卓越禽肉卷饼",
+   "icon": "tex_icon_item_dishes204",
+   "diff": 0.2631250023841858,
+   "second": 28.205625534057617
+  },
+  "9000404": {
+   "name": "完美禽肉卷饼",
+   "icon": "tex_icon_item_dishes204",
+   "diff": 0.2631250023841858,
+   "second": 28.205625534057617
+  },
+  "9000405": {
+   "name": "臻品禽肉卷饼",
+   "icon": "tex_icon_item_dishes204",
+   "diff": 0.2631250023841858,
+   "second": 28.205625534057617
+  },
+  "9000601": {
+   "name": "普通大块头炭烤肉",
+   "icon": "tex_icon_item_dishes06_p",
+   "diff": 0.32875001430511475,
+   "second": 34.76750183105469
+  },
+  "9000602": {
+   "name": "优质大块头炭烤肉",
+   "icon": "tex_icon_item_dishes06_p",
+   "diff": 0.32875001430511475,
+   "second": 34.76750183105469
+  },
+  "9000603": {
+   "name": "卓越大块头炭烤肉",
+   "icon": "tex_icon_item_dishes06_p",
+   "diff": 0.32875001430511475,
+   "second": 34.76750183105469
+  },
+  "9000604": {
+   "name": "完美大块头炭烤肉",
+   "icon": "tex_icon_item_dishes06_p",
+   "diff": 0.32875001430511475,
+   "second": 34.76750183105469
+  },
+  "9000605": {
+   "name": "臻品大块头炭烤肉",
+   "icon": "tex_icon_item_dishes06_p",
+   "diff": 0.32875001430511475,
+   "second": 34.76750183105469
+  },
+  "9000701": {
+   "name": "普通卷卷蛋饼",
+   "icon": "tex_icon_item_dishes206",
+   "diff": 0.23499999940395355,
+   "second": 25.934375762939453
+  },
+  "9000702": {
+   "name": "优质卷卷蛋饼",
+   "icon": "tex_icon_item_dishes206",
+   "diff": 0.23499999940395355,
+   "second": 25.934375762939453
+  },
+  "9000703": {
+   "name": "卓越卷卷蛋饼",
+   "icon": "tex_icon_item_dishes206",
+   "diff": 0.23499999940395355,
+   "second": 25.934375762939453
+  },
+  "9000704": {
+   "name": "完美卷卷蛋饼",
+   "icon": "tex_icon_item_dishes206",
+   "diff": 0.23499999940395355,
+   "second": 25.934375762939453
+  },
+  "9000705": {
+   "name": "臻品卷卷蛋饼",
+   "icon": "tex_icon_item_dishes206",
+   "diff": 0.23499999940395355,
+   "second": 25.934375762939453
+  },
+  "9001001": {
+   "name": "普通奶香薯泥",
+   "icon": "tex_icon_item_dishes209",
+   "diff": 0.43437498807907104,
+   "second": 40.50187683105469
+  },
+  "9001002": {
+   "name": "优质奶香薯泥",
+   "icon": "tex_icon_item_dishes209",
+   "diff": 0.43437498807907104,
+   "second": 40.50187683105469
+  },
+  "9001003": {
+   "name": "卓越奶香薯泥",
+   "icon": "tex_icon_item_dishes209",
+   "diff": 0.43437498807907104,
+   "second": 40.50187683105469
+  },
+  "9001004": {
+   "name": "完美奶香薯泥",
+   "icon": "tex_icon_item_dishes209",
+   "diff": 0.43437498807907104,
+   "second": 40.50187683105469
+  },
+  "9001005": {
+   "name": "臻品奶香薯泥",
+   "icon": "tex_icon_item_dishes209",
+   "diff": 0.43437498807907104,
+   "second": 40.50187683105469
+  },
+  "9001101": {
+   "name": "普通红茄汁",
+   "icon": "tex_icon_item_dishes210",
+   "diff": 0.34812501072883606,
+   "second": 31.859375
+  },
+  "9001102": {
+   "name": "优质红茄汁",
+   "icon": "tex_icon_item_dishes210",
+   "diff": 0.34812501072883606,
+   "second": 31.859375
+  },
+  "9001103": {
+   "name": "卓越红茄汁",
+   "icon": "tex_icon_item_dishes210",
+   "diff": 0.34812501072883606,
+   "second": 31.859375
+  },
+  "9001104": {
+   "name": "完美红茄汁",
+   "icon": "tex_icon_item_dishes210",
+   "diff": 0.34812501072883606,
+   "second": 31.859375
+  },
+  "9001105": {
+   "name": "臻品红茄汁",
+   "icon": "tex_icon_item_dishes210",
+   "diff": 0.34812501072883606,
+   "second": 31.859375
+  },
+  "9001201": {
+   "name": "普通茄红肉丸",
+   "icon": "tex_icon_item_dishes04",
+   "diff": 0.3125,
+   "second": 28.1299991607666
+  },
+  "9001202": {
+   "name": "优质茄红肉丸",
+   "icon": "tex_icon_item_dishes04",
+   "diff": 0.3125,
+   "second": 28.1299991607666
+  },
+  "9001203": {
+   "name": "卓越茄红肉丸",
+   "icon": "tex_icon_item_dishes04",
+   "diff": 0.3125,
+   "second": 28.1299991607666
+  },
+  "9001204": {
+   "name": "完美茄红肉丸",
+   "icon": "tex_icon_item_dishes04",
+   "diff": 0.3125,
+   "second": 28.1299991607666
+  },
+  "9001205": {
+   "name": "臻品茄红肉丸",
+   "icon": "tex_icon_item_dishes04",
+   "diff": 0.3125,
+   "second": 28.1299991607666
+  },
+  "9001401": {
+   "name": "普通暖洋洋炖菜",
+   "icon": "tex_icon_item_dishes01",
+   "diff": 0.43187499046325684,
+   "second": 29.86750030517578
+  },
+  "9001402": {
+   "name": "优质暖洋洋炖菜",
+   "icon": "tex_icon_item_dishes01",
+   "diff": 0.43187499046325684,
+   "second": 29.86750030517578
+  },
+  "9001403": {
+   "name": "卓越暖洋洋炖菜",
+   "icon": "tex_icon_item_dishes01",
+   "diff": 0.43187499046325684,
+   "second": 29.86750030517578
+  },
+  "9001404": {
+   "name": "完美暖洋洋炖菜",
+   "icon": "tex_icon_item_dishes01",
+   "diff": 0.43187499046325684,
+   "second": 29.86750030517578
+  },
+  "9001405": {
+   "name": "臻品暖洋洋炖菜",
+   "icon": "tex_icon_item_dishes01",
+   "diff": 0.43187499046325684,
+   "second": 29.86750030517578
+  },
+  "9001501": {
+   "name": "普通红烩肉排",
+   "icon": "tex_icon_item_dishes211",
+   "diff": 0.2887499928474426,
+   "second": 35.334373474121094
+  },
+  "9001502": {
+   "name": "优质红烩肉排",
+   "icon": "tex_icon_item_dishes211",
+   "diff": 0.2887499928474426,
+   "second": 35.334373474121094
+  },
+  "9001503": {
+   "name": "卓越红烩肉排",
+   "icon": "tex_icon_item_dishes211",
+   "diff": 0.2887499928474426,
+   "second": 35.334373474121094
+  },
+  "9001504": {
+   "name": "完美红烩肉排",
+   "icon": "tex_icon_item_dishes211",
+   "diff": 0.2887499928474426,
+   "second": 35.334373474121094
+  },
+  "9001505": {
+   "name": "臻品红烩肉排",
+   "icon": "tex_icon_item_dishes211",
+   "diff": 0.2887499928474426,
+   "second": 35.334373474121094
+  },
+  "9001601": {
+   "name": "普通新月炖肉",
+   "icon": "tex_icon_item_dishes212",
+   "diff": 0.29624998569488525,
+   "second": 33.5837516784668
+  },
+  "9001602": {
+   "name": "优质新月炖肉",
+   "icon": "tex_icon_item_dishes212",
+   "diff": 0.29624998569488525,
+   "second": 33.5837516784668
+  },
+  "9001603": {
+   "name": "卓越新月炖肉",
+   "icon": "tex_icon_item_dishes212",
+   "diff": 0.29624998569488525,
+   "second": 33.5837516784668
+  },
+  "9001604": {
+   "name": "完美新月炖肉",
+   "icon": "tex_icon_item_dishes212",
+   "diff": 0.29624998569488525,
+   "second": 33.5837516784668
+  },
+  "9001605": {
+   "name": "臻品新月炖肉",
+   "icon": "tex_icon_item_dishes212",
+   "diff": 0.29624998569488525,
+   "second": 33.5837516784668
+  },
+  "9001701": {
+   "name": "普通狼牙月薯",
+   "icon": "tex_icon_item_dishes213",
+   "diff": 0.3375000059604645,
+   "second": 21.646875381469727
+  },
+  "9001702": {
+   "name": "优质狼牙月薯",
+   "icon": "tex_icon_item_dishes213",
+   "diff": 0.3375000059604645,
+   "second": 21.646875381469727
+  },
+  "9001703": {
+   "name": "卓越狼牙月薯",
+   "icon": "tex_icon_item_dishes213",
+   "diff": 0.3375000059604645,
+   "second": 21.646875381469727
+  },
+  "9001704": {
+   "name": "完美狼牙月薯",
+   "icon": "tex_icon_item_dishes213",
+   "diff": 0.3375000059604645,
+   "second": 21.646875381469727
+  },
+  "9001705": {
+   "name": "臻品狼牙月薯",
+   "icon": "tex_icon_item_dishes213",
+   "diff": 0.3375000059604645,
+   "second": 21.646875381469727
+  },
+  "9001801": {
+   "name": "普通夏露露风味烤串",
+   "icon": "tex_icon_item_dishes28",
+   "diff": 0.3725000023841858,
+   "second": 35.73625183105469
+  },
+  "9001802": {
+   "name": "优质夏露露风味烤串",
+   "icon": "tex_icon_item_dishes28",
+   "diff": 0.3725000023841858,
+   "second": 35.73625183105469
+  },
+  "9001803": {
+   "name": "卓越夏露露风味烤串",
+   "icon": "tex_icon_item_dishes28",
+   "diff": 0.3725000023841858,
+   "second": 35.73625183105469
+  },
+  "9001804": {
+   "name": "完美夏露露风味烤串",
+   "icon": "tex_icon_item_dishes28",
+   "diff": 0.3725000023841858,
+   "second": 35.73625183105469
+  },
+  "9001805": {
+   "name": "臻品夏露露风味烤串",
+   "icon": "tex_icon_item_dishes28",
+   "diff": 0.3725000023841858,
+   "second": 35.73625183105469
+  },
+  "9002101": {
+   "name": "普通甘味酱菜",
+   "icon": "tex_icon_item_dishes216",
+   "diff": 0.35374999046325684,
+   "second": 28.405624389648438
+  },
+  "9002102": {
+   "name": "优质甘味酱菜",
+   "icon": "tex_icon_item_dishes216",
+   "diff": 0.35374999046325684,
+   "second": 28.405624389648438
+  },
+  "9002103": {
+   "name": "卓越甘味酱菜",
+   "icon": "tex_icon_item_dishes216",
+   "diff": 0.35374999046325684,
+   "second": 28.405624389648438
+  },
+  "9002104": {
+   "name": "完美甘味酱菜",
+   "icon": "tex_icon_item_dishes216",
+   "diff": 0.35374999046325684,
+   "second": 28.405624389648438
+  },
+  "9002105": {
+   "name": "臻品甘味酱菜",
+   "icon": "tex_icon_item_dishes216",
+   "diff": 0.35374999046325684,
+   "second": 28.405624389648438
+  },
+  "9002401": {
+   "name": "普通浓郁茄汁烩面",
+   "icon": "tex_icon_item_dishes218",
+   "diff": 0.35374999046325684,
+   "second": 23.610624313354492
+  },
+  "9002402": {
+   "name": "优质浓郁茄汁烩面",
+   "icon": "tex_icon_item_dishes218",
+   "diff": 0.35374999046325684,
+   "second": 23.610624313354492
+  },
+  "9002403": {
+   "name": "卓越浓郁茄汁烩面",
+   "icon": "tex_icon_item_dishes218",
+   "diff": 0.35374999046325684,
+   "second": 23.610624313354492
+  },
+  "9002404": {
+   "name": "完美浓郁茄汁烩面",
+   "icon": "tex_icon_item_dishes218",
+   "diff": 0.35374999046325684,
+   "second": 23.610624313354492
+  },
+  "9002405": {
+   "name": "臻品浓郁茄汁烩面",
+   "icon": "tex_icon_item_dishes218",
+   "diff": 0.35374999046325684,
+   "second": 23.610624313354492
+  },
+  "9002501": {
+   "name": "普通红萝排骨汤",
+   "icon": "tex_icon_item_dishes219",
+   "diff": 0.6318749785423279,
+   "second": 36.053749084472656
+  },
+  "9002502": {
+   "name": "优质红萝排骨汤",
+   "icon": "tex_icon_item_dishes219",
+   "diff": 0.6318749785423279,
+   "second": 36.053749084472656
+  },
+  "9002503": {
+   "name": "卓越红萝排骨汤",
+   "icon": "tex_icon_item_dishes219",
+   "diff": 0.6318749785423279,
+   "second": 36.053749084472656
+  },
+  "9002504": {
+   "name": "完美红萝排骨汤",
+   "icon": "tex_icon_item_dishes219",
+   "diff": 0.6318749785423279,
+   "second": 36.053749084472656
+  },
+  "9002505": {
+   "name": "臻品红萝排骨汤",
+   "icon": "tex_icon_item_dishes219",
+   "diff": 0.6318749785423279,
+   "second": 36.053749084472656
+  },
+  "9002601": {
+   "name": "普通金麦腿扒千层",
+   "icon": "tex_icon_item_dishes220",
+   "diff": 0.27812498807907104,
+   "second": 24.940000534057617
+  },
+  "9002602": {
+   "name": "优质金麦腿扒千层",
+   "icon": "tex_icon_item_dishes220",
+   "diff": 0.27812498807907104,
+   "second": 24.940000534057617
+  },
+  "9002603": {
+   "name": "卓越金麦腿扒千层",
+   "icon": "tex_icon_item_dishes220",
+   "diff": 0.27812498807907104,
+   "second": 24.940000534057617
+  },
+  "9002604": {
+   "name": "完美金麦腿扒千层",
+   "icon": "tex_icon_item_dishes220",
+   "diff": 0.27812498807907104,
+   "second": 24.940000534057617
+  },
+  "9002605": {
+   "name": "臻品金麦腿扒千层",
+   "icon": "tex_icon_item_dishes220",
+   "diff": 0.27812498807907104,
+   "second": 24.940000534057617
+  },
+  "9002701": {
+   "name": "普通蛋烧满味",
+   "icon": "tex_icon_item_dishes221",
+   "diff": 0.2849999964237213,
+   "second": 22.133750915527344
+  },
+  "9002702": {
+   "name": "优质蛋烧满味",
+   "icon": "tex_icon_item_dishes221",
+   "diff": 0.2849999964237213,
+   "second": 22.133750915527344
+  },
+  "9002703": {
+   "name": "卓越蛋烧满味",
+   "icon": "tex_icon_item_dishes221",
+   "diff": 0.2849999964237213,
+   "second": 22.133750915527344
+  },
+  "9002704": {
+   "name": "完美蛋烧满味",
+   "icon": "tex_icon_item_dishes221",
+   "diff": 0.2849999964237213,
+   "second": 22.133750915527344
+  },
+  "9002705": {
+   "name": "臻品蛋烧满味",
+   "icon": "tex_icon_item_dishes221",
+   "diff": 0.2849999964237213,
+   "second": 22.133750915527344
+  },
+  "9002901": {
+   "name": "普通小份波波饼",
+   "icon": "tex_icon_item_dishes901",
+   "diff": 0.18687500059604645,
+   "second": 20.219375610351562
+  },
+  "9002902": {
+   "name": "优质小份波波饼",
+   "icon": "tex_icon_item_dishes901",
+   "diff": 0.18687500059604645,
+   "second": 20.219375610351562
+  },
+  "9002903": {
+   "name": "卓越小份波波饼",
+   "icon": "tex_icon_item_dishes901",
+   "diff": 0.18687500059604645,
+   "second": 20.219375610351562
+  },
+  "9002904": {
+   "name": "完美小份波波饼",
+   "icon": "tex_icon_item_dishes901",
+   "diff": 0.18687500059604645,
+   "second": 20.219375610351562
+  },
+  "9002905": {
+   "name": "臻品小份波波饼",
+   "icon": "tex_icon_item_dishes901",
+   "diff": 0.18687500059604645,
+   "second": 20.219375610351562
+  },
+  "9003001": {
+   "name": "普通清爽沙拉",
+   "icon": "tex_icon_item_dishes223",
+   "diff": 2.594374895095825,
+   "second": 31.52312469482422
+  },
+  "9003002": {
+   "name": "优质清爽沙拉",
+   "icon": "tex_icon_item_dishes223",
+   "diff": 2.594374895095825,
+   "second": 31.52312469482422
+  },
+  "9003003": {
+   "name": "卓越清爽沙拉",
+   "icon": "tex_icon_item_dishes223",
+   "diff": 2.594374895095825,
+   "second": 31.52312469482422
+  },
+  "9003004": {
+   "name": "完美清爽沙拉",
+   "icon": "tex_icon_item_dishes223",
+   "diff": 2.594374895095825,
+   "second": 31.52312469482422
+  },
+  "9003005": {
+   "name": "臻品清爽沙拉",
+   "icon": "tex_icon_item_dishes223",
+   "diff": 2.594374895095825,
+   "second": 31.52312469482422
+  },
+  "9003101": {
+   "name": "普通风拂麦田",
+   "icon": "tex_icon_item_dishes224",
+   "diff": 0.3656249940395355,
+   "second": 29.13687515258789
+  },
+  "9003102": {
+   "name": "优质风拂麦田",
+   "icon": "tex_icon_item_dishes224",
+   "diff": 0.3656249940395355,
+   "second": 29.13687515258789
+  },
+  "9003103": {
+   "name": "卓越风拂麦田",
+   "icon": "tex_icon_item_dishes224",
+   "diff": 0.3656249940395355,
+   "second": 29.13687515258789
+  },
+  "9003104": {
+   "name": "完美风拂麦田",
+   "icon": "tex_icon_item_dishes224",
+   "diff": 0.3656249940395355,
+   "second": 29.13687515258789
+  },
+  "9003105": {
+   "name": "臻品风拂麦田",
+   "icon": "tex_icon_item_dishes224",
+   "diff": 0.3656249940395355,
+   "second": 29.13687515258789
+  },
+  "9003201": {
+   "name": "普通丰获恩典",
+   "icon": "tex_icon_item_dishes225",
+   "diff": 0.25999999046325684,
+   "second": 30.96125030517578
+  },
+  "9003202": {
+   "name": "优质丰获恩典",
+   "icon": "tex_icon_item_dishes225",
+   "diff": 0.25999999046325684,
+   "second": 30.96125030517578
+  },
+  "9003203": {
+   "name": "卓越丰获恩典",
+   "icon": "tex_icon_item_dishes225",
+   "diff": 0.25999999046325684,
+   "second": 30.96125030517578
+  },
+  "9003204": {
+   "name": "完美丰获恩典",
+   "icon": "tex_icon_item_dishes225",
+   "diff": 0.25999999046325684,
+   "second": 30.96125030517578
+  },
+  "9003205": {
+   "name": "臻品丰获恩典",
+   "icon": "tex_icon_item_dishes225",
+   "diff": 0.25999999046325684,
+   "second": 30.96125030517578
+  },
+  "9003301": {
+   "name": "普通南瓜杰克蛋糕",
+   "icon": "tex_icon_item_dishes226",
+   "diff": 0.453125,
+   "second": 39.14500045776367
+  },
+  "9003302": {
+   "name": "优质南瓜杰克蛋糕",
+   "icon": "tex_icon_item_dishes226",
+   "diff": 0.453125,
+   "second": 39.14500045776367
+  },
+  "9003303": {
+   "name": "卓越南瓜杰克蛋糕",
+   "icon": "tex_icon_item_dishes226",
+   "diff": 0.453125,
+   "second": 39.14500045776367
+  },
+  "9003304": {
+   "name": "完美南瓜杰克蛋糕",
+   "icon": "tex_icon_item_dishes226",
+   "diff": 0.453125,
+   "second": 39.14500045776367
+  },
+  "9003305": {
+   "name": "臻品南瓜杰克蛋糕",
+   "icon": "tex_icon_item_dishes226",
+   "diff": 0.453125,
+   "second": 39.14500045776367
+  },
+  "9003401": {
+   "name": "普通浮浮云朵糖",
+   "icon": "tex_icon_item_dishes227",
+   "diff": 0.3700000047683716,
+   "second": 28.798749923706055
+  },
+  "9003402": {
+   "name": "优质浮浮云朵糖",
+   "icon": "tex_icon_item_dishes227",
+   "diff": 0.3700000047683716,
+   "second": 28.798749923706055
+  },
+  "9003403": {
+   "name": "卓越浮浮云朵糖",
+   "icon": "tex_icon_item_dishes227",
+   "diff": 0.3700000047683716,
+   "second": 28.798749923706055
+  },
+  "9003404": {
+   "name": "完美浮浮云朵糖",
+   "icon": "tex_icon_item_dishes227",
+   "diff": 0.3700000047683716,
+   "second": 28.798749923706055
+  },
+  "9003405": {
+   "name": "臻品浮浮云朵糖",
+   "icon": "tex_icon_item_dishes227",
+   "diff": 0.3700000047683716,
+   "second": 28.798749923706055
+  },
+  "9003501": {
+   "name": "普通秋日田园派",
+   "icon": "tex_icon_item_dishes228",
+   "diff": 0.42250001430511475,
+   "second": 28.41437530517578
+  },
+  "9003502": {
+   "name": "优质秋日田园派",
+   "icon": "tex_icon_item_dishes228",
+   "diff": 0.42250001430511475,
+   "second": 28.41437530517578
+  },
+  "9003503": {
+   "name": "卓越秋日田园派",
+   "icon": "tex_icon_item_dishes228",
+   "diff": 0.42250001430511475,
+   "second": 28.41437530517578
+  },
+  "9003504": {
+   "name": "完美秋日田园派",
+   "icon": "tex_icon_item_dishes228",
+   "diff": 0.42250001430511475,
+   "second": 28.41437530517578
+  },
+  "9003505": {
+   "name": "臻品秋日田园派",
+   "icon": "tex_icon_item_dishes228",
+   "diff": 0.42250001430511475,
+   "second": 28.41437530517578
+  },
+  "9003601": {
+   "name": "普通圆滚滚南瓜包",
+   "icon": "tex_icon_item_dishes229",
+   "diff": 0.48500001430511475,
+   "second": 35.141876220703125
+  },
+  "9003602": {
+   "name": "优质圆滚滚南瓜包",
+   "icon": "tex_icon_item_dishes229",
+   "diff": 0.48500001430511475,
+   "second": 35.141876220703125
+  },
+  "9003603": {
+   "name": "卓越圆滚滚南瓜包",
+   "icon": "tex_icon_item_dishes229",
+   "diff": 0.48500001430511475,
+   "second": 35.141876220703125
+  },
+  "9003604": {
+   "name": "完美圆滚滚南瓜包",
+   "icon": "tex_icon_item_dishes229",
+   "diff": 0.48500001430511475,
+   "second": 35.141876220703125
+  },
+  "9003605": {
+   "name": "臻品圆滚滚南瓜包",
+   "icon": "tex_icon_item_dishes229",
+   "diff": 0.48500001430511475,
+   "second": 35.141876220703125
+  },
+  "9003901": {
+   "name": "普通双色派派糖",
+   "icon": "tex_icon_item_dishes232",
+   "diff": 0.5993750095367432,
+   "second": 41.77000045776367
+  },
+  "9003902": {
+   "name": "优质双色派派糖",
+   "icon": "tex_icon_item_dishes232",
+   "diff": 0.5993750095367432,
+   "second": 41.77000045776367
+  },
+  "9003903": {
+   "name": "卓越双色派派糖",
+   "icon": "tex_icon_item_dishes232",
+   "diff": 0.5993750095367432,
+   "second": 41.77000045776367
+  },
+  "9003904": {
+   "name": "完美双色派派糖",
+   "icon": "tex_icon_item_dishes232",
+   "diff": 0.5993750095367432,
+   "second": 41.77000045776367
+  },
+  "9003905": {
+   "name": "臻品双色派派糖",
+   "icon": "tex_icon_item_dishes232",
+   "diff": 0.5993750095367432,
+   "second": 41.77000045776367
+  },
+  "9004001": {
+   "name": "璐璐卡爱心药膳(改)",
+   "icon": "tex_icon_item_dishes235",
+   "diff": 1.318750023841858,
+   "second": 30.01937484741211
+  },
+  "9004101": {
+   "name": "普通璐璐卡营养餐",
+   "icon": "tex_icon_item_dishes233",
+   "diff": 0.2381249964237213,
+   "second": 26.55875015258789
+  },
+  "9004102": {
+   "name": "优质璐璐卡营养餐",
+   "icon": "tex_icon_item_dishes233",
+   "diff": 0.2381249964237213,
+   "second": 26.55875015258789
+  },
+  "9004103": {
+   "name": "卓越璐璐卡营养餐",
+   "icon": "tex_icon_item_dishes233",
+   "diff": 0.2381249964237213,
+   "second": 26.55875015258789
+  },
+  "9004104": {
+   "name": "完美璐璐卡营养餐",
+   "icon": "tex_icon_item_dishes233",
+   "diff": 0.2381249964237213,
+   "second": 26.55875015258789
+  },
+  "9004105": {
+   "name": "臻品璐璐卡营养餐",
+   "icon": "tex_icon_item_dishes233",
+   "diff": 0.2381249964237213,
+   "second": 26.55875015258789
+  },
+  "9004201": {
+   "name": "普通星临者素肉丸",
+   "icon": "tex_icon_item_dishes234",
+   "diff": 16.0987491607666,
+   "second": 34.588748931884766
+  },
+  "9004202": {
+   "name": "优质星临者素肉丸",
+   "icon": "tex_icon_item_dishes234",
+   "diff": 16.0987491607666,
+   "second": 34.588748931884766
+  },
+  "9004203": {
+   "name": "卓越星临者素肉丸",
+   "icon": "tex_icon_item_dishes234",
+   "diff": 16.0987491607666,
+   "second": 34.588748931884766
+  },
+  "9004204": {
+   "name": "完美星临者素肉丸",
+   "icon": "tex_icon_item_dishes234",
+   "diff": 16.0987491607666,
+   "second": 34.588748931884766
+  },
+  "9004205": {
+   "name": "臻品星临者素肉丸",
+   "icon": "tex_icon_item_dishes234",
+   "diff": 16.0987491607666,
+   "second": 34.588748931884766
+  },
+  "9004301": {
+   "name": "普通红茄蜜",
+   "icon": "tex_icon_item_dishes303",
+   "diff": 0.3531250059604645,
+   "second": 34.50812530517578
+  },
+  "9004302": {
+   "name": "优质红茄蜜",
+   "icon": "tex_icon_item_dishes303",
+   "diff": 0.3531250059604645,
+   "second": 34.50812530517578
+  },
+  "9004303": {
+   "name": "卓越红茄蜜",
+   "icon": "tex_icon_item_dishes303",
+   "diff": 0.3531250059604645,
+   "second": 34.50812530517578
+  },
+  "9004304": {
+   "name": "完美红茄蜜",
+   "icon": "tex_icon_item_dishes303",
+   "diff": 0.3531250059604645,
+   "second": 34.50812530517578
+  },
+  "9004305": {
+   "name": "臻品红茄蜜",
+   "icon": "tex_icon_item_dishes303",
+   "diff": 0.3531250059604645,
+   "second": 34.50812530517578
+  },
+  "9004501": {
+   "name": "金红蜜语",
+   "icon": "tex_icon_item_dishes305",
+   "diff": 0.3606249988079071,
+   "second": 26.46125030517578
+  },
+  "9004601": {
+   "name": "普通汁汁炖肉",
+   "icon": "tex_icon_item_dishes306",
+   "diff": 0.37312498688697815,
+   "second": 40.99937438964844
+  },
+  "9004602": {
+   "name": "优质汁汁炖肉",
+   "icon": "tex_icon_item_dishes306",
+   "diff": 0.37312498688697815,
+   "second": 40.99937438964844
+  },
+  "9004603": {
+   "name": "卓越汁汁炖肉",
+   "icon": "tex_icon_item_dishes306",
+   "diff": 0.37312498688697815,
+   "second": 40.99937438964844
+  },
+  "9004604": {
+   "name": "完美汁汁炖肉",
+   "icon": "tex_icon_item_dishes306",
+   "diff": 0.37312498688697815,
+   "second": 40.99937438964844
+  },
+  "9004605": {
+   "name": "臻品汁汁炖肉",
+   "icon": "tex_icon_item_dishes306",
+   "diff": 0.37312498688697815,
+   "second": 40.99937438964844
+  },
+  "9004801": {
+   "name": "飞燕舒芙蕾",
+   "icon": "tex_icon_item_dishes308",
+   "diff": 0.39375001192092896,
+   "second": 28.522499084472656
+  },
+  "9004901": {
+   "name": "普通派派酥",
+   "icon": "tex_icon_item_dishes309",
+   "diff": 0.5193750262260437,
+   "second": 26.02750015258789
+  },
+  "9004902": {
+   "name": "优质派派酥",
+   "icon": "tex_icon_item_dishes309",
+   "diff": 0.5193750262260437,
+   "second": 26.02750015258789
+  },
+  "9004903": {
+   "name": "卓越派派酥",
+   "icon": "tex_icon_item_dishes309",
+   "diff": 0.5193750262260437,
+   "second": 26.02750015258789
+  },
+  "9004904": {
+   "name": "完美派派酥",
+   "icon": "tex_icon_item_dishes309",
+   "diff": 0.5193750262260437,
+   "second": 26.02750015258789
+  },
+  "9004905": {
+   "name": "臻品派派酥",
+   "icon": "tex_icon_item_dishes309",
+   "diff": 0.5193750262260437,
+   "second": 26.02750015258789
+  },
+  "9005101": {
+   "name": "普通珍珠薯泥",
+   "icon": "tex_icon_item_dishes311",
+   "diff": 0.41312500834465027,
+   "second": 38.46125030517578
+  },
+  "9005102": {
+   "name": "优质珍珠薯泥",
+   "icon": "tex_icon_item_dishes311",
+   "diff": 0.41312500834465027,
+   "second": 38.46125030517578
+  },
+  "9005103": {
+   "name": "卓越珍珠薯泥",
+   "icon": "tex_icon_item_dishes311",
+   "diff": 0.41312500834465027,
+   "second": 38.46125030517578
+  },
+  "9005104": {
+   "name": "完美珍珠薯泥",
+   "icon": "tex_icon_item_dishes311",
+   "diff": 0.41312500834465027,
+   "second": 38.46125030517578
+  },
+  "9005105": {
+   "name": "臻品珍珠薯泥",
+   "icon": "tex_icon_item_dishes311",
+   "diff": 0.41312500834465027,
+   "second": 38.46125030517578
+  },
+  "9005301": {
+   "name": "普通跑得快",
+   "icon": "tex_icon_item_dishes313",
+   "diff": 0.44187501072883606,
+   "second": 26.7450008392334
+  },
+  "9005302": {
+   "name": "优质跑得快",
+   "icon": "tex_icon_item_dishes313",
+   "diff": 0.44187501072883606,
+   "second": 26.7450008392334
+  },
+  "9005303": {
+   "name": "卓越跑得快",
+   "icon": "tex_icon_item_dishes313",
+   "diff": 0.44187501072883606,
+   "second": 26.7450008392334
+  },
+  "9005304": {
+   "name": "完美跑得快",
+   "icon": "tex_icon_item_dishes313",
+   "diff": 0.44187501072883606,
+   "second": 26.7450008392334
+  },
+  "9005305": {
+   "name": "臻品跑得快",
+   "icon": "tex_icon_item_dishes313",
+   "diff": 0.44187501072883606,
+   "second": 26.7450008392334
+  },
+  "9005501": {
+   "name": "普通蜜汁新月薯",
+   "icon": "tex_icon_item_dishes315",
+   "diff": 0.40062499046325684,
+   "second": 29.662500381469727
+  },
+  "9005502": {
+   "name": "优质蜜汁新月薯",
+   "icon": "tex_icon_item_dishes315",
+   "diff": 0.40062499046325684,
+   "second": 29.662500381469727
+  },
+  "9005503": {
+   "name": "卓越蜜汁新月薯",
+   "icon": "tex_icon_item_dishes315",
+   "diff": 0.40062499046325684,
+   "second": 29.662500381469727
+  },
+  "9005504": {
+   "name": "完美蜜汁新月薯",
+   "icon": "tex_icon_item_dishes315",
+   "diff": 0.40062499046325684,
+   "second": 29.662500381469727
+  },
+  "9005505": {
+   "name": "臻品蜜汁新月薯",
+   "icon": "tex_icon_item_dishes315",
+   "diff": 0.40062499046325684,
+   "second": 29.662500381469727
+  },
+  "9005601": {
+   "name": "三花露",
+   "icon": "tex_icon_item_dishes316",
+   "diff": 0.3956249952316284,
+   "second": 23.764375686645508
+  },
+  "9005701": {
+   "name": "普通隔夜金麦",
+   "icon": "tex_icon_item_dishes317",
+   "diff": 0.25437501072883606,
+   "second": 24.033124923706055
+  },
+  "9005702": {
+   "name": "优质隔夜金麦",
+   "icon": "tex_icon_item_dishes317",
+   "diff": 0.25437501072883606,
+   "second": 24.033124923706055
+  },
+  "9005703": {
+   "name": "卓越隔夜金麦",
+   "icon": "tex_icon_item_dishes317",
+   "diff": 0.25437501072883606,
+   "second": 24.033124923706055
+  },
+  "9005704": {
+   "name": "完美隔夜金麦",
+   "icon": "tex_icon_item_dishes317",
+   "diff": 0.25437501072883606,
+   "second": 24.033124923706055
+  },
+  "9005705": {
+   "name": "臻品隔夜金麦",
+   "icon": "tex_icon_item_dishes317",
+   "diff": 0.25437501072883606,
+   "second": 24.033124923706055
+  },
+  "9005801": {
+   "name": "普通火辣辣辣红果",
+   "icon": "tex_icon_item_dishes318",
+   "diff": 0.4881249964237213,
+   "second": 34.983123779296875
+  },
+  "9005802": {
+   "name": "优质火辣辣辣红果",
+   "icon": "tex_icon_item_dishes318",
+   "diff": 0.4881249964237213,
+   "second": 34.983123779296875
+  },
+  "9005803": {
+   "name": "卓越火辣辣辣红果",
+   "icon": "tex_icon_item_dishes318",
+   "diff": 0.4881249964237213,
+   "second": 34.983123779296875
+  },
+  "9005804": {
+   "name": "完美火辣辣辣红果",
+   "icon": "tex_icon_item_dishes318",
+   "diff": 0.4881249964237213,
+   "second": 34.983123779296875
+  },
+  "9005805": {
+   "name": "臻品火辣辣辣红果",
+   "icon": "tex_icon_item_dishes318",
+   "diff": 0.4881249964237213,
+   "second": 34.983123779296875
+  },
+  "9006001": {
+   "name": "普通谷仓满溢",
+   "icon": "tex_icon_item_dishes320",
+   "diff": 0.45625001192092896,
+   "second": 19.782499313354492
+  },
+  "9006002": {
+   "name": "优质谷仓满溢",
+   "icon": "tex_icon_item_dishes320",
+   "diff": 0.45625001192092896,
+   "second": 19.782499313354492
+  },
+  "9006003": {
+   "name": "卓越谷仓满溢",
+   "icon": "tex_icon_item_dishes320",
+   "diff": 0.45625001192092896,
+   "second": 19.782499313354492
+  },
+  "9006004": {
+   "name": "完美谷仓满溢",
+   "icon": "tex_icon_item_dishes320",
+   "diff": 0.45625001192092896,
+   "second": 19.782499313354492
+  },
+  "9006005": {
+   "name": "臻品谷仓满溢",
+   "icon": "tex_icon_item_dishes320",
+   "diff": 0.45625001192092896,
+   "second": 19.782499313354492
+  },
+  "9006201": {
+   "name": "滋滋盐焗肉",
+   "icon": "tex_icon_item_dishes322",
+   "diff": 0.3062500059604645,
+   "second": 33.15812683105469
+  },
+  "9006301": {
+   "name": "普通友爱团子",
+   "icon": "tex_icon_item_dishes301",
+   "diff": 0.27812498807907104,
+   "second": 22.606874465942383
+  },
+  "9006302": {
+   "name": "优质友爱团子",
+   "icon": "tex_icon_item_dishes301",
+   "diff": 0.27812498807907104,
+   "second": 22.606874465942383
+  },
+  "9006303": {
+   "name": "卓越友爱团子",
+   "icon": "tex_icon_item_dishes301",
+   "diff": 0.27812498807907104,
+   "second": 22.606874465942383
+  },
+  "9006304": {
+   "name": "完美友爱团子",
+   "icon": "tex_icon_item_dishes301",
+   "diff": 0.27812498807907104,
+   "second": 22.606874465942383
+  },
+  "9006305": {
+   "name": "臻品友爱团子",
+   "icon": "tex_icon_item_dishes301",
+   "diff": 0.27812498807907104,
+   "second": 22.606874465942383
+  },
+  "9006401": {
+   "name": "普通幸运甜糕",
+   "icon": "tex_icon_item_dishes302",
+   "diff": 0.3006249964237213,
+   "second": 26.770000457763672
+  },
+  "9006402": {
+   "name": "优质幸运甜糕",
+   "icon": "tex_icon_item_dishes302",
+   "diff": 0.3006249964237213,
+   "second": 26.770000457763672
+  },
+  "9006403": {
+   "name": "卓越幸运甜糕",
+   "icon": "tex_icon_item_dishes302",
+   "diff": 0.3006249964237213,
+   "second": 26.770000457763672
+  },
+  "9006404": {
+   "name": "完美幸运甜糕",
+   "icon": "tex_icon_item_dishes302",
+   "diff": 0.3006249964237213,
+   "second": 26.770000457763672
+  },
+  "9006405": {
+   "name": "臻品幸运甜糕",
+   "icon": "tex_icon_item_dishes302",
+   "diff": 0.3006249964237213,
+   "second": 26.770000457763672
+  },
+  "9006701": {
+   "name": "普通红茄烘蛋",
+   "icon": "tex_icon_item_dishes215",
+   "diff": 0.3518750071525574,
+   "second": 34.474998474121094
+  },
+  "9006702": {
+   "name": "优质红茄烘蛋",
+   "icon": "tex_icon_item_dishes215",
+   "diff": 0.3518750071525574,
+   "second": 34.474998474121094
+  },
+  "9006703": {
+   "name": "卓越红茄烘蛋",
+   "icon": "tex_icon_item_dishes215",
+   "diff": 0.3518750071525574,
+   "second": 34.474998474121094
+  },
+  "9006704": {
+   "name": "完美红茄烘蛋",
+   "icon": "tex_icon_item_dishes215",
+   "diff": 0.3518750071525574,
+   "second": 34.474998474121094
+  },
+  "9006705": {
+   "name": "臻品红茄烘蛋",
+   "icon": "tex_icon_item_dishes215",
+   "diff": 0.3518750071525574,
+   "second": 34.474998474121094
+  }
+ },
+ "bad": [
+  [
+   "普通蜂蜜松饼",
+   "no-image"
+  ],
+  [
+   "优质蜂蜜松饼",
+   "no-image"
+  ],
+  [
+   "卓越蜂蜜松饼",
+   "no-image"
+  ],
+  [
+   "完美蜂蜜松饼",
+   "no-image"
+  ],
+  [
+   "臻品蜂蜜松饼",
+   "no-image"
+  ],
+  [
+   "普通金麦奶早餐",
+   "no-image"
+  ],
+  [
+   "优质金麦奶早餐",
+   "no-image"
+  ],
+  [
+   "卓越金麦奶早餐",
+   "no-image"
+  ],
+  [
+   "完美金麦奶早餐",
+   "no-image"
+  ],
+  [
+   "臻品金麦奶早餐",
+   "no-image"
+  ]
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "schemaVersion": "azpr-content/2",
+ "module": "home",
+ "id": "facility-30161",
+ "title": "鸮面图腾",
+ "subtitle": "装饰",
+ "summary": "风格清新自然的家园装饰物，可以放置在家园中合适的区域。 在夏露露村的兽人信仰之中，鸮象征着智慧与远见。他们相信，将鸮图腾立于村落之中，便能获得鸮灵的启示，以此引领族群行走在正确的道路之上。",
+ "body": "风格清新自然的家园装饰物，可以放置在家园中合适的区域。\n在夏露露村的兽人信仰之中，鸮象征着智慧与远见。他们相信，将鸮图腾立于村落之中，便能获得鸮灵的启示，以此引领族群行走在正确的道路之上。",
+ "category": "家园设施",
+ "tags": [
+  "Lv.1"
+ ],
+ "image": {
+  "url": "/media/cbt3-replacements/tex_icon_homebuilding_charlulutotemowl.png",
+  "source": "CN_PC_3217420",
+  "sha256": "d8e5ec7a1ac0069d688e3b4c5697ecc355ea542f6fc320cf14965242440f7af9",
+  "width": 300,
+  "height": 300,
+  "alt": "tex_icon_homebuilding_charlulutotemowl.png",
+  "contentType": "image/png"
+ },
+ "attributes": [
+  {
+   "label": "等级",
+   "value": "1"
+  },
+  {
+   "label": "建筑类型",
+   "value": "装饰"
+  },
+  {
+   "label": "建造数量配置",
+   "value": "数量表上限 6"
+  }
+ ],
+ "facility": {
+  "groupId": "3016",
+  "typeId": "3",
+  "typeName": "装饰",
+  "listedInBuildingNum": true,
+  "configuredCount": 6,
+  "numberRuleId": "1040"
+ },
+ "source": {
+  "entityUid": "native:facility:30161",
+  "primaryId": "30161",
+  "table": "home_building",
+  "joinedTables": [
+   "home_building_group",
+   "home_building_type",
+   "home_building_num",
+   "home_object"
+  ],
+  "objectId": "2022"
+ }
+}
