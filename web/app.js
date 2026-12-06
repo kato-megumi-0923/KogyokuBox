@@ -2046,6 +2046,36 @@ function preparePageAssets(name) {
   return null;
 }
 
+let pageDataPrefetch = null;
+// 只预取资源，不提前生成 DOM。首屏绘制完成后立即开始，避免点开
+// 烹饪/加工/仓库时才开始读本地文件；真正的页面渲染仍放在切页时。
+function prefetchPageData() {
+  if (pageDataPrefetch) return pageDataPrefetch;
+  if (document.visibilityState === "hidden") return Promise.resolve();
+  const urls = [];
+  if (page !== "home") {
+    urls.push("./home/home.html", "./home/home.css", "./home/engine.js", "./home/view.js");
+  }
+  if (page !== "craft" && page !== "storage") urls.push("./data/crafting.json");
+  // 烹饪和加工/仓库都用这份家园数据，去重后只取一次。
+  urls.push("./data/homestead_data.json");
+  pageDataPrefetch = Promise.allSettled([...new Set(urls)].map((url) =>
+    fetch(url, { cache: "force-cache" }).then((response) => {
+      if (!response.ok) throw new Error(`${url} 预取失败：${response.status}`);
+      return response.arrayBuffer();
+    }),
+  ));
+  return pageDataPrefetch;
+}
+
+function afterFirstPaint(callback) {
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => setTimeout(callback, 0));
+  } else {
+    setTimeout(callback, 0);
+  }
+}
+
 async function setPage(name, focus = false) {
   const target = pages.includes(name) ? name : "catalog";
   const previous = page;
@@ -4976,11 +5006,17 @@ async function start() {
   setPetsLive(savedLive, { persist: false });
   // Go 侧启动时已经检测过一次；这里补一次是为了把状态显示到设置页，并接住检测期间才出现的文件。
   probeDataSource();
-  // 首屏稳定后利用空闲时间预热重页面，避免第一次点「烹饪 / 加工 / 仓库」才临时取资源。
+  // 首屏稳定后立即预取重页面资源，但先不生成 DOM；空闲时再预热渲染。
+  afterFirstPaint(() => {
+    prefetchPageData();
+  });
   const warmPageAssets = () => {
     if (document.visibilityState === "hidden") return;
-    if (page !== "home") preparePageAssets("home").catch(() => {});
-    if (page !== "craft" && page !== "storage") preparePageAssets("craft").catch(() => {});
+    prefetchPageData().finally(() => {
+      if (document.visibilityState === "hidden") return;
+      if (page !== "home") preparePageAssets("home").catch(() => {});
+      if (page !== "craft" && page !== "storage") preparePageAssets("craft").catch(() => {});
+    });
   };
   if (typeof window.requestIdleCallback === "function") {
     window.requestIdleCallback(warmPageAssets, { timeout: 2200 });
