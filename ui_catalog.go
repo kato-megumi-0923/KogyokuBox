@@ -178,20 +178,25 @@ func (a *nativeApp) catalogDetail(c *ui.Context, items []nativeCatalogItem) {
 			ui.Text(c, "查看属性、标签、家园工种和获取信息。").FontSize(12).TextColor(a.pal.muted)
 			return
 		}
-		a.detailHeader(c, nativeCatalogArtPath(*item), item.Name, "#"+item.Number, nativeInitial(item.Name))
-		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).Gap(10).Children(func() {
-				for _, key := range nativeCatalogFacetOrder {
-					values := item.Facets[key]
-					if len(values) == 0 {
-						continue
-					}
-					ui.Column(c).Gap(3).Children(func() {
-						ui.Text(c, key).FontSize(10).TextColor(a.pal.muted)
-						ui.Text(c, nativeJoin(values, " · ")).FontSize(12).LineHeight(1.45)
-					})
+		a.catalogDetailContent(c, item)
+	})
+}
+
+// catalogDetailContent 是图鉴详情的正文，图鉴侧栏和星结补漏的弹层共用。
+func (a *nativeApp) catalogDetailContent(c *ui.Context, item *nativeCatalogItem) {
+	a.detailHeader(c, nativeCatalogArtPath(*item), item.Name, "#"+item.Number, nativeInitial(item.Name))
+	ui.Scroll(c).Grow(1).Children(func() {
+		ui.Column(c).Gap(10).Children(func() {
+			for _, key := range nativeCatalogFacetOrder {
+				values := item.Facets[key]
+				if len(values) == 0 {
+					continue
 				}
-			})
+				ui.Column(c).Gap(3).Children(func() {
+					ui.Text(c, key).FontSize(10).TextColor(a.pal.muted)
+					ui.Text(c, nativeJoin(values, " · ")).FontSize(12).LineHeight(1.45)
+				})
+			}
 		})
 	})
 }

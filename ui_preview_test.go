@@ -53,6 +53,25 @@ func TestPreview(t *testing.T) {
 		app.liveDotAt = time.Now().Add(-time.Second)
 		app.livePulseStart = time.Now().Add(-600 * time.Millisecond)
 		tt.Frame()
+	case "star":
+		app.petsState.tab = 1
+		tt.Frame()
+	case "star-one":
+		app.petsState.tab = 1
+		app.starState.onlyOne = true
+		tt.Frame()
+	case "star-none":
+		app.petsState.tab = 1
+		app.starState.open[starBucketNone] = true
+		app.starState.open[starBucketOne] = false
+		app.starState.open[starBucketMid] = false
+		tt.Frame()
+	case "star-detail":
+		app.petsState.tab = 1
+		if gaps := app.starGaps(); len(gaps) > 0 {
+			app.starState.detail = gaps[0].item.ID
+		}
+		tt.Frame()
 	case "filter":
 		openFilter("")
 	case "filter-bottom":
