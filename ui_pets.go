@@ -116,6 +116,9 @@ func (a *nativeApp) petMatchesFilter(pet nativePet) bool {
 			return false
 		}
 	}
+	if !a.petMatchesAdvancedFilter(pet) {
+		return false
+	}
 	if a.petsState.release != "" {
 		tier, _, _ := a.petRelease(pet)
 		if tier != a.petsState.release {
@@ -363,15 +366,22 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 			}
 		}
 
-		a.petToolButton(c, "筛选", 44, false, func() { a.petsState.filterOpen = !a.petsState.filterOpen })
+		filterCount := a.petsState.filter.activeCount()
+		filterLabel := "筛选"
+		filterWidth := float32(44)
+		if filterCount > 0 {
+			filterLabel = fmt.Sprintf("筛选 (%d)", filterCount)
+			filterWidth = 62
+		}
+		a.petToolButton(c, filterLabel, filterWidth, filterCount > 0, func() {
+			a.petsState.filterDraft = a.petsState.filter.clone()
+			a.petsState.filterOpen = true
+		})
 	})
-	if a.petsState.filterOpen {
-		a.filterBar(c, a.petFilterGroups(), &a.petsState.filter)
-		a.filterTray(c, a.petFilterGroups(), &a.petsState.filter)
-	}
 }
 
-func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, active bool, action func()) {	bg := a.pal.paper
+func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, active bool, action func()) {
+	bg := a.pal.paper
 	border := a.pal.line
 	textColor := a.pal.ink
 	if active {
@@ -493,7 +503,7 @@ func (a *nativeApp) petsContent(c *ui.Context, pets []nativePet) {
 	ui.Column(c).Grow(1).MinHeight(0).Gap(4).Children(func() {
 		a.petSourceLine(c)
 		ui.Row(c).Grow(1).MinHeight(0).Gap(gap).AlignItems(ui.Stretch).Clip().Children(func() {
-			ui.Column(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Gap(12).Children(func() {
+			ui.Column(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Gap(0).Children(func() {
 				a.petHouseNav(c)
 				a.petsGrid(c, pets, available)
 			})
@@ -517,6 +527,7 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 	}
 	cardWidth := (available - float32(cols-1)*petCardGap) / float32(cols)
 	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
+		a.petsState.collection.topInset = 12
 		a.petsState.collection.render(c, len(pets), petCardGap, petCardMinWidth, cardWidth, petCardHeight, available, cols, func(i int) {
 			a.petCard(c, &pets[i], cardWidth, petCardHeight)
 		}, func(i int) {

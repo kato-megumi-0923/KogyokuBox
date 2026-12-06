@@ -59,19 +59,21 @@ type nativeCatalogState struct {
 }
 
 type nativePetsState struct {
-	tab        int
-	query      string
-	selected   string
-	sort       string
-	box        string
-	release    string
-	assignment string
-	live       bool
-	filterOpen bool
-	detailOpen bool
-	filter     filterState
-	sections   map[string]bool
-	collection collectionView
+	tab         int
+	query       string
+	selected    string
+	sort        string
+	box         string
+	release     string
+	assignment  string
+	live        bool
+	filterOpen  bool
+	detailOpen  bool
+	filter      filterState
+	filterDraft filterState
+	menus       map[string]*ui.ListState
+	sections    map[string]bool
+	collection  collectionView
 }
 
 type nativeHomeState struct {
@@ -215,6 +217,15 @@ func (a *nativeApp) view(c *ui.Context) {
 	dark := c.Theme() != nil && c.Theme().Dark
 	a.pal = nativePaletteFor(dark)
 	c.SetTheme(nativeTheme(a.pal, dark))
+
+	if a.petsState.filterOpen {
+		open := true
+		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
+			a.petFilterPage(c, panel)
+		})
+		a.petsState.filterOpen = a.petsState.filterOpen && open
+	}
 
 	ui.Column(c).Fill().Background(a.pal.canvas).Clip().Children(func() {
 		a.topBar(c)

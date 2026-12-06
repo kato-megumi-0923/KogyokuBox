@@ -23,10 +23,52 @@ type filterGroup struct {
 type filterState struct {
 	Values map[string]map[string]bool
 	Open   string
+
+	// Pet-only conditions from the legacy 「个体筛选」 dialog.
+	High       string
+	Favor      string
+	Six        map[string]map[string]bool
+	LaborScore string
+	TalentLv   string
+	Speed      string
+	SpecialAll bool
 }
 
 func newFilterState() filterState {
-	return filterState{Values: map[string]map[string]bool{}}
+	return filterState{Values: map[string]map[string]bool{}, Six: map[string]map[string]bool{}}
+}
+
+func (s filterState) clone() filterState {
+	out := filterState{
+		Values:     map[string]map[string]bool{},
+		Open:       "",
+		High:       s.High,
+		Favor:      s.Favor,
+		Six:        map[string]map[string]bool{},
+		LaborScore: s.LaborScore,
+		TalentLv:   s.TalentLv,
+		Speed:      s.Speed,
+		SpecialAll: s.SpecialAll,
+	}
+	for group, values := range s.Values {
+		copied := map[string]bool{}
+		for value, on := range values {
+			if on {
+				copied[value] = true
+			}
+		}
+		out.Values[group] = copied
+	}
+	for name, grades := range s.Six {
+		copied := map[string]bool{}
+		for grade, on := range grades {
+			if on {
+				copied[grade] = true
+			}
+		}
+		out.Six[name] = copied
+	}
+	return out
 }
 
 func (s *filterState) has(group, value string) bool {
@@ -59,6 +101,13 @@ func (s *filterState) clearGroup(group string) {
 func (s *filterState) clear() {
 	s.Values = map[string]map[string]bool{}
 	s.Open = ""
+	s.High = ""
+	s.Favor = ""
+	s.Six = map[string]map[string]bool{}
+	s.LaborScore = ""
+	s.TalentLv = ""
+	s.Speed = ""
+	s.SpecialAll = false
 }
 
 func (s *filterState) activeCount() int {
@@ -67,6 +116,26 @@ func (s *filterState) activeCount() int {
 		if len(values) > 0 {
 			n++
 		}
+	}
+	for _, grades := range s.Six {
+		if len(grades) > 0 {
+			n++
+		}
+	}
+	if atoiSafe(s.High) > 0 {
+		n++
+	}
+	if atoiSafe(s.Favor) > 0 {
+		n++
+	}
+	if atoiSafe(s.LaborScore) > 0 {
+		n++
+	}
+	if atoiSafe(s.TalentLv) > 0 {
+		n++
+	}
+	if atoiSafe(s.Speed) > 0 {
+		n++
 	}
 	return n
 }

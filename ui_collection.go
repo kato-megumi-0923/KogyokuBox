@@ -12,6 +12,9 @@ type collectionView struct {
 	list     ui.ListState
 	lastN    int
 	lastMode int
+	// topInset is blank space inside the scroll content above the first row,
+	// so the row's outer border is not cut by the viewport's top edge.
+	topInset float32
 }
 
 func (v *collectionView) render(
@@ -66,5 +69,5 @@ func (v *collectionView) render(
 				})
 			}
 		})
-	}).Height(listH).MinHeight(0)
+	}).Height(listH).MinHeight(0).Padding(v.topInset, 0, 0, 0)
 }
