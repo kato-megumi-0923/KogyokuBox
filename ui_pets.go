@@ -506,8 +506,8 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		}
 	}
 	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
-		a.petsState.collection.render(c, len(pets), 8, 150, 194, available, cols, func(i int) {
-			a.petCard(c, &pets[i])
+		a.petsState.collection.render(c, len(pets), 8, petCardWidth, petCardWidth, petCardHeight, available, cols, func(i int) {
+			a.petCard(c, &pets[i], petCardWidth, petCardHeight)
 		}, func(i int) {
 			a.petListRow(c, &pets[i])
 		})
@@ -531,7 +531,12 @@ func (a *nativeApp) petsSidePane(c *ui.Context, selected *nativePet) {
 	})
 }
 
-func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
+const (
+	petCardWidth  float32 = 181
+	petCardHeight float32 = 226
+)
+
+func (a *nativeApp) petCard(c *ui.Context, pet *nativePet, width, height float32) {
 	selected := a.petsState.selected == pet.GUID
 	border := a.pal.line
 	bg := a.pal.paper
@@ -539,12 +544,12 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 		border = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).FillWidth().Height(194).Radius(14).Background(bg).Border(1, border).
-		Padding(10).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
-		ui.Column(c).FillWidth().Gap(5).Children(func() {
-			ui.Box(c).FillWidth().Height(82).Children(func() {
-				ui.Row(c).FillWidth().Height(82).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-					a.petArtElement(c, pet, 74, selected)
+	b := ui.ButtonBase(c).Width(width).Height(height).Radius(14).Background(bg).Border(1, border).
+		Padding(12).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
+		ui.Column(c).FillWidth().Gap(7).Children(func() {
+			ui.Box(c).FillWidth().Height(96).Children(func() {
+				ui.Row(c).FillWidth().Height(96).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+					a.petArtElement(c, pet, 82, selected)
 				})
 			})
 			ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
@@ -567,7 +572,7 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 				ui.Text(c, grade).FontSize(12).Bold().TextColor(a.petGradeColor(pet.GradeRank))
 				ui.Text(c, a.fmtCount(pet.Grade)).FontSize(12).Bold()
 			})
-			ui.Row(c).FillWidth().Gap(3).AlignItems(ui.Center).Padding(4, 0, 0, 0).Clip().Children(func() {
+			ui.Row(c).FillWidth().Gap(3).AlignItems(ui.Center).Padding(5, 0, 0, 0).Clip().Children(func() {
 				if pet.Rank > 0 {
 					a.petFlagBadge(c, fmt.Sprintf("%d阶", pet.Rank), false)
 				}

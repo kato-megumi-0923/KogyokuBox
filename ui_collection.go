@@ -17,7 +17,7 @@ type collectionView struct {
 func (v *collectionView) render(
 	c *ui.Context,
 	n int,
-	gap, minWidth, cardHeight, availableWidth float32,
+	gap, minWidth, cardWidth, cardHeight, availableWidth float32,
 	colsHint int,
 	card func(i int),
 	row func(i int),
@@ -57,7 +57,7 @@ func (v *collectionView) render(
 		ui.Row(c).FillWidth().Height(cardHeight + 5).Gap(gap).Padding(0).Children(func() {
 			for col := 0; col < cols; col++ {
 				index := r*cols + col
-				ui.Box(c).Grow(1).Height(cardHeight).MinWidth(0).Children(func() {
+				ui.Box(c).Width(cardWidth).Height(cardHeight).MinWidth(0).Children(func() {
 					if index < n {
 						card(index)
 					}
