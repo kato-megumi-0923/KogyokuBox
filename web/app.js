@@ -2130,11 +2130,13 @@ async function setPage(name, focus = false) {
     swapSurfaces(previousView, nextView, applyPage, {
       name: "app-page",
       direction,
-      crossfade: false,
+      // 和「我的奇波」里的仓库 / 星结补漏保持同一套双层转场：
+      // 旧页滑出、新页同时滑入，不再先隐藏旧页留出一段空画布。
+      crossfade: true,
       enter: {
         x: direction * innerTravel(),
         opacity: 1,
-        duration: motionPage + 40,
+        duration: 360,
         shadow: direction < 0 ? "-18px 0 32px #0000001f" : "18px 0 32px #0000001f",
       },
     });
