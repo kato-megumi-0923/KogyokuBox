@@ -141,7 +141,9 @@ func (a *nativeApp) settingsModal(c *ui.Context) {
 		return
 	}
 	ui.Modal(c, &a.settingsOpen, func() {
-		ui.Column(c).Width(850).Height(640).Padding(18, 20, 14, 20).
+		// Modal 自带 20px 面板内边距；把内容卡片反向撑满这层内边距，
+		// 外观上才会是一张 850×640 的设置卡片，而不是卡里再套一张卡。
+		ui.Column(c).Width(850).Height(640).Margin(-20, -20, -20, -20).Padding(18, 20, 14, 20).
 			Background(a.pal.paper).Border(1, a.pal.line).Radius(20).Clip().Children(func() {
 			ui.Row(c).FillWidth().Height(32).AlignItems(ui.Center).Margin(0, 0, 12, 0).Children(func() {
 				ui.Text(c, "设置").FontSize(20).Bold()
@@ -716,8 +718,8 @@ func (a *nativeApp) updateModal(c *ui.Context) {
 		return
 	}
 	ui.Modal(c, &a.updateOpen, func() {
-		ui.Column(c).Width(540).Padding(20).Background(a.pal.paper).Border(1, a.pal.line).Radius(20).
-			Clip().Children(func() {
+		ui.Column(c).Width(540).Margin(-20, -20, -20, -20).Padding(20).
+			Background(a.pal.paper).Border(1, a.pal.line).Radius(20).Clip().Children(func() {
 			ui.Row(c).FillWidth().Height(32).AlignItems(ui.Center).Margin(0, 0, 12, 0).Children(func() {
 				ui.Text(c, "检查更新").FontSize(20).Bold()
 				ui.Box(c).Grow(1)
