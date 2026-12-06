@@ -613,8 +613,9 @@ func (a *nativeApp) catalogFacetButton(c *ui.Context, name, values string, activ
 	}
 }
 
+// catalogQuietButton 是旧版 .quiet：透明底透明边、muted 字、padding 8/11、hover 出灰底。
 func (a *nativeApp) catalogQuietButton(c *ui.Context, label string, action func()) {
-	b := ui.ButtonBase(c).Height(36).Padding(0, 12).Radius(8).Background(a.pal.paper).
+	b := ui.ButtonBase(c).Height(34).Padding(0, 11).Radius(8).Background(ui.RGBA(0, 0, 0, 0)).
 		AlignItems(ui.Center).Children(func() {
 		ui.Text(c, label).FontSize(13).TextColor(a.pal.muted)
 	})

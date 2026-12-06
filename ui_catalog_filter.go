@@ -223,13 +223,15 @@ func (a *nativeApp) checkboxGlyph(c *ui.Context, on bool) {
 	})
 }
 
+// catalogPrimaryButton 是旧版 .primary：padding 10/15、accent-fill 底、白字 600，
+// hover 压深到 --accent-hover #922437。
 func (a *nativeApp) catalogPrimaryButton(c *ui.Context, label string, action func()) {
-	b := ui.ButtonBase(c).Height(36).Padding(0, 16).Radius(8).Background(a.pal.accentFill).
+	b := ui.ButtonBase(c).Height(38).Padding(0, 15).Radius(8).Background(a.pal.accentFill).
 		AlignItems(ui.Center).Children(func() {
 		ui.Text(c, label).FontSize(13).Bold().TextColor(ui.Hex("#ffffff"))
 	})
 	if b.Hovered() {
-		b.Background(a.pal.accent)
+		b.Background(ui.Hex("#922437"))
 	}
 	if b.Clicked() {
 		action()
@@ -247,19 +249,31 @@ func (a *nativeApp) catalogConfigDialog(c *ui.Context, panel ui.Element) {
 		innerW  float32 = panelW - 38
 		cardW   float32 = innerW
 		rowW    float32 = cardW - 26 // 卡片左右各 12 内边距 + 1 边框
-		scrollH float32 = 630
+		scrollH float32 = 628
 	)
 	panel.Width(panelW).Height(765).Padding(19).Background(a.pal.paper).Radius(18).Clip().
 		Shadow(0, 12, 36, 0, ui.RGBA(0, 0, 0, 0.32)).Children(func() {
 		ui.Row(c).Width(innerW).Height(30).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 			ui.Text(c, "配置筛选项").FontSize(20).Bold()
-			closeBtn := ui.ButtonBase(c).Size(32, 32).Radius(16).AlignItems(ui.Center).Justify(ui.Center).
-				Background(ui.RGBA(128, 128, 128, 0.11)).Children(func() {
-				ui.Text(c, "×").FontSize(15).TextColor(a.pal.muted)
+			// 旧版 .close：32 圆、灰底 .11、hover .18、按下缩到 .88，叉是 16px 细描边 SVG。
+			var closeBtn ui.Element
+			closeBtn = ui.ButtonBase(c).Size(32, 32)
+			closeBtn.Draw(func(p *ui.Painter, r ui.Rect) {
+				hovered := closeBtn.Hovered()
+				pressed := closeBtn.Pressed()
+				scale := float32(1)
+				if pressed {
+					scale = 0.88
+				}
+				alpha := float32(0.11)
+				if hovered {
+					alpha = 0.18
+				}
+				size := r.W * scale
+				box := ui.Rect{X: r.X + (r.W-size)/2, Y: r.Y + (r.H-size)/2, W: size, H: size}
+				p.Fill(box, ui.RGBA(128, 128, 128, alpha), size/2)
+				a.drawCloseCross(p, box)
 			})
-			if closeBtn.Hovered() {
-				closeBtn.Background(ui.RGBA(128, 128, 128, 0.18))
-			}
 			if closeBtn.Clicked() {
 				a.catalogState.configOpen = false
 			}
@@ -302,7 +316,7 @@ func (a *nativeApp) catalogConfigDialog(c *ui.Context, panel ui.Element) {
 		})
 
 		ui.Box(c).Width(innerW).Height(1).Background(a.pal.line).Margin(8, 0, 0, 0)
-		ui.Row(c).Width(innerW).Height(36).Margin(10, 0, 0, 0).AlignItems(ui.Center).Gap(8).Children(func() {
+		ui.Row(c).Width(innerW).Height(38).Margin(10, 0, 0, 0).AlignItems(ui.Center).Gap(8).Children(func() {
 			a.catalogQuietButton(c, "恢复默认", func() {
 				a.catalogState.configDraft = defaultCatalogLayout()
 			})
@@ -322,21 +336,43 @@ func (a *nativeApp) catalogConfigDialog(c *ui.Context, panel ui.Element) {
 	})
 }
 
-// catalogSwitch 是旧版 input.settings-switch：44×26 胶囊、白色圆点 22、开启填 accent。
+// drawCloseCross 画旧版 .close 里的 16px 细叉（24 网格、1.75 描边、圆头）。
+func (a *nativeApp) drawCloseCross(p *ui.Painter, box ui.Rect) {
+	length := box.W * 0.707
+	thickness := box.W * 0.073
+	cx, cy := box.X+box.W/2, box.Y+box.H/2
+	for _, deg := range []float32{45, -45} {
+		p.Transform(ui.Rotation(deg), cx, cy, func() {
+			p.Fill(ui.Rect{X: cx - length/2, Y: cy - thickness/2, W: length, H: thickness},
+				a.pal.muted, thickness/2)
+		})
+	}
+}
+
+// catalogSwitch 是旧版 input.settings-switch：44×26 胶囊、白色圆点 22、开启填 accent，
+// 圆点带投影，按住时圆点拉宽到 28。
 func (a *nativeApp) catalogSwitch(c *ui.Context, on *bool) {
 	value := *on
-	b := ui.ButtonBase(c).Size(44, 26).Radius(13).Padding(0)
+	var b ui.Element
+	b = ui.ButtonBase(c).Size(44, 26).Radius(13).Padding(0)
 	if value {
 		b.Background(a.pal.accentFill)
 	} else {
 		b.Background(ui.RGBA(120, 120, 128, 0.30))
 	}
 	b.Draw(func(p *ui.Painter, r ui.Rect) {
+		pressed := b.Pressed()
+		knobW := float32(22)
+		if pressed {
+			knobW = 28
+		}
 		x := r.X + 2
 		if value {
-			x = r.X + r.W - 24
+			x = r.X + r.W - 2 - knobW
 		}
-		p.Fill(ui.Rect{X: x, Y: r.Y + 2, W: 22, H: 22}, ui.Hex("#ffffff"), 11)
+		thumb := ui.Rect{X: x, Y: r.Y + 2, W: knobW, H: 22}
+		p.Shadow(thumb, 11, 0, 1.5, 4, 0, ui.RGBA(0, 0, 0, 0.28))
+		p.Fill(thumb, ui.Hex("#ffffff"), 11)
 	})
 	if b.Clicked() {
 		*on = !value
@@ -344,16 +380,13 @@ func (a *nativeApp) catalogSwitch(c *ui.Context, on *bool) {
 }
 
 
-// catalogArrowButton 是旧版 .settings-action：透明底、无边框、accent 字色的 ↑ / ↓。
+// catalogArrowButton 是旧版 .settings-action：透明底、无边框、accent 字色的 ↑ / ↓；
+// 禁用只是点不动、没有 hover，颜色仍然是 accent。
 func (a *nativeApp) catalogArrowButton(c *ui.Context, label, tip string, disabled bool) bool {
 	pressed := false
-	color := a.pal.accent
-	if disabled {
-		color = a.pal.muted
-	}
-	b := ui.ButtonBase(c).Width(32).Height(30).Radius(8).Background(a.pal.surface).
+	b := ui.ButtonBase(c).Width(32).Height(30).Radius(8).Background(ui.RGBA(0, 0, 0, 0)).
 		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(13).TextColor(color)
+		ui.Text(c, label).FontSize(13).TextColor(a.pal.accent)
 	})
 	if b.Hovered() && !disabled {
 		b.Background(a.pal.hover)
