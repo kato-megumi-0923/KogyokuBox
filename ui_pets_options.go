@@ -162,9 +162,9 @@ func (a *nativeApp) petOptionsContent(c *ui.Context) {
 }
 
 func (a *nativeApp) petOptionsFooter(c *ui.Context) {
-	ui.Row(c).Width(petOptInnerW).Height(36).Margin(8, 0, 0, 0).Padding(10, 0, 0, 0).
+	ui.Row(c).Width(petOptInnerW).Height(46).Margin(8, 0, 0, 0).Padding(10, 0, 0, 0).
 		BorderWidth(1, 0, 0, 0).BorderColor(a.pal.line).
-		AlignItems(ui.End).Justify(ui.SpaceBetween).Children(func() {
+		AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 
 		reset := ui.ButtonBase(c).Height(36).Padding(0, 7).Radius(8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "恢复默认").FontSize(13).TextColor(a.pal.muted)
