@@ -160,7 +160,7 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 	}
 	cardWidth := (leftWidth - float32(columns-1)*craftCardGap) / float32(columns)
 
-	ui.Column(c).Fill().Padding(14, craftPagePad, 16, craftPagePad).Gap(14).Children(func() {
+	ui.Column(c).Fill().Padding(14, craftPagePad, 0, craftPagePad).Gap(14).Children(func() {
 		a.craftHeader(c)
 		a.craftSummary(c)
 		a.craftToolbar(c)
@@ -179,23 +179,7 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 			})
 			a.craftDetail(c, items, detailWidth)
 		})
-		if a.crafting != nil {
-			ui.Text(c, a.craftSourceText()).FontSize(12).TextColor(a.pal.muted).Padding(2, 2, 0, 2)
-		}
 	})
-}
-
-func (a *nativeApp) craftSourceText() string {
-	prefix := ""
-	if a.inventoryErr != nil {
-		prefix = a.inventoryErr.Error()
-	}
-	text := fmt.Sprintf("%s数据：promilia.wiki %s（%s）。", prefix, a.crafting.DataVersion, a.crafting.FetchedAt)
-	if len(a.crafting.MissingMaterials) > 0 {
-		text += fmt.Sprintf("缺配方的产物：%s（游戏里靠采集或木炭窑，不在加工台）。",
-			strings.Join(a.crafting.MissingMaterials, "、"))
-	}
-	return text
 }
 
 func (a *nativeApp) craftEmptyNotice(c *ui.Context, message string) {

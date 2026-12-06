@@ -427,7 +427,7 @@ func (a *nativeApp) catalogVisibleItems() []nativeCatalogItem {
 func (a *nativeApp) catalogPage(c *ui.Context) {
 	a.catalogInit()
 	items := a.catalogVisibleItems()
-	ui.Column(c).Fill().Padding(14, 36, 22, 36).Gap(14).Children(func() {
+	ui.Column(c).Fill().Padding(14, 36, 0, 36).Gap(14).Children(func() {
 		a.catalogHero(c)
 		switch a.catalogState.subview {
 		case 1:

@@ -201,7 +201,7 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 		}
 	}
 	pets := a.filteredPets()
-	ui.Column(c).Fill().Padding(8, 36, 16, 36).Gap(2).Children(func() {
+	ui.Column(c).Fill().Padding(8, 36, 0, 36).Gap(2).Children(func() {
 		ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Gap(10).Children(func() {
 			ui.Tabs(c, &a.petsState.tab, "仓库", "星结补漏").Width(190)
 			// 旧版切到星结补漏后会藏掉整条工具栏和计数，只留分段控件。

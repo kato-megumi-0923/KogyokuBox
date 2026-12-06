@@ -66,7 +66,7 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 	}
 	cardWidth := (leftWidth - float32(columns-1)*storageCardGap) / float32(columns)
 
-	ui.Column(c).Fill().Padding(14, storagePagePad, 16, storagePagePad).Gap(16).Children(func() {
+	ui.Column(c).Fill().Padding(14, storagePagePad, 0, storagePagePad).Gap(16).Children(func() {
 		a.storageHeader(c)
 		a.storageSummary(c)
 		a.storageToolbar(c)
@@ -85,10 +85,6 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 			})
 			a.storageDetail(c, rows, detailWidth)
 		})
-		if a.inventory != nil {
-			source := fmt.Sprintf("数据文件：%s（右上角「设置 → 数据导入」可更换）", nativeMaskPath(a.settings.InventoryJSON))
-			ui.Text(c, source).FontSize(12).TextColor(a.pal.muted).Padding(2, 2, 0, 2)
-		}
 	})
 }
 
