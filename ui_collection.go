@@ -35,18 +35,8 @@ func (v *collectionView) render(
 		v.lastMode = v.mode
 	}
 	if v.mode == 1 {
-		_, ch := c.Size()
-		listH := ch
-		if listH < 300 {
-			listH = 300
-		}
-		ui.List(c, &v.list, n, row).Height(listH).MinHeight(0)
+		ui.List(c, &v.list, n, row).Height(float32(n) * 64).MinHeight(0)
 		return
-	}
-	_, ch := c.Size()
-	listH := ch
-	if listH < 300 {
-		listH = 300
 	}
 	cols := colsHint
 	if cols <= 0 {
@@ -69,5 +59,5 @@ func (v *collectionView) render(
 				})
 			}
 		})
-	}).Height(listH).MinHeight(0).Padding(v.topInset, 0, 0, 0)
+	}).Height(float32(rows)*(cardHeight+gap*0.7)).MinHeight(0).Padding(v.topInset, 0, 0, 0)
 }

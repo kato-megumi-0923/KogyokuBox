@@ -48,6 +48,15 @@ func TestPreview(t *testing.T) {
 	case "pets-live":
 		app.petsState.live = true
 		tt.Frame()
+	case "pets-scrolled":
+		app.petsState.detailOpen = true
+		tt.Frame()
+		tt.Move(400, 600)
+		for i := 0; i < 5; i++ {
+			tt.Wheel(400, 600, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Frame()
 	case "pets-live-pulse":
 		app.petsState.live = true
 		app.liveDotAt = time.Now().Add(-time.Second)
@@ -252,6 +261,23 @@ func TestPreview(t *testing.T) {
 			}
 		}
 		tt.Frame()
+	case "storage-detail-scrolled":
+		app.setPage(nativePageStorage)
+		for i := range app.storageRows {
+			row := &app.storageRows[i]
+			if app.craftByName[row.Item.Name] != nil && app.craftMaterialUses[row.Item.Name] > 0 {
+				app.storage.selected = row.Item.Name
+				app.storage.detailOpen = true
+				break
+			}
+		}
+		tt.Frame()
+		tt.Move(400, 600)
+		for i := 0; i < 5; i++ {
+			tt.Wheel(400, 600, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Frame()
 	case "storage-detail-up":
 		app.setPage(nativePageStorage)
 		for i := range app.storageRows {
@@ -390,6 +416,17 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-302002"
 		app.craft.detailOpen = true
+		tt.Frame()
+	case "craft-detail-scrolled":
+		app.setPage(nativePageCraft)
+		app.craft.selected = "product-302002"
+		app.craft.detailOpen = true
+		tt.Frame()
+		tt.Move(400, 600)
+		for i := 0; i < 5; i++ {
+			tt.Wheel(400, 600, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
 		tt.Frame()
 	case "craft-detail-uses":
 		app.setPage(nativePageCraft)

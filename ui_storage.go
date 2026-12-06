@@ -70,26 +70,28 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 	}
 	cardWidth := (leftWidth - float32(columns-1)*storageCardGap) / float32(columns)
 
-	ui.Column(c).Fill().Padding(14, storagePagePad, 0, storagePagePad).Gap(16).Children(func() {
-		a.storageHeader(c)
-		a.storageSummary(c)
-		a.storageToolbar(c)
-		ui.Row(c).Grow(1).MinHeight(0).Gap(storageDetailGap).AlignItems(ui.Stretch).Clip().Children(func() {
-			ui.Box(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Clip().Children(func() {
-				switch {
-				case a.inventory == nil:
-					a.storageEmptyNotice(c, a.storageEmptyMessage())
-				case len(rows) == 0:
-					a.storageEmptyNotice(c, "没有匹配的物品。")
-				case a.storage.mode == 1:
-					a.storageTable(c, rows, leftWidth)
-				default:
-					a.storageGrid(c, rows, columns, cardWidth)
+	ui.Scroll(c).Fill().Children(func() {
+		ui.Column(c).FillWidth().Padding(14, storagePagePad, 48, storagePagePad).Gap(16).Children(func() {
+			a.storageHeader(c)
+			a.storageSummary(c)
+			a.storageToolbar(c)
+			ui.Row(c).FillWidth().Gap(storageDetailGap).AlignItems(ui.Start).Children(func() {
+				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
+					switch {
+					case a.inventory == nil:
+						a.storageEmptyNotice(c, a.storageEmptyMessage())
+					case len(rows) == 0:
+						a.storageEmptyNotice(c, "没有匹配的物品。")
+					case a.storage.mode == 1:
+						a.storageTable(c, rows, leftWidth)
+					default:
+						a.storageGrid(c, rows, columns, cardWidth)
+					}
+				})
+				if a.storage.detailOpen {
+					a.storageDetail(c, rows, detailWidth)
 				}
 			})
-			if a.storage.detailOpen {
-				a.storageDetail(c, rows, detailWidth)
-			}
 		})
 	})
 }
@@ -262,18 +264,23 @@ func (a *nativeApp) storageEmptyMessage() string {
 }
 
 func (a *nativeApp) storageEmptyNotice(c *ui.Context, message string) {
-	ui.Box(c).Fill().Children(func() {
-		ui.Column(c).FillWidth().Padding(24, 0).Gap(6).Children(func() {
-			ui.Text(c, "—").FontSize(24).TextColor(a.pal.muted)
-			ui.Text(c, message).FontSize(12.5).TextColor(a.pal.muted)
-		})
+	ui.Column(c).FillWidth().Padding(24, 0).Gap(6).Children(func() {
+		ui.Text(c, "—").FontSize(24).TextColor(a.pal.muted)
+		ui.Text(c, message).FontSize(12.5).TextColor(a.pal.muted)
 	})
 }
 
 func (a *nativeApp) storageGrid(c *ui.Context, rows []nativeStorageRow, columns int, cardWidth float32) {
-	ui.GridView(c, &a.storage.grid, len(rows), cardWidth, storageCardHeight, func(i int) {
-		a.storageCard(c, &rows[i], cardWidth)
-	}).Gap(2).Grow(1)
+	ui.Column(c).FillWidth().Gap(storageCardGap).Children(func() {
+		for start := 0; start < len(rows); start += columns {
+			begin := start
+			ui.Row(c).FillWidth().Gap(storageCardGap).Children(func() {
+				for i := begin; i < begin+columns && i < len(rows); i++ {
+					a.storageCard(c, &rows[i], cardWidth)
+				}
+			})
+		}
+	})
 }
 
 func (a *nativeApp) storageCard(c *ui.Context, row *nativeStorageRow, width float32) {
@@ -318,7 +325,7 @@ func (a *nativeApp) storageTable(c *ui.Context, rows []nativeStorageRow, width f
 	countWidth := width * 0.12
 	usageWidth := width - nameWidth - groupWidth - countWidth - 56
 
-	ui.Column(c).FillWidth().FillHeight().Background(a.pal.paper).Border(1, a.pal.line).
+	ui.Column(c).FillWidth().Background(a.pal.paper).Border(1, a.pal.line).
 		Radius(14).Clip().Children(func() {
 		ui.Row(c).FillWidth().Height(41).Padding(0).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
@@ -327,12 +334,10 @@ func (a *nativeApp) storageTable(c *ui.Context, rows []nativeStorageRow, width f
 			a.storageHeaderCell(c, "数量", countWidth, true)
 			a.storageHeaderCell(c, "能用来做什么", usageWidth, false)
 		})
-		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
-				for i := range rows {
-					a.storageTableRow(c, &rows[i], nameWidth, groupWidth, countWidth, usageWidth)
-				}
-			})
+		ui.Column(c).FillWidth().Children(func() {
+			for i := range rows {
+				a.storageTableRow(c, &rows[i], nameWidth, groupWidth, countWidth, usageWidth)
+			}
 		})
 	})
 }
@@ -391,7 +396,7 @@ func (a *nativeApp) storageDetail(c *ui.Context, rows []nativeStorageRow, width 
 			break
 		}
 	}
-	ui.Column(c).Width(width).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
+	ui.Column(c).Width(width).Height(804).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
 		Clip().Children(func() {
 		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {

@@ -161,12 +161,10 @@ func (a *nativeApp) starPage(c *ui.Context) {
 			a.starEmpty(c)
 			return
 		}
-		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Gap(10).Children(func() {
-				for _, bucket := range buckets {
-					a.starGroup(c, bucket)
-				}
-			})
+		ui.Column(c).FillWidth().Gap(10).Children(func() {
+			for _, bucket := range buckets {
+				a.starGroup(c, bucket)
+			}
 		})
 	})
 }

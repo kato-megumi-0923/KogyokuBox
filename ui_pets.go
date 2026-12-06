@@ -201,53 +201,55 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 		}
 	}
 	pets := a.filteredPets()
-	ui.Column(c).Fill().Padding(8, 36, 0, 36).Gap(2).Children(func() {
-		ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Gap(10).Children(func() {
-			ui.Tabs(c, &a.petsState.tab, "仓库", "星结补漏").Width(190)
-			// 旧版切到星结补漏后会藏掉整条工具栏和计数，只留分段控件。
-			if a.petsState.tab == 1 {
+	ui.Scroll(c).Fill().Children(func() {
+		ui.Column(c).FillWidth().Padding(8, 36, 48, 36).Gap(2).Children(func() {
+			ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Gap(10).Children(func() {
+				ui.Tabs(c, &a.petsState.tab, "仓库", "星结补漏").Width(190)
+				// 旧版切到星结补漏后会藏掉整条工具栏和计数，只留分段控件。
+				if a.petsState.tab == 1 {
+					return
+				}
+				ui.Box(c).Grow(1)
+				a.petToolButton(c, "重置", 42, false, func() {
+					a.petsState.query = ""
+					a.petsState.filter.clear()
+					a.petsState.release = ""
+					a.petsState.assignment = ""
+					a.petsState.sort = "box"
+					if boxes := a.petBoxes(); len(boxes) > 0 {
+						a.petsState.box = boxes[0]
+					}
+				})
+				detailLabel := "展开详情"
+				if a.petsState.detailOpen {
+					detailLabel = "收起详情"
+				}
+				a.petToolButton(c, detailLabel, 64, a.petsState.detailOpen, func() {
+					a.petsState.detailOpen = !a.petsState.detailOpen
+				})
+				a.petLiveButton(c)
+				a.petToolButton(c, "刷新", 42, false, func() { a.loadLocalData() })
+				a.petToolButton(c, "仓库选项", 70, false, func() { a.openPetOptions() })
+				if a.pets != nil {
+					unique := map[int]bool{}
+					for _, pet := range pets {
+						unique[pet.PetID] = true
+					}
+					ui.Text(c, fmt.Sprintf("%d只 · %d种", len(pets), len(unique))).FontSize(11).TextColor(a.pal.muted)
+				}
+			})
+			ui.Text(c, "我的奇波").FontSize(26).Bold().LineHeight(1.1)
+			if a.pets == nil {
+				a.notice(c, "奇波数据没有载入。"+a.errorSuffix(a.petsErr))
 				return
 			}
-			ui.Box(c).Grow(1)
-			a.petToolButton(c, "重置", 42, false, func() {
-				a.petsState.query = ""
-				a.petsState.filter.clear()
-				a.petsState.release = ""
-				a.petsState.assignment = ""
-				a.petsState.sort = "box"
-				if boxes := a.petBoxes(); len(boxes) > 0 {
-					a.petsState.box = boxes[0]
-				}
-			})
-			detailLabel := "展开详情"
-			if a.petsState.detailOpen {
-				detailLabel = "收起详情"
+			if a.petsState.tab == 1 {
+				a.starPage(c)
+				return
 			}
-			a.petToolButton(c, detailLabel, 64, a.petsState.detailOpen, func() {
-				a.petsState.detailOpen = !a.petsState.detailOpen
-			})
-			a.petLiveButton(c)
-			a.petToolButton(c, "刷新", 42, false, func() { a.loadLocalData() })
-			a.petToolButton(c, "仓库选项", 70, false, func() { a.openPetOptions() })
-			if a.pets != nil {
-				unique := map[int]bool{}
-				for _, pet := range pets {
-					unique[pet.PetID] = true
-				}
-				ui.Text(c, fmt.Sprintf("%d只 · %d种", len(pets), len(unique))).FontSize(11).TextColor(a.pal.muted)
-			}
+			a.petsToolbar(c)
+			a.petsContent(c, pets)
 		})
-		ui.Text(c, "我的奇波").FontSize(26).Bold().LineHeight(1.1)
-		if a.pets == nil {
-			a.notice(c, "奇波数据没有载入。"+a.errorSuffix(a.petsErr))
-			return
-		}
-		if a.petsState.tab == 1 {
-			a.starPage(c)
-			return
-		}
-		a.petsToolbar(c)
-		a.petsContent(c, pets)
 	})
 }
 
@@ -742,10 +744,10 @@ func (a *nativeApp) petsContent(c *ui.Context, pets []nativePet) {
 	if available < 300 {
 		available = 300
 	}
-	ui.Column(c).Grow(1).MinHeight(0).Gap(4).Children(func() {
+	ui.Column(c).FillWidth().Gap(4).Children(func() {
 		a.petSourceLine(c)
-		ui.Row(c).Grow(1).MinHeight(0).Gap(gap).AlignItems(ui.Stretch).Clip().Children(func() {
-			ui.Column(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Gap(0).Children(func() {
+		ui.Row(c).FillWidth().Gap(gap).AlignItems(ui.Start).Children(func() {
+			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 				a.petHouseNav(c)
 				a.petsGrid(c, pets, available)
 			})
@@ -758,8 +760,9 @@ func (a *nativeApp) petsContent(c *ui.Context, pets []nativePet) {
 
 func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32) {
 	if len(pets) == 0 {
-		ui.Box(c).Grow(1).MinHeight(0).Clip().Children(func() {
-			a.emptyState(c, "没有匹配的奇波。")
+		ui.Column(c).FillWidth().Padding(24, 0).Gap(6).Children(func() {
+			ui.Text(c, "—").FontSize(24).TextColor(a.pal.muted)
+			ui.Text(c, "没有匹配的奇波。").FontSize(12.5).TextColor(a.pal.muted)
 		})
 		return
 	}
@@ -768,18 +771,16 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		cols = 1
 	}
 	cardWidth := (available - float32(cols-1)*petCardGap) / float32(cols)
-	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
-		a.petsState.collection.topInset = 12
-		a.petsState.collection.render(c, len(pets), petCardGap, petCardMinWidth, cardWidth, petCardHeight, available, cols, func(i int) {
-			a.petCard(c, &pets[i], cardWidth, petCardHeight)
-		}, func(i int) {
-			a.petListRow(c, &pets[i])
-		})
+	a.petsState.collection.topInset = 0
+	a.petsState.collection.render(c, len(pets), petCardGap, petCardMinWidth, cardWidth, petCardHeight, available, cols, func(i int) {
+		a.petCard(c, &pets[i], cardWidth, petCardHeight)
+	}, func(i int) {
+		a.petListRow(c, &pets[i])
 	})
 }
 
 func (a *nativeApp) petsSidePane(c *ui.Context, selected *nativePet) {
-	ui.Column(c).Width(282).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(20).
+	ui.Column(c).Width(282).Height(804).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(20).
 		Padding(14).Children(func() {
 		if selected == nil {
 			ui.Text(c, "奇波详情").FontSize(11).Bold().TextColor(a.pal.accent)

@@ -164,36 +164,36 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 	}
 	cardWidth := (leftWidth - float32(columns-1)*craftCardGap) / float32(columns)
 
-	ui.Column(c).Fill().Padding(14, craftPagePad, 0, craftPagePad).Gap(14).Children(func() {
-		a.craftHeader(c)
-		a.craftSummary(c)
-		a.craftToolbar(c)
-		ui.Row(c).Grow(1).MinHeight(0).Gap(craftDetailGap).AlignItems(ui.Stretch).Clip().Children(func() {
-			ui.Box(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Clip().Children(func() {
-				switch {
-				case a.crafting == nil:
-					a.craftEmptyNotice(c, fallback(a.errorSuffix(a.craftingErr), "加工数据没有载入。"))
-				case len(items) == 0:
-					a.craftEmptyNotice(c, "没有匹配的产物，换个设施或关键词。")
-				case a.craft.mode == 1:
-					a.craftTable(c, items, leftWidth)
-				default:
-					a.craftCardGrid(c, items, cardWidth)
+	ui.Scroll(c).Fill().Children(func() {
+		ui.Column(c).FillWidth().Padding(14, craftPagePad, 48, craftPagePad).Gap(14).Children(func() {
+			a.craftHeader(c)
+			a.craftSummary(c)
+			a.craftToolbar(c)
+			ui.Row(c).FillWidth().Gap(craftDetailGap).AlignItems(ui.Start).Children(func() {
+				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
+					switch {
+					case a.crafting == nil:
+						a.craftEmptyNotice(c, fallback(a.errorSuffix(a.craftingErr), "加工数据没有载入。"))
+					case len(items) == 0:
+						a.craftEmptyNotice(c, "没有匹配的产物，换个设施或关键词。")
+					case a.craft.mode == 1:
+						a.craftTable(c, items, leftWidth)
+					default:
+						a.craftCardGrid(c, items, columns, cardWidth)
+					}
+				})
+				if a.craft.detailOpen {
+					a.craftDetail(c, items, detailWidth)
 				}
 			})
-			if a.craft.detailOpen {
-				a.craftDetail(c, items, detailWidth)
-			}
 		})
 	})
 }
 
 func (a *nativeApp) craftEmptyNotice(c *ui.Context, message string) {
-	ui.Box(c).Fill().Children(func() {
-		ui.Column(c).FillWidth().Padding(24, 0).Gap(6).Children(func() {
-			ui.Text(c, "—").FontSize(24).TextColor(a.pal.muted)
-			ui.Text(c, message).FontSize(12.5).TextColor(a.pal.muted)
-		})
+	ui.Column(c).FillWidth().Padding(24, 0).Gap(6).Children(func() {
+		ui.Text(c, "—").FontSize(24).TextColor(a.pal.muted)
+		ui.Text(c, message).FontSize(12.5).TextColor(a.pal.muted)
 	})
 }
 
@@ -318,10 +318,17 @@ func (a *nativeApp) craftChip(c *ui.Context, label string, selected bool, action
 	}
 }
 
-func (a *nativeApp) craftCardGrid(c *ui.Context, items []*nativeCraftItem, cardWidth float32) {
-	ui.GridView(c, &a.craft.grid, len(items), cardWidth, craftCardHeight, func(i int) {
-		a.craftCard(c, items[i], cardWidth)
-	}).Gap(2).Grow(1)
+func (a *nativeApp) craftCardGrid(c *ui.Context, items []*nativeCraftItem, columns int, cardWidth float32) {
+	ui.Column(c).FillWidth().Gap(craftCardGap).Children(func() {
+		for start := 0; start < len(items); start += columns {
+			begin := start
+			ui.Row(c).FillWidth().Gap(craftCardGap).Children(func() {
+				for i := begin; i < begin+columns && i < len(items); i++ {
+					a.craftCard(c, items[i], cardWidth)
+				}
+			})
+		}
+	})
 }
 
 func (a *nativeApp) craftCard(c *ui.Context, item *nativeCraftItem, width float32) {
@@ -384,7 +391,7 @@ func (a *nativeApp) craftTable(c *ui.Context, items []*nativeCraftItem, width fl
 	durationWidth := remain * 0.34
 	priceWidth := remain - roundsWidth - durationWidth
 
-	ui.Column(c).FillWidth().FillHeight().Background(a.pal.paper).Border(1, a.pal.line).
+	ui.Column(c).FillWidth().Background(a.pal.paper).Border(1, a.pal.line).
 		Radius(14).Clip().Children(func() {
 		ui.Row(c).FillWidth().Height(41).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
@@ -394,12 +401,10 @@ func (a *nativeApp) craftTable(c *ui.Context, items []*nativeCraftItem, width fl
 			a.craftHeaderCell(c, "单轮耗时", durationWidth, true)
 			a.craftHeaderCell(c, "交易站价", priceWidth, true)
 		})
-		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
-				for _, item := range items {
-					a.craftTableRow(c, item, nameWidth, facilityWidth, roundsWidth, durationWidth, priceWidth)
-				}
-			})
+		ui.Column(c).FillWidth().Children(func() {
+			for _, item := range items {
+				a.craftTableRow(c, item, nameWidth, facilityWidth, roundsWidth, durationWidth, priceWidth)
+			}
 		})
 	})
 }
@@ -472,7 +477,7 @@ func (a *nativeApp) craftDetail(c *ui.Context, items []*nativeCraftItem, width f
 			break
 		}
 	}
-	ui.Column(c).Width(width).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
+	ui.Column(c).Width(width).Height(804).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
 		Clip().Children(func() {
 		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
