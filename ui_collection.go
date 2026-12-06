@@ -54,10 +54,10 @@ func (v *collectionView) render(
 	}
 	rows := (n + cols - 1) / cols
 	ui.List(c, &v.gridList, rows, func(r int) {
-		ui.Row(c).FillWidth().Height(cardHeight + 5).Gap(0).Padding(0).Children(func() {
+		ui.Row(c).FillWidth().Height(cardHeight + gap*0.7).Gap(0).Padding(0).Children(func() {
 			for col := 0; col < cols; col++ {
 				index := r*cols + col
-				ui.Box(c).Width(cardWidth + gap).Height(cardHeight + 5).Padding(0, gap, 0, 0).Children(func() {
+				ui.Box(c).Width(cardWidth+gap).Height(cardHeight+gap).Padding(0, gap, 0, 0).Children(func() {
 					ui.Box(c).Width(cardWidth).Height(cardHeight).MinWidth(0).Children(func() {
 						if index < n {
 							card(index)
