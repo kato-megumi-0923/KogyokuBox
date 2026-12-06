@@ -52,10 +52,10 @@ type nativeCraftState struct {
 }
 
 type nativeCatalogState struct {
-	query    string
-	element  string
-	selected string
-	grid     ui.GridState
+	query      string
+	element    string
+	selected   string
+	collection collectionView
 }
 
 type nativePetsState struct {
@@ -136,6 +136,8 @@ type nativeApp struct {
 	petsState    nativePetsState
 	petsOptions  nativePetsOptionsState
 	starState    nativeStarState
+	// dark 记录当前是否暗色主题，卡片这类按元素取色的组件要用。
+	dark bool
 	homeState    nativeHomeState
 
 	releaseConfig   ReleaseConfig
@@ -248,6 +250,7 @@ func nativeTheme(p nativePalette, dark bool) *ui.Theme {
 
 func (a *nativeApp) view(c *ui.Context) {
 	dark := c.Theme() != nil && c.Theme().Dark
+	a.dark = dark
 	a.pal = nativePaletteFor(dark)
 	c.SetTheme(nativeTheme(a.pal, dark))
 
@@ -297,7 +300,7 @@ func (a *nativeApp) view(c *ui.Context) {
 
 func (a *nativeApp) setPage(page nativePage) {
 	if a.page != page && page == nativePageCatalog {
-		a.catalogState.grid.ScrollTo(0, ui.Start)
+		a.catalogState.collection = collectionView{}
 	}
 	a.page = page
 	// 旧版只在「我的奇波 / 图鉴」页挂着实时轮询，离开就停。

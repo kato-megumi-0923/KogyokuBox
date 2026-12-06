@@ -69,25 +69,31 @@ func catalogNumber(item nativeCatalogItem) int {
 
 func (a *nativeApp) catalogPage(c *ui.Context) {
 	items := a.filteredCatalogItems()
+	// 卡片换成了图鉴那套大图卡，列数按可用宽度算：旧版是 auto-fill minmax(175px)。
+	width, _ := c.Size()
+	avail := width - 72 - 348
+	const gap float32 = 12
+	columns := int((avail + gap) / (cardMinWidth + gap))
+	if columns < 2 {
+		columns = 2
+	}
+	if columns > 6 {
+		columns = 6
+	}
+	cardWidth := (avail - float32(columns-1)*gap) / float32(columns)
 	ui.Column(c).Fill().Padding(14, 36, 22, 36).Gap(14).Children(func() {
 		a.catalogHeader(c, len(items))
 		a.catalogToolbar(c)
-		ui.Row(c).Grow(1).MinHeight(0).Gap(18).Clip().Children(func() {
-			ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
+		ui.Row(c).Grow(1).FillHeight().MinHeight(0).Gap(18).Children(func() {
+			// 和「我的奇波」同样的三层：Row > Column > 滚动区。
+			// Row 里 Grow 是横向的，高度必须显式 FillHeight，否则列高等于内容高，
+			// 滚动区会被竖直居中，首行永远在视口外。
+			ui.Column(c).Grow(1).FillHeight().MinHeight(0).MinWidth(0).Clip().Children(func() {
 				if len(items) == 0 {
 					a.emptyState(c, "没有匹配的奇波。")
 					return
 				}
-				ui.Scroll(c).Grow(1).Children(func() {
-					// The native scroll layer starts its content at the page origin;
-					// keep the grid below the fixed header/toolbar.
-					ui.Box(c).Height(190)
-					ui.Grid(c).Columns(5).Gap(12).Children(func() {
-						for i := range items {
-							a.catalogCard(c, &items[i])
-						}
-					})
-				})
+				a.catalogGrid(c, items, columns, cardWidth, gap)
 			})
 			a.catalogDetail(c, items)
 		})
@@ -128,38 +134,38 @@ func (a *nativeApp) catalogToolbar(c *ui.Context) {
 	})
 }
 
-func (a *nativeApp) catalogCard(c *ui.Context, item *nativeCatalogItem) {
-	selected := a.catalogState.selected == item.ID
-	border := a.pal.line
-	if selected {
-		border = a.pal.accent
-	}
-	b := ui.ButtonBase(c).FillWidth().Height(218).Radius(15).Background(a.pal.paper).
-		Border(1, border).Padding(0).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
-		ui.Column(c).FillWidth().Children(func() {
-			ui.Box(c).Height(124).FillWidth().Background(a.pal.surface).Children(func() {
-				ui.Box(c).Fill().Center().Children(func() {
-					a.image(c, nativeCatalogArtPath(*item), 108, 108, nativeInitial(item.Name))
+func (a *nativeApp) catalogCard(c *ui.Context, item *nativeCatalogItem, width float32) {
+	model := a.catalogCardModel(item)
+	a.cardView(c, model, width, a.catalogState.selected == item.ID, func() {
+		a.catalogState.selected = item.ID
+	})
+}
+
+// catalogGrid 按行铺卡片。用 Scroll 而不是虚拟 List：List 量到的高度是整窗，
+// 在自己的容器里会被上下居中，首行美术区就被顶出去了。
+func (a *nativeApp) catalogGrid(c *ui.Context, items []nativeCatalogItem, columns int, cardWidth, gap float32) {
+	ui.Scroll(c).Grow(1).Children(func() {
+		ui.Column(c).FillWidth().Gap(gap).Padding(2, 0, 10, 0).Children(func() {
+			for start := 0; start < len(items); start += columns {
+				begin := start
+				ui.Row(c).FillWidth().Gap(gap).Children(func() {
+					for i := begin; i < begin+columns && i < len(items); i++ {
+						a.catalogCard(c, &items[i], cardWidth)
+					}
 				})
-			})
-			ui.Column(c).Padding(10, 11).Gap(2).Children(func() {
-				ui.Row(c).FillWidth().Children(func() {
-					ui.Text(c, item.Name).FontSize(14).Bold().Ellipsis(item.Name)
-					ui.Box(c).Grow(1)
-					ui.Text(c, "#"+item.Number).FontSize(10).TextColor(a.pal.muted)
-				})
-				ui.Text(c, nativeJoin(item.Facets["元素"], " · ")+"  "+nativeJoin(item.Facets["阶段"], " · ")).
-					FontSize(10).TextColor(a.pal.muted)
-				ui.Text(c, nativeJoin(item.Facets["家园工种"], " · ")).FontSize(10).TextColor(a.pal.muted).Ellipsis(nativeJoin(item.Facets["家园工种"], " · "))
-			})
+			}
 		})
 	})
-	if b.Hovered() && !selected {
-		b.BorderColor(a.pal.muted)
-	}
-	if b.Clicked() {
-		a.catalogState.selected = item.ID
-	}
+}
+
+// catalogListRow 是窄窗口时的列表行形态，交给共享列表用；图鉴目前用不到，
+// 但 collectionView 要求两种形态都能画，先给一行最简信息。
+func (a *nativeApp) catalogListRow(c *ui.Context, item *nativeCatalogItem) {
+	ui.Row(c).FillWidth().Height(48).Gap(10).AlignItems(ui.Center).Children(func() {
+		a.image(c, nativeCatalogArtPath(*item), 34, 34, nativeInitial(item.Name))
+		ui.Text(c, item.Name).FontSize(13).Bold().Grow(1)
+		ui.Text(c, "#"+item.Number).FontSize(11).TextColor(a.pal.muted)
+	})
 }
 
 func (a *nativeApp) catalogDetail(c *ui.Context, items []nativeCatalogItem) {

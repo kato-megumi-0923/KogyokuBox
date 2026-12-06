@@ -72,6 +72,21 @@ func TestPreview(t *testing.T) {
 			app.starState.detail = gaps[0].item.ID
 		}
 		tt.Frame()
+	case "catalog":
+		app.setPage(nativePageCatalog)
+		if len(app.catalog.Items) > 0 {
+			app.catalogState.selected = app.catalog.Items[0].ID
+		}
+		tt.Frame()
+	case "catalog-scrolled":
+		app.setPage(nativePageCatalog)
+		tt.Frame()
+		tt.Move(600, 500)
+		for i := 0; i < 5; i++ {
+			tt.Wheel(600, 500, 0, 120)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Frame()
 	case "filter":
 		openFilter("")
 	case "filter-bottom":
