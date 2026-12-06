@@ -30,11 +30,6 @@ type nativePalette struct {
 	accentSoft ui.Color
 }
 
-type nativeAssets struct {
-	bitmaps map[string]*ui.Bitmap
-	failed  map[string]bool
-}
-
 type nativeStorageState struct {
 	query    string
 	group    string
@@ -62,11 +57,11 @@ type nativeCatalogState struct {
 }
 
 type nativePetsState struct {
-	tab      int
-	query    string
-	selected string
-	grid     ui.GridState
-	list     ui.ListState
+	tab        int
+	query      string
+	selected   string
+	filter     filterState
+	collection collectionView
 }
 
 type nativeHomeState struct {
@@ -83,7 +78,7 @@ type nativeApp struct {
 	page         nativePage
 	settingsOpen bool
 	pal          nativePalette
-	assets       *nativeAssets
+	assets       *thumbCache
 
 	settings UserSettings
 
@@ -121,10 +116,13 @@ var (
 
 func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 	return &nativeApp{
-		build:   build,
-		pinned:  pinned,
-		assets:  &nativeAssets{bitmaps: map[string]*ui.Bitmap{}, failed: map[string]bool{}},
-		page:    nativePagePets,
+		build:  build,
+		pinned: pinned,
+		assets: newThumbCache(128 << 20),
+		page:   nativePagePets,
+		petsState: nativePetsState{
+			filter: newFilterState(),
+		},
 		storage: nativeStorageState{group: "all"},
 		craft:   nativeCraftState{tier: "全部", facility: "all"},
 	}
@@ -222,7 +220,7 @@ func (a *nativeApp) topBar(c *ui.Context) {
 	ui.Row(c).Height(60).FillWidth().Padding(9, 22, 9, 36).Gap(18).AlignItems(ui.Center).
 		Background(a.pal.canvas).BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).DragWindow().Children(func() {
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			if bmp := a.assets.bitmap("web/data/art/500609.png"); bmp != nil {
+			if bmp := a.assets.bitmap("web/data/art/500609.png", 64); bmp != nil {
 				ui.Image(c, bmp).Size(32, 32).Radius(9).Background(a.pal.surface)
 			}
 			ui.Text(c, "小玉工具箱").FontSize(14).Bold()
@@ -349,7 +347,8 @@ func (a *nativeApp) dataStatus(ok bool, err error) string {
 }
 
 func (a *nativeApp) image(c *ui.Context, path string, w, h float32, fallback string) {
-	if bmp := a.assets.bitmap(path); bmp != nil {
+	target := int(max32(w, h) * 2)
+	if bmp := a.assets.bitmap(path, target); bmp != nil {
 		ui.Image(c, bmp).Size(w, h).Fit(ui.Contain)
 		return
 	}
@@ -358,25 +357,11 @@ func (a *nativeApp) image(c *ui.Context, path string, w, h float32, fallback str
 	})
 }
 
-func (s *nativeAssets) bitmap(path string) *ui.Bitmap {
-	if path == "" || s.failed[path] {
-		return nil
+func max32(a, b float32) float32 {
+	if a > b {
+		return a
 	}
-	if bmp, ok := s.bitmaps[path]; ok {
-		return bmp
-	}
-	raw, err := frontend.ReadFile(path)
-	if err != nil {
-		s.failed[path] = true
-		return nil
-	}
-	bmp, err := ui.DecodeBitmapScaled(raw, 192)
-	if err != nil {
-		s.failed[path] = true
-		return nil
-	}
-	s.bitmaps[path] = bmp
-	return bmp
+	return b
 }
 
 func nativeInitial(name string) string {

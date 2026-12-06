@@ -1,0 +1,65 @@
+package main
+
+import "github.com/egoist/mygo/ui"
+
+// collectionView is the shared card/list surface used by the native pages.
+// Cards are laid out as rows in a virtual List: MyGo builds only the visible
+// rows, but the page keeps its own column count so the first row cannot be
+// clipped by GridView's scroll handoff.
+type collectionView struct {
+	mode     int
+	gridList ui.ListState
+	list     ui.ListState
+	lastN    int
+	lastMode int
+}
+
+func (v *collectionView) render(
+	c *ui.Context,
+	n int,
+	minWidth, cardHeight, availableWidth float32,
+	card func(i int),
+	row func(i int),
+) {
+	if n == 0 {
+		return
+	}
+	if n != v.lastN || v.mode != v.lastMode {
+		v.gridList = ui.ListState{}
+		v.list = ui.ListState{}
+		v.lastN = n
+		v.lastMode = v.mode
+	}
+	if v.mode == 1 {
+		_, ch := c.Size()
+		listH := ch - 300
+		if listH < 300 {
+			listH = 300
+		}
+		ui.List(c, &v.list, n, row).Height(listH).MinHeight(0)
+		return
+	}
+	_, ch := c.Size()
+	listH := ch - 300
+	if listH < 300 {
+		listH = 300
+	}
+	const gap float32 = 12
+	cols := int((availableWidth + gap) / (minWidth + gap))
+	if cols < 1 {
+		cols = 1
+	}
+	rows := (n + cols - 1) / cols
+	ui.List(c, &v.gridList, rows, func(r int) {
+		ui.Row(c).FillWidth().Height(cardHeight+8).Gap(gap).Padding(0, 0, 8, 0).Children(func() {
+			for col := 0; col < cols; col++ {
+				index := r*cols + col
+				ui.Box(c).Grow(1).Height(cardHeight).MinWidth(0).Children(func() {
+					if index < n {
+						card(index)
+					}
+				})
+			}
+		})
+	}).Height(listH).MinHeight(0)
+}
