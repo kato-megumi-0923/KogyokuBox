@@ -51,22 +51,27 @@ type nativeStorageRow struct {
 }
 
 type nativeCrafting struct {
-	Count int               `json:"count"`
-	Items []nativeCraftItem `json:"items"`
+	Source           string            `json:"source"`
+	DataVersion      string            `json:"dataVersion"`
+	FetchedAt        string            `json:"fetchedAt"`
+	Count            int               `json:"count"`
+	MissingMaterials []string          `json:"missingMaterials"`
+	Items            []nativeCraftItem `json:"items"`
 }
 
 type nativeCraftItem struct {
-	ID         string           `json:"id"`
-	Name       string           `json:"name"`
-	OutputID   string           `json:"outputId"`
-	Tier       string           `json:"tier"`
-	Category   string           `json:"category"`
-	Facilities []string         `json:"facilities"`
-	Duration   float64          `json:"duration"`
-	OutputQty  float64          `json:"outputQty"`
-	Materials  []nativeMaterial `json:"materials"`
-	SellPrice  *float64         `json:"sellPrice"`
-	Image      string           `json:"image"`
+	ID              string           `json:"id"`
+	Name            string           `json:"name"`
+	OutputID        string           `json:"outputId"`
+	Tier            string           `json:"tier"`
+	Category        string           `json:"category"`
+	Facilities      []string         `json:"facilities"`
+	Duration        float64          `json:"duration"`
+	CurrentDuration float64          `json:"currentDuration"`
+	OutputQty       float64          `json:"outputQty"`
+	Materials       []nativeMaterial `json:"materials"`
+	SellPrice       *float64         `json:"sellPrice"`
+	Image           string           `json:"image"`
 }
 
 type nativeMaterial struct {

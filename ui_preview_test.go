@@ -287,6 +287,33 @@ func TestPreview(t *testing.T) {
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
+	case "craft":
+		app.setPage(nativePageCraft)
+		tt.Frame()
+	case "craft-list":
+		app.setPage(nativePageCraft)
+		app.craft.mode = 1
+		tt.Frame()
+	case "craft-filter":
+		app.setPage(nativePageCraft)
+		app.craft.facility = "熔炼铺"
+		tt.Frame()
+	case "craft-tier":
+		app.setPage(nativePageCraft)
+		app.craft.tier = "3星"
+		tt.Frame()
+	case "craft-detail":
+		app.setPage(nativePageCraft)
+		app.craft.selected = "product-302002"
+		tt.Frame()
+	case "craft-detail-uses":
+		app.setPage(nativePageCraft)
+		app.craft.selected = "product-301002"
+		tt.Frame()
+	case "craft-detail-food":
+		app.setPage(nativePageCraft)
+		app.craft.selected = "product-400101"
+		tt.Frame()
 	case "catalog-counter":
 		app.setPage(nativePageCatalog)
 		app.catalogState.subview = 1

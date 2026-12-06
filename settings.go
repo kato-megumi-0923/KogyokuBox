@@ -14,32 +14,33 @@ import (
 // UserSettings 原样沿用星原计算器的配置结构，字段名不改，
 // 这样迁移过来的 settings.json 不用转换就能读。
 type UserSettings struct {
-	NormalPlots     int                `json:"normalPlots"`
-	FertilePlots    int                `json:"fertilePlots"`
-	PlotsSet        bool               `json:"plotsSet,omitempty"`
-	FarmSpeedPct    float64            `json:"farmSpeedPct"`
-	PlantPioneerPct float64            `json:"plantPioneerPct"`
-	WaterPioneerPct float64            `json:"waterPioneerPct"`
-	WaterSpeedPct   float64            `json:"waterSpeedPct"`
-	SeedSavePct     float64            `json:"seedSavePct"`
-	TechTool1       bool               `json:"techTool1"`
-	TechTool2       bool               `json:"techTool2"`
-	TechSoilLevel   int                `json:"techSoilLevel"`
-	TechCookMaster  bool               `json:"techCookMaster"`
-	TechCookTool1   bool               `json:"techCookTool1"`
-	TechCookTool2   bool               `json:"techCookTool2"`
-	HomeLevel       int                `json:"homeLevel"`
-	CraftSpeedPct   float64            `json:"craftSpeedPct"`
-	MarketBoosts    map[string]float64 `json:"marketBoosts"`
-	MarketDate      string             `json:"marketDate,omitempty"`
-	TodayMarketTags []string           `json:"todayMarketTags,omitempty"`
-	TomorrowTags    []string           `json:"tomorrowMarketTags,omitempty"`
-	Favorites       []string           `json:"favorites"`
-	Inventory       map[string]int     `json:"inventory"`
-	RecRarities     []string           `json:"recRarities"`
-	RecRaritiesSet  bool               `json:"recRaritiesSet,omitempty"`
-	RecBoostedOnly  bool               `json:"recBoostedOnly,omitempty"`
-	InventoryJSON   string             `json:"inventoryJsonPath,omitempty"`
+	NormalPlots        int                `json:"normalPlots"`
+	FertilePlots       int                `json:"fertilePlots"`
+	PlotsSet           bool               `json:"plotsSet,omitempty"`
+	FarmSpeedPct       float64            `json:"farmSpeedPct"`
+	PlantPioneerPct    float64            `json:"plantPioneerPct"`
+	WaterPioneerPct    float64            `json:"waterPioneerPct"`
+	WaterSpeedPct      float64            `json:"waterSpeedPct"`
+	SeedSavePct        float64            `json:"seedSavePct"`
+	TechTool1          bool               `json:"techTool1"`
+	TechTool2          bool               `json:"techTool2"`
+	TechSoilLevel      int                `json:"techSoilLevel"`
+	TechCookMaster     bool               `json:"techCookMaster"`
+	TechCookTool1      bool               `json:"techCookTool1"`
+	TechCookTool2      bool               `json:"techCookTool2"`
+	HomeLevel          int                `json:"homeLevel"`
+	CraftSpeedPct      float64            `json:"craftSpeedPct"`
+	CraftTimeReductPct float64            `json:"craftTimeReductPct"`
+	MarketBoosts       map[string]float64 `json:"marketBoosts"`
+	MarketDate         string             `json:"marketDate,omitempty"`
+	TodayMarketTags    []string           `json:"todayMarketTags,omitempty"`
+	TomorrowTags       []string           `json:"tomorrowMarketTags,omitempty"`
+	Favorites          []string           `json:"favorites"`
+	Inventory          map[string]int     `json:"inventory"`
+	RecRarities        []string           `json:"recRarities"`
+	RecRaritiesSet     bool               `json:"recRaritiesSet,omitempty"`
+	RecBoostedOnly     bool               `json:"recBoostedOnly,omitempty"`
+	InventoryJSON      string             `json:"inventoryJsonPath,omitempty"`
 }
 
 type SettingsService struct{}
@@ -69,11 +70,12 @@ func legacySettingsPaths() []string {
 		return nil
 	}
 	return []string{
-		filepath.Join(local, "AzurCalc", "settings.json"),		filepath.Join(local, "HomesteadCalc", "settings.json"),
+		filepath.Join(local, "AzurCalc", "settings.json"), filepath.Join(local, "HomesteadCalc", "settings.json"),
 	}
 }
 
-func (SettingsService) Load() (UserSettings, error) {	defaults := UserSettings{
+func (SettingsService) Load() (UserSettings, error) {
+	defaults := UserSettings{
 		NormalPlots:   12,
 		FertilePlots:  0,
 		FarmSpeedPct:  0,

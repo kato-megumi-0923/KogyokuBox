@@ -212,11 +212,16 @@ func (a *nativeApp) storageChip(c *ui.Context, label string, selected bool, acti
 }
 
 func (a *nativeApp) storageSegmented(c *ui.Context) {
+	a.homeSegmented(c, &a.storage.mode, []string{"卡片", "列表"})
+}
+
+// homeSegmented 是加工 / 仓库共用的「卡片 / 列表」分段控件。
+func (a *nativeApp) homeSegmented(c *ui.Context, mode *int, labels []string) {
 	ui.Row(c).Background(a.pal.paper).Border(1, a.pal.line).Radius(12).Padding(3).Gap(2).
 		AlignItems(ui.Center).Children(func() {
-		for i, label := range []string{"卡片", "列表"} {
+		for i, label := range labels {
 			index := i
-			selected := a.storage.mode == index
+			selected := *mode == index
 			textColor := a.pal.muted
 			background := ui.Transparent
 			if selected {
@@ -233,7 +238,7 @@ func (a *nativeApp) storageSegmented(c *ui.Context) {
 				b.Background(a.pal.surface)
 			}
 			if b.Clicked() {
-				a.storage.mode = index
+				*mode = index
 			}
 		}
 	})
