@@ -287,6 +287,46 @@ func TestPreview(t *testing.T) {
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
+	case "home":
+		app.setPage(nativePageHome)
+		tt.Frame()
+	case "home-detail":
+		app.setPage(nativePageHome)
+		app.homeState.selected = "9000101"
+		tt.Frame()
+	case "home-detail-scrolled":
+		app.setPage(nativePageHome)
+		app.homeState.selected = "9000101"
+		tt.Frame()
+		tt.Move(1000, 600)
+		for i := 0; i < 6; i++ {
+			tt.Wheel(1000, 600, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Frame()
+	case "home-crops":
+		app.setPage(nativePageHome)
+		app.homeState.tab = 1
+		tt.Frame()
+	case "home-plan":
+		app.setPage(nativePageHome)
+		app.homeState.tab = 2
+		tt.Frame()
+	case "home-plan-stockless":
+		app.setPage(nativePageHome)
+		app.homeState.tab = 2
+		app.homeState.planUseStock = false
+		app.homeState.planShopSeeds = false
+		tt.Frame()
+	case "home-plan-aux":
+		app.setPage(nativePageHome)
+		app.homeState.tab = 2
+		app.homeState.planAllowAux = true
+		tt.Frame()
+	case "home-production":
+		app.setPage(nativePageHome)
+		app.openProduction()
+		tt.Frame()
 	case "craft":
 		app.setPage(nativePageCraft)
 		tt.Frame()
@@ -294,8 +334,7 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageCraft)
 		app.craft.mode = 1
 		tt.Frame()
-	case "craft-filter":
-		app.setPage(nativePageCraft)
+	case "craft-filter":		app.setPage(nativePageCraft)
 		app.craft.facility = "熔炼铺"
 		tt.Frame()
 	case "craft-tier":

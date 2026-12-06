@@ -140,9 +140,47 @@ type nativePetsOptionsState struct {
 }
 
 type nativeHomeState struct {
-	tab   int
-	query string
-	list  ui.ListState
+	tab            int
+	query          string
+	list           ui.ListState
+	foodFilter     int
+	tier           string
+	sortKey        string
+	sortDesc       bool
+	selected       string
+	crafts         float64
+	deduct         bool
+	normal         float64
+	fertile        float64
+	planHours      float64
+	cropFilter     int
+	cropQuery      string
+	planUseStock   bool
+	planShopSeeds  bool
+	planAllowAux   bool
+	planBoosted    bool
+	marketMode     int
+	multiplier     float64
+	multiApplied   float64
+	productionOpen bool
+	prodLoaded     bool
+	prodFarm       float64
+	prodCraft      float64
+	prodPlant      float64
+	prodWater      float64
+	prodWaterSpeed float64
+	prodSeedSave   float64
+	prodSoil       int
+	prodTool1      bool
+	prodTool2      bool
+	prodCookMaster bool
+	prodCook1      bool
+	prodCook2      bool
+	onlinePrices   map[string]int
+	marketLabel    string
+	prodSoilLabel  string
+	noticeText     string
+	booted         bool
 }
 
 type nativeApp struct {
@@ -157,28 +195,28 @@ type nativeApp struct {
 
 	settings UserSettings
 
-	inventory        *nativeInventory
-	crafting         *nativeCrafting
-	catalog          *nativeCatalog
-	pets             *nativePetExport
-	petSourcePath    string
-	petSourceUpdated string
-	homestead        *nativeHomestead
-	ratings          map[string]map[string]nativeRating
-	teams            []nativeTeam
-	evolutions       map[string][]nativeEvolutionStep
-	capturePoints    map[string]nativeCaptureGroups
-	mapLandmarks     map[string]nativeMapLandmarkSet
-	captureImages    map[string]image.Image
+	inventory         *nativeInventory
+	crafting          *nativeCrafting
+	catalog           *nativeCatalog
+	pets              *nativePetExport
+	petSourcePath     string
+	petSourceUpdated  string
+	homestead         *nativeHomestead
+	ratings           map[string]map[string]nativeRating
+	teams             []nativeTeam
+	evolutions        map[string][]nativeEvolutionStep
+	capturePoints     map[string]nativeCaptureGroups
+	mapLandmarks      map[string]nativeMapLandmarkSet
+	captureImages     map[string]image.Image
 	captureImageOrder []string
-	captureCache     map[string]*ui.Bitmap
-	guides           *nativeHomesteadGuides
-	outputRates      *nativeOutputRates
-	inventoryErr     error
-	craftingErr      error
-	catalogErr       error
-	petsErr          error
-	homesteadErr     error
+	captureCache      map[string]*ui.Bitmap
+	guides            *nativeHomesteadGuides
+	outputRates       *nativeOutputRates
+	inventoryErr      error
+	craftingErr       error
+	catalogErr        error
+	petsErr           error
+	homesteadErr      error
 
 	storageRows       []nativeStorageRow
 	stock             map[string]float64
@@ -188,13 +226,19 @@ type nativeApp struct {
 
 	storage      nativeStorageState
 	craft        nativeCraftState
+	cookItems    map[string]*nativeHomesteadItem
+	cookSeeds    map[string]*nativeSeed
+	cookFoods    map[string]*nativeFood
+	cookSeedItem map[string]string
+	cookStock    map[string]float64
+	cookCache    *cookAnalysis
 	catalogState nativeCatalogState
 	petsState    nativePetsState
 	petsOptions  nativePetsOptionsState
 	starState    nativeStarState
 	// dark 记录当前是否暗色主题，卡片这类按元素取色的组件要用。
-	dark bool
-	homeState    nativeHomeState
+	dark      bool
+	homeState nativeHomeState
 
 	releaseConfig   ReleaseConfig
 	releaseVerdicts map[string]releaseVerdict

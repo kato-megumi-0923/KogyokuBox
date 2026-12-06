@@ -671,7 +671,7 @@ func (a *nativeApp) storageDetailDownstream(c *ui.Context, row *nativeStorageRow
 				c.Background(a.pal.hover)
 			}
 			if c.Clicked() {
-				a.setPage(nativePageHome)
+				a.openDishByID(cook.Food.ID)
 			}
 		}
 	})

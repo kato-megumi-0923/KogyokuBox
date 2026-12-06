@@ -752,7 +752,7 @@ func (a *nativeApp) craftDetailUses(c *ui.Context, item *nativeCraftItem, items 
 				row.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))
 			}
 			if row.Clicked() {
-				a.setPage(nativePageHome)
+				a.openDishByID(cook.Food.ID)
 			}
 		}
 	})
