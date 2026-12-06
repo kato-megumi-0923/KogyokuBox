@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/egoist/mygo"
 )
 
 // nativeInventory is the part of the game export the native pages need.
@@ -760,6 +762,19 @@ func (a *nativeApp) loadLocalData() {
 	a.buildStorageRows()
 	a.buildStorageGroups()
 	a.applyPetsOptions()
+}
+
+// applyThemeSetting 把设置里的主题偏好交给框架；auto 跟随系统，
+// light/dark 由 mygo.Theme 覆盖，窗口和原生调色板下一帧一起切换。
+func (a *nativeApp) applyThemeSetting() {
+	switch a.settings.Theme {
+	case "light":
+		mygo.Theme.SetSource(mygo.ThemeLight)
+	case "dark":
+		mygo.Theme.SetSource(mygo.ThemeDark)
+	default:
+		mygo.Theme.SetSource(mygo.ThemeSystem)
+	}
 }
 
 // applyPetsOptions 读回仓库选项；只有用户真的保存过才覆盖详情卡的默认状态，

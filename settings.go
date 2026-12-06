@@ -41,6 +41,12 @@ type UserSettings struct {
 	RecRaritiesSet     bool               `json:"recRaritiesSet,omitempty"`
 	RecBoostedOnly     bool               `json:"recBoostedOnly,omitempty"`
 	InventoryJSON      string             `json:"inventoryJsonPath,omitempty"`
+
+	// 原生版的界面偏好。main 把这几个放在 localStorage；纯 Go 窗口没有
+	// 页面存储，就跟设置一起落在 settings.json，字段空缺时按默认值处理。
+	Theme       string `json:"theme,omitempty"`
+	PetArtStyle string `json:"petArtStyle,omitempty"`
+	IconVariant string `json:"iconVariant,omitempty"`
 }
 
 type SettingsService struct{}
@@ -168,6 +174,7 @@ var externalSourceDomains = []string{
 	"game8.jp",
 	"taptap.cn",
 	"biligame.com",
+	"github.com",
 }
 
 func (InventoryService) ReadInventoryJSON(filePath string) (string, error) {

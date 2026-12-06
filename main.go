@@ -51,6 +51,7 @@ func main() {
 
 	application := newNativeApp(build, pinned)
 	application.loadLocalData()
+	application.applyThemeSetting()
 
 	mygo.App.WhenReady(func() {
 		// 新版本能正常跑满 30 秒才删旧 exe，启动即崩时还留有回退余地。
@@ -72,6 +73,9 @@ func main() {
 		application.win = window
 		if png, err := frontend.ReadFile("web/icons/brand.png"); err == nil {
 			_ = window.SetIcon(png)
+		}
+		if err := application.applySavedIcon(); err != nil {
+			log.Printf("应用程序图标失败: %v", err)
 		}
 	})
 

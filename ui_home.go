@@ -413,22 +413,31 @@ func (a *nativeApp) homeIncomeToolbar(c *ui.Context, rightWidth float32) {
 	})
 }
 
-// incomeTierSelect 是收益页的品阶下拉：展开项只按文字宽度着色。
+// incomeTierSelect 是收益页的品阶下拉：按钮按最长选项定宽，选项整行高亮以兼顾上下文字对齐与左右留白对称。
 func (a *nativeApp) incomeTierSelect(c *ui.Context) {
 	options := []string{"全部", "普通 · 1星", "优质 · 2星", "卓越 · 3星", "完美 · 4星", "臻品 · 5星"}
+	var maxLabelW float32
+	for _, option := range options {
+		if w, _ := c.MeasureText(0, ui.Span{Text: option, Size: 13}); w > maxLabelW {
+			maxLabelW = w
+		}
+	}
+	arrowW, _ := c.MeasureText(0, ui.Span{Text: "⌄", Size: 13})
+	// 左 padding(10) + 右 padding(8) + 边框(1*2) + 文字与箭头间距(6)
+	triggerW := float32(math.Ceil(float64(maxLabelW + arrowW + 6 + 10 + 8 + 2)))
 	sel := ui.SelectBase(c, &a.homeState.tier)
-	sel.Trigger.Width(104).Height(30).Padding(4, 8).Background(a.pal.canvas).
+	sel.Trigger.Width(triggerW).Height(30).Padding(4, 8, 4, 10).Background(a.pal.canvas).
 		Border(1, a.pal.line).Radius(8).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
 			ui.Text(c, a.homeState.tier).FontSize(13).Grow(1).NoWrap()
 			ui.Text(c, "⌄").FontSize(13).TextColor(a.pal.muted)
 		})
 	})
 	sel.Popup(func(panel ui.Element) {
-		panel.Padding(4, 8).Gap(2).Background(a.pal.paper).Border(1, a.pal.line).Radius(10)
+		panel.Padding(4, 5).Gap(2).Background(a.pal.paper).Border(1, a.pal.line).Radius(10)
 		for _, option := range options {
 			highlighted := false
-			item := sel.Item(option).AlignSelf(ui.Start).Padding(5, 2, 5, 6).Radius(7)
+			item := sel.Item(option).FillWidth().Justify(ui.Center).Padding(5, 5).Radius(7)
 			if item.Highlighted() {
 				highlighted = true
 				item.Background(a.pal.accentFill)

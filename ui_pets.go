@@ -1306,6 +1306,13 @@ func (a *nativeApp) petRelease(pet nativePet) (string, string, []string) {
 }
 
 func (a *nativeApp) petArt(pet *nativePet, frame int) string {
+	if a.settings.PetArtStyle == "hd" {
+		if item := a.catalogItemByID(fmt.Sprint(pet.PetID)); item != nil {
+			if path := nativeCatalogArtPath(*item); path != "" {
+				return path
+			}
+		}
+	}
 	frames := nativePetPixelFrames(pet.PetID, pet.Color)
 	if len(frames) > 0 {
 		return frames[frame%len(frames)]
@@ -1320,6 +1327,10 @@ func (a *nativeApp) petArt(pet *nativePet, frame int) string {
 // at 100ms each through the painter, so a frame repaints only the sprite
 // instead of rebuilding the whole 458-card page.
 func (a *nativeApp) petArtElement(c *ui.Context, pet *nativePet, size float32, animate bool) {
+	if a.settings.PetArtStyle == "hd" {
+		a.image(c, a.petArt(pet, 0), size, size, nativeInitial(pet.Name))
+		return
+	}
 	frames := nativePetPixelFrames(pet.PetID, pet.Color)
 	if !animate || len(frames) < 2 {
 		a.image(c, a.petArt(pet, 0), size, size, nativeInitial(pet.Name))

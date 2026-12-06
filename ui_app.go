@@ -188,10 +188,20 @@ type nativeApp struct {
 	win    *mygo.Window
 	pinned bool
 
-	page         nativePage
-	settingsOpen bool
-	pal          nativePalette
-	assets       *thumbCache
+	page                nativePage
+	settingsOpen        bool
+	settingsTab         string
+	settingsQuery       string
+	settingsStatus      DataSourceStatus
+	settingsStatusReady bool
+	settingsIconDraft   string
+	settingsError       string
+	updateOpen          bool
+	updateChecking      bool
+	updateHint          string
+	updateStatus        UpdateStatus
+	pal                 nativePalette
+	assets              *thumbCache
 
 	settings UserSettings
 
@@ -269,10 +279,11 @@ var (
 
 func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 	return &nativeApp{
-		build:  build,
-		pinned: pinned,
-		assets: newThumbCache(128 << 20),
-		page:   nativePagePets,
+		build:       build,
+		pinned:      pinned,
+		assets:      newThumbCache(128 << 20),
+		page:        nativePagePets,
+		settingsTab: settingsPageData,
 		petsState: nativePetsState{
 			filter:     newFilterState(),
 			sort:       "box",
@@ -437,6 +448,7 @@ func (a *nativeApp) view(c *ui.Context) {
 		})
 	})
 	a.settingsModal(c)
+	a.updateModal(c)
 	a.starDetailModal(c)
 }
 
@@ -456,7 +468,7 @@ func (a *nativeApp) topBar(c *ui.Context) {
 	ui.Row(c).Height(60).FillWidth().Padding(9, 22, 9, 36).Gap(18).AlignItems(ui.Center).
 		Background(a.pal.canvas).BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).DragWindow().Children(func() {
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			if bmp := a.assets.bitmap("web/data/art/500609.png", 64); bmp != nil {
+			if bmp := a.assets.bitmap(a.currentIconPath(), 64); bmp != nil {
 				ui.Image(c, bmp).Size(32, 32).Radius(9).Background(a.pal.surface)
 			}
 			ui.Text(c, "小玉工具箱").FontSize(14).Bold()
@@ -477,7 +489,7 @@ func (a *nativeApp) topBar(c *ui.Context) {
 					a.win.SetAlwaysOnTop(a.pinned)
 				}
 			})
-			a.iconButton(c, iconGear, "设置", false, func() { a.settingsOpen = true })
+			a.iconButton(c, iconGear, "设置", false, func() { a.openSettings() })
 			ui.Box(c).Width(1).Height(22).Background(a.pal.line).Margin(6, 8, 6, 4)
 			a.iconButton(c, iconMinimize, "最小化", false, func() {
 				if a.win != nil {
@@ -534,52 +546,6 @@ func (a *nativeApp) iconButton(c *ui.Context, icon *ui.SVG, label string, active
 	if b.Clicked() {
 		action()
 	}
-}
-
-func (a *nativeApp) settingsModal(c *ui.Context) {
-	if !a.settingsOpen {
-		return
-	}
-	ui.Modal(c, &a.settingsOpen, func() {
-		ui.Column(c).Width(540).Padding(24).Gap(14).Background(a.pal.paper).Border(1, a.pal.line).Radius(20).Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "设置").FontSize(21).Bold()
-				ui.Box(c).Grow(1)
-				if ui.Button(c, "关闭").Clicked() {
-					a.settingsOpen = false
-				}
-			})
-			ui.Text(c, "原生界面正在迁移；这里先保留数据状态和版本信息。").FontSize(13).TextColor(a.pal.muted)
-			a.settingLine(c, "版本", a.build.Display)
-			a.settingLine(c, "库存文件", nativeMaskPath(a.settings.InventoryJSON))
-			if path, err := readPetConfig(); err == nil {
-				a.settingLine(c, "奇波文件", nativeMaskPath(path))
-			}
-			a.settingLine(c, "库存状态", a.dataStatus(a.inventory != nil, a.inventoryErr))
-			a.settingLine(c, "加工数据", a.dataStatus(a.crafting != nil, a.craftingErr))
-			a.settingLine(c, "图鉴数据", a.dataStatus(a.catalog != nil, a.catalogErr))
-		})
-	})
-}
-
-func (a *nativeApp) settingLine(c *ui.Context, label, value string) {
-	if value == "" {
-		value = "—"
-	}
-	ui.Column(c).Gap(3).Children(func() {
-		ui.Text(c, label).FontSize(11).TextColor(a.pal.muted)
-		ui.Text(c, value).FontSize(13)
-	})
-}
-
-func (a *nativeApp) dataStatus(ok bool, err error) string {
-	if ok {
-		return "已载入"
-	}
-	if err != nil {
-		return err.Error()
-	}
-	return "未载入"
 }
 
 func (a *nativeApp) image(c *ui.Context, path string, w, h float32, fallback string) {
