@@ -34,22 +34,24 @@ type nativePalette struct {
 }
 
 type nativeStorageState struct {
-	query    string
-	group    string
-	mode     int
-	selected string
-	grid     ui.GridState
-	list     ui.ListState
+	query      string
+	group      string
+	mode       int
+	selected   string
+	detailOpen bool
+	grid       ui.GridState
+	list       ui.ListState
 }
 
 type nativeCraftState struct {
-	query    string
-	facility string
-	tier     string
-	mode     int
-	selected string
-	grid     ui.GridState
-	list     ui.ListState
+	query      string
+	facility   string
+	tier       string
+	mode       int
+	selected   string
+	detailOpen bool
+	grid       ui.GridState
+	list       ui.ListState
 }
 
 // nativeCatalogFacet 是「配置筛选」里的一行：显示哪个 facet、是否展示。
@@ -461,6 +463,18 @@ func (a *nativeApp) setPage(page nativePage) {
 		} else {
 			a.stopLiveWatcher()
 		}
+	}
+}
+
+func (a *nativeApp) detailCloseButton(c *ui.Context, action func()) {
+	b := ui.ButtonBase(c).Padding(3, 9).Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
+		ui.Text(c, "×").FontSize(16).LineHeight(1).TextColor(a.pal.muted)
+	})
+	if b.Hovered() {
+		b.BorderColor(a.pal.accent)
+	}
+	if b.Clicked() {
+		action()
 	}
 }
 

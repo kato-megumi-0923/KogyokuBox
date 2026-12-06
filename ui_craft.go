@@ -131,7 +131,7 @@ func tierNumber(tier string) int {
 
 func (a *nativeApp) craftPage(c *ui.Context) {
 	items := a.filteredCraftItems()
-	if len(items) > 0 {
+	if a.craft.selected != "" {
 		visible := false
 		for _, item := range items {
 			if item.ID == a.craft.selected {
@@ -140,7 +140,8 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 			}
 		}
 		if !visible {
-			a.craft.selected = items[0].ID
+			a.craft.selected = ""
+			a.craft.detailOpen = false
 		}
 	}
 
@@ -153,7 +154,10 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 	if detailWidth > craftDetailMax {
 		detailWidth = craftDetailMax
 	}
-	leftWidth := avail - detailWidth - craftDetailGap
+	leftWidth := avail
+	if a.craft.detailOpen {
+		leftWidth = avail - detailWidth - craftDetailGap
+	}
 	columns := int((leftWidth + craftCardGap) / (craftCardMin + craftCardGap))
 	if columns < 1 {
 		columns = 1
@@ -177,7 +181,9 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 					a.craftCardGrid(c, items, cardWidth)
 				}
 			})
-			a.craftDetail(c, items, detailWidth)
+			if a.craft.detailOpen {
+				a.craftDetail(c, items, detailWidth)
+			}
 		})
 	})
 }
@@ -354,6 +360,7 @@ func (a *nativeApp) craftCard(c *ui.Context, item *nativeCraftItem, width float3
 	}
 	if b.Clicked() {
 		a.craft.selected = item.ID
+		a.craft.detailOpen = true
 	}
 }
 
@@ -453,6 +460,7 @@ func (a *nativeApp) craftTableRow(c *ui.Context, item *nativeCraftItem, nameWidt
 	}
 	if b.Clicked() {
 		a.craft.selected = item.ID
+		a.craft.detailOpen = true
 	}
 }
 
@@ -465,17 +473,25 @@ func (a *nativeApp) craftDetail(c *ui.Context, items []*nativeCraftItem, width f
 		}
 	}
 	ui.Column(c).Width(width).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
-		Padding(16).Clip().Children(func() {
+		Clip().Children(func() {
+		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
+			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+			ui.Text(c, "产物详情").FontSize(12).TextColor(a.pal.muted)
+			ui.Box(c).Grow(1)
+			a.detailCloseButton(c, func() {
+				a.craft.selected = ""
+				a.craft.detailOpen = false
+			})
+		})
 		if item == nil {
-			ui.Column(c).Grow(1).Justify(ui.Center).Gap(8).Padding(12, 6).Children(func() {
-				ui.Text(c, "产物详情").FontSize(10.5).Bold().TextColor(a.pal.accent)
+			ui.Column(c).Grow(1).Justify(ui.Center).Gap(8).Padding(24, 16).Children(func() {
 				ui.Text(c, "选择一个产物").FontSize(18).Bold()
 				ui.Text(c, "点左侧卡片或列表行，查看配方、说明和直接上下游。").FontSize(12).TextColor(a.pal.muted)
 			})
 			return
 		}
 		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Gap(14).Children(func() {
+			ui.Column(c).FillWidth().Padding(14, 16, 16, 16).Gap(14).Children(func() {
 				a.craftDetailHead(c, item)
 				a.craftDetailStats(c, item)
 				a.craftDetailMaterials(c, item, items)
@@ -490,7 +506,6 @@ func (a *nativeApp) craftDetailHead(c *ui.Context, item *nativeCraftItem) {
 	ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(12).Children(func() {
 		a.image(c, nativeDataImagePath(item.Image), 56, 56, nativeInitial(item.Name))
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Text(c, "产物详情").FontSize(10.5).Bold().TextColor(a.pal.accent)
 			ui.Text(c, item.Name).FontSize(20).Bold().LineHeight(1.25)
 			ui.Row(c).FillWidth().Wrap().Gap(4).Margin(5, 0, 0, 0).Children(func() {
 				if item.Tier != "" {

@@ -247,6 +247,7 @@ func TestPreview(t *testing.T) {
 			row := &app.storageRows[i]
 			if app.craftByName[row.Item.Name] != nil && app.craftMaterialUses[row.Item.Name] > 0 {
 				app.storage.selected = row.Item.Name
+				app.storage.detailOpen = true
 				break
 			}
 		}
@@ -257,6 +258,7 @@ func TestPreview(t *testing.T) {
 			row := &app.storageRows[i]
 			if recipe := app.craftByName[row.Item.Name]; recipe != nil && len(recipe.Materials) > 0 {
 				app.storage.selected = row.Item.Name
+				app.storage.detailOpen = true
 				break
 			}
 		}
@@ -267,6 +269,7 @@ func TestPreview(t *testing.T) {
 			row := &app.storageRows[i]
 			if app.foodByName(row.Item.Name) != nil {
 				app.storage.selected = row.Item.Name
+				app.storage.detailOpen = true
 				break
 			}
 		}
@@ -386,14 +389,17 @@ func TestPreview(t *testing.T) {
 	case "craft-detail":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-302002"
+		app.craft.detailOpen = true
 		tt.Frame()
 	case "craft-detail-uses":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-301002"
+		app.craft.detailOpen = true
 		tt.Frame()
 	case "craft-detail-food":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-400101"
+		app.craft.detailOpen = true
 		tt.Frame()
 	case "catalog-counter":
 		app.setPage(nativePageCatalog)

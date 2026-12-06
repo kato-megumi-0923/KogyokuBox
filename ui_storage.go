@@ -37,7 +37,7 @@ func (a *nativeApp) filteredStorageRows() []nativeStorageRow {
 
 func (a *nativeApp) storagePage(c *ui.Context) {
 	rows := a.filteredStorageRows()
-	if len(rows) > 0 {
+	if a.storage.selected != "" {
 		visible := false
 		for i := range rows {
 			if rows[i].Item.Name == a.storage.selected {
@@ -46,7 +46,8 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 			}
 		}
 		if !visible {
-			a.storage.selected = rows[0].Item.Name
+			a.storage.selected = ""
+			a.storage.detailOpen = false
 		}
 	}
 
@@ -59,7 +60,10 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 	if detailWidth > storageDetailMax {
 		detailWidth = storageDetailMax
 	}
-	leftWidth := avail - detailWidth - storageDetailGap
+	leftWidth := avail
+	if a.storage.detailOpen {
+		leftWidth = avail - detailWidth - storageDetailGap
+	}
 	columns := int((leftWidth + storageCardGap) / (storageCardMin + storageCardGap))
 	if columns < 1 {
 		columns = 1
@@ -83,7 +87,9 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 					a.storageGrid(c, rows, columns, cardWidth)
 				}
 			})
-			a.storageDetail(c, rows, detailWidth)
+			if a.storage.detailOpen {
+				a.storageDetail(c, rows, detailWidth)
+			}
 		})
 	})
 }
@@ -301,6 +307,7 @@ func (a *nativeApp) storageCard(c *ui.Context, row *nativeStorageRow, width floa
 	}
 	if b.Clicked() {
 		a.storage.selected = row.Item.Name
+		a.storage.detailOpen = true
 	}
 }
 
@@ -372,6 +379,7 @@ func (a *nativeApp) storageTableRow(c *ui.Context, row *nativeStorageRow, nameWi
 	}
 	if b.Clicked() {
 		a.storage.selected = row.Item.Name
+		a.storage.detailOpen = true
 	}
 }
 
@@ -384,17 +392,25 @@ func (a *nativeApp) storageDetail(c *ui.Context, rows []nativeStorageRow, width 
 		}
 	}
 	ui.Column(c).Width(width).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
-		Padding(16).Clip().Children(func() {
+		Clip().Children(func() {
+		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
+			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+			ui.Text(c, "物品详情").FontSize(12).TextColor(a.pal.muted)
+			ui.Box(c).Grow(1)
+			a.detailCloseButton(c, func() {
+				a.storage.selected = ""
+				a.storage.detailOpen = false
+			})
+		})
 		if row == nil {
-			ui.Column(c).Grow(1).Justify(ui.Center).Gap(8).Padding(12, 6).Children(func() {
-				ui.Text(c, "物品详情").FontSize(10.5).Bold().TextColor(a.pal.accent)
+			ui.Column(c).Grow(1).Justify(ui.Center).Gap(8).Padding(24, 16).Children(func() {
 				ui.Text(c, "选择一个物品").FontSize(18).Bold()
 				ui.Text(c, "点左侧卡片或列表行，查看库存、说明和直接上下游。").FontSize(12).TextColor(a.pal.muted)
 			})
 			return
 		}
 		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Gap(14).Children(func() {
+			ui.Column(c).FillWidth().Padding(14, 16, 16, 16).Gap(14).Children(func() {
 				a.storageDetailHead(c, row)
 				a.storageDetailStats(c, row)
 				a.storageDetailDesc(c, row)
@@ -410,7 +426,6 @@ func (a *nativeApp) storageDetailHead(c *ui.Context, row *nativeStorageRow) {
 	ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(12).Children(func() {
 		a.image(c, a.storageIcon(row), 56, 56, nativeInitial(row.Item.Name))
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Text(c, "物品详情").FontSize(10.5).Bold().TextColor(a.pal.accent)
 			ui.Text(c, row.Item.Name).FontSize(20).Bold().LineHeight(1.25)
 			ui.Row(c).FillWidth().Wrap().Gap(4).Margin(5, 0, 0, 0).Children(func() {
 				a.storageDetailTag(c, fallback(row.Group, "其他"), false)
@@ -576,6 +591,7 @@ func (a *nativeApp) storageMaterialRow(c *ui.Context, material nativeMaterial, r
 	}
 	if container.Clicked() {
 		a.storage.selected = material.Name
+		a.storage.detailOpen = true
 	}
 }
 
@@ -754,6 +770,7 @@ func (a *nativeApp) jumpToCraftItem(id string) {
 		a.craft.tier = "all"
 	}
 	a.craft.selected = id
+	a.craft.detailOpen = true
 	a.setPage(nativePageCraft)
 }
 
