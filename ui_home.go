@@ -425,10 +425,10 @@ func (a *nativeApp) incomeTierSelect(c *ui.Context) {
 		})
 	})
 	sel.Popup(func(panel ui.Element) {
-		panel.Padding(4).Gap(2).Background(a.pal.paper).Border(1, a.pal.line).Radius(10)
+		panel.Padding(4, 8).Gap(2).Background(a.pal.paper).Border(1, a.pal.line).Radius(10)
 		for _, option := range options {
 			highlighted := false
-			item := sel.Item(option).Width(86).AlignSelf(ui.Start).Padding(5, 10).Radius(7)
+			item := sel.Item(option).AlignSelf(ui.Start).Padding(5, 6).Radius(7)
 			if item.Highlighted() {
 				highlighted = true
 				item.Background(a.pal.accentFill)

@@ -308,6 +308,10 @@ func TestPreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
+		if err := tt.Click("优质 · 2星"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
 	case "home-detail":
 		app.setPage(nativePageHome)
 		app.homeState.selected = "9000101"
