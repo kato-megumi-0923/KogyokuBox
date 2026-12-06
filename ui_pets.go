@@ -539,7 +539,7 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 				})
 			})
 			ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, pet.Name).FontSize(13.5).Bold().Grow(1).MaxLines(1)
+				ui.Text(c, pet.Name).FontSize(13.5).Bold().MaxLines(1)
 				if pet.IsLock {
 					ui.Icon(c, iconLock).Size(13, 13).TextColor(a.pal.muted)
 				}
