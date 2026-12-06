@@ -496,7 +496,9 @@ func (a *nativeApp) startLiveWatcher() {
 	stop := make(chan struct{})
 	a.liveStop = stop
 	path := a.petSourcePath
-	go a.watchPetsFile(stop, path, a.applyLiveStat)
+	go a.watchPetsFile(stop, path, func(p string, size int64, mod time.Time) {
+		a.win.Update(func() { a.applyLiveStat(p, size, mod) })
+	})
 	a.win.Update(a.applyLiveNow)
 }
 
