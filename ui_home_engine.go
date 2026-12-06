@@ -99,6 +99,8 @@ func (a *nativeApp) buildCookIndexes() {
 	a.cookSeedItem = map[string]string{}
 	a.cookStock = map[string]float64{}
 	a.cookCache = nil
+	a.numText = map[string]string{}
+	a.numLast = map[string]float64{}
 	if a.homestead == nil {
 		return
 	}

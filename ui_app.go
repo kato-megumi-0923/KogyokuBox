@@ -224,18 +224,21 @@ type nativeApp struct {
 	craftMaterialUses map[string]int
 	storageGroups     map[string]float64
 
-	storage      nativeStorageState
-	craft        nativeCraftState
-	cookItems    map[string]*nativeHomesteadItem
-	cookSeeds    map[string]*nativeSeed
-	cookFoods    map[string]*nativeFood
-	cookSeedItem map[string]string
-	cookStock    map[string]float64
-	cookCache    *cookAnalysis
-	catalogState nativeCatalogState
-	petsState    nativePetsState
-	petsOptions  nativePetsOptionsState
-	starState    nativeStarState
+	storage       nativeStorageState
+	craft         nativeCraftState
+	cookItems     map[string]*nativeHomesteadItem
+	cookSeeds     map[string]*nativeSeed
+	cookFoods     map[string]*nativeFood
+	cookSeedItem  map[string]string
+	cookStock     map[string]float64
+	cookCache     *cookAnalysis
+	numText       map[string]string
+	numLast       map[string]float64
+	plotsFromSave bool
+	catalogState  nativeCatalogState
+	petsState     nativePetsState
+	petsOptions   nativePetsOptionsState
+	starState     nativeStarState
 	// dark 记录当前是否暗色主题，卡片这类按元素取色的组件要用。
 	dark      bool
 	homeState nativeHomeState

@@ -715,6 +715,7 @@ func (a *nativeApp) loadLocalData() {
 	if a.inventoryErr == nil && a.inventory != nil && a.inventory.Farmlands != nil {
 		farm := a.inventory.Farmlands
 		if farm.Normal > 0 || farm.Fertile > 0 {
+			a.plotsFromSave = true
 			normal, fertile := farm.Normal, farm.Fertile
 			if normal != a.settings.NormalPlots || fertile != a.settings.FertilePlots {
 				a.settings.NormalPlots = normal

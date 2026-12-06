@@ -218,7 +218,7 @@ func (a *nativeApp) storageSegmented(c *ui.Context) {
 // homeSegmented 是加工 / 仓库共用的「卡片 / 列表」分段控件。
 func (a *nativeApp) homeSegmented(c *ui.Context, mode *int, labels []string) {
 	ui.Row(c).Background(a.pal.paper).Border(1, a.pal.line).Radius(12).Padding(3).Gap(2).
-		AlignItems(ui.Center).Children(func() {
+		AlignItems(ui.Center).AlignSelf(ui.Start).Children(func() {
 		for i, label := range labels {
 			index := i
 			selected := *mode == index
@@ -228,7 +228,7 @@ func (a *nativeApp) homeSegmented(c *ui.Context, mode *int, labels []string) {
 				textColor = a.pal.accent
 				background = a.pal.accentSoft
 			}
-			b := ui.ButtonBase(c).Padding(7, 14).Radius(9).Background(background).Children(func() {
+			b := ui.ButtonBase(c).Padding(10, 14).Radius(9).Background(background).Children(func() {
 				text := ui.Text(c, label).FontSize(13).TextColor(textColor).NoWrap()
 				if selected {
 					text.Bold()

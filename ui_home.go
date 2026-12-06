@@ -4,37 +4,40 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
 
 func (a *nativeApp) homePage(c *ui.Context) {
-	ui.Column(c).Fill().Padding(14, 36, 16, 36).Gap(16).Children(func() {
-		a.homeHeader(c)
-		a.homeTabs(c)
-		if a.homestead == nil {
-			a.notice(c, "烹饪数据没有载入。"+a.errorSuffix(a.homesteadErr))
-			return
-		}
-		a.syncHomePlots()
-		if !a.homeState.booted {
-			a.homeState.booted = true
-			if a.homeState.selected == "" {
-				if rows := a.filteredCookingFoods(); len(rows) > 0 {
-					a.homeState.selected = rows[0].Food.ID
-					a.homeState.crafts = 10
+	ui.Scroll(c).Fill().Children(func() {
+		ui.Column(c).FillWidth().Padding(0, 40, 48, 40).Gap(16).Children(func() {
+			a.homeHeader(c)
+			a.homeTabs(c)
+			if a.homestead == nil {
+				a.notice(c, "烹饪数据没有载入。"+a.errorSuffix(a.homesteadErr))
+				return
+			}
+			a.syncHomePlots()
+			if !a.homeState.booted {
+				a.homeState.booted = true
+				if a.homeState.selected == "" {
+					if rows := a.filteredCookingFoods(); len(rows) > 0 {
+						a.homeState.selected = rows[0].Food.ID
+						a.homeState.crafts = 10
+					}
 				}
 			}
-		}
-		switch a.homeState.tab {
-		case 1:
-			a.homeCrops(c)
-		case 2:
-			a.homePlan(c)
-		default:
-			a.homeIncome(c)
-		}
+			switch a.homeState.tab {
+			case 1:
+				a.homeCrops(c)
+			case 2:
+				a.homePlan(c)
+			default:
+				a.homeIncome(c)
+			}
+		})
 	})
 	if a.homeState.productionOpen {
 		a.productionDialog(c)
@@ -42,18 +45,18 @@ func (a *nativeApp) homePage(c *ui.Context) {
 }
 
 func (a *nativeApp) homeHeader(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.End).Gap(24).Padding(4, 0, 0, 0).Children(func() {
-		ui.Column(c).Grow(1).Gap(4).Children(func() {
-			ui.Text(c, "烹饪收益").FontSize(26).Bold().LineHeight(1.2)
+	ui.Row(c).FillWidth().AlignItems(ui.End).Gap(24).Padding(8, 0, 0, 0).Children(func() {
+		ui.Column(c).Grow(1).Gap(1).Children(func() {
+			ui.Text(c, "烹饪收益").FontSize(30).Bold().LineHeight(1.2)
 			sub := "蓝色星原：旅谣 · 数据加载中…"
 			if a.homestead != nil {
-				sub = fmt.Sprintf("蓝色星原：旅谣 · 料理 %d 道 · 种子 %d 种 · 物品 %d 条",
-					a.homestead.Counts.Foods, a.homestead.Counts.Seeds, a.homestead.Counts.Items)
+				sub = fmt.Sprintf("蓝色星原：旅谣 · %s · %d 料理 / %d 种子",
+					a.homestead.Version, a.homestead.Counts.Foods, a.homestead.Counts.Seeds)
 			}
-			ui.Text(c, sub).FontSize(12.5).TextColor(a.pal.muted)
+			ui.Text(c, sub).FontSize(12).TextColor(a.pal.muted)
 		})
 		ui.Text(c, "田地与科技只影响收益和作物；行情与特价在「推荐」页；库存统一在顶部「仓库」页看。").
-			Width(520).FontSize(12.5).TextColor(a.pal.muted).TextAlign(ui.End).LineHeight(1.6)
+			Width(520).FontSize(12).TextColor(a.pal.muted).TextAlign(ui.End).LineHeight(1.6)
 	})
 }
 
@@ -192,19 +195,19 @@ func (a *nativeApp) homeIncome(c *ui.Context) {
 	if detailWidth < 320 {
 		detailWidth = 320
 	}
-	if detailWidth > 420 {
-		detailWidth = 420
+	if detailWidth > 430 {
+		detailWidth = 430
 	}
-	leftWidth := width - 72 - detailWidth - 14
+	leftWidth := width - 80 - detailWidth - 14
 	if selected == nil {
-		leftWidth = width - 72
+		leftWidth = width - 80
 	}
-	ui.Column(c).Grow(1).MinHeight(0).Gap(12).Children(func() {
+	ui.Column(c).FillWidth().Gap(14).Children(func() {
 		a.homeParams(c)
-		a.homeMetrics(c, rows)
+		a.homeMetrics(c, rows, width-80)
 		a.homeIncomeToolbar(c)
-		ui.Row(c).Grow(1).MinHeight(0).Gap(14).AlignItems(ui.Stretch).Clip().Children(func() {
-			ui.Box(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Clip().Children(func() {
+		ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Start).Children(func() {
+			ui.Box(c).Grow(1).MinWidth(0).Children(func() {
 				a.foodTable(c, rows, leftWidth)
 			})
 			if selected != nil {
@@ -212,32 +215,69 @@ func (a *nativeApp) homeIncome(c *ui.Context) {
 			}
 		})
 		ui.Text(c, "售价按当前行情计算；全田估算取榜首料理满负荷，未扣种子成本，也未计加工瓶颈。").
-			FontSize(11.5).TextColor(a.pal.muted)
+			FontSize(12).TextColor(a.pal.muted)
 	})
 }
 
 func (a *nativeApp) homeParams(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(14).Children(func() {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(14).Padding(12, 16).
+		Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Wrap().Children(func() {
 		ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Text(c, "常规田").FontSize(12.5).TextColor(a.pal.muted).NoWrap()
-			ui.NumberInput(c, &a.homeState.normal, 0, 200, 1).Width(96)
+			ui.Text(c, "常规田").FontSize(13).TextColor(a.pal.muted).NoWrap()
+			a.numberField(c, "normal", &a.homeState.normal, 0, 200, 52, 13, 30, 8, 4)
 		})
 		ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Text(c, "良田").FontSize(12.5).TextColor(a.pal.muted).NoWrap()
-			ui.NumberInput(c, &a.homeState.fertile, 0, 200, 1).Width(96)
+			ui.Text(c, "良田").FontSize(13).TextColor(a.pal.muted).NoWrap()
+			a.numberField(c, "fertile", &a.homeState.fertile, 0, 200, 52, 13, 30, 8, 4)
 		})
-		b := ui.ButtonBase(c).Padding(7, 12).Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
-			ui.Text(c, "奇波与科技").FontSize(12.5)
+		b := ui.ButtonBase(c).Padding(7, 14).Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
+			ui.Text(c, "奇波与科技").FontSize(13).TextColor(a.pal.ink)
 		})
 		if b.Hovered() {
-			b.Background(a.pal.hover)
+			b.BorderColor(a.pal.accent)
 		}
 		if b.Clicked() {
 			a.openProduction()
 		}
-		ui.Text(c, a.productionSummary()).FontSize(11.5).TextColor(a.pal.muted).Grow(1).NoWrap().
+		ui.Text(c, a.productionSummary()).FontSize(12).TextColor(a.pal.muted).Grow(1).TextAlign(ui.End).NoWrap().
 			Ellipsis(a.productionSummary())
 	})
+}
+
+func (a *nativeApp) numberField(c *ui.Context, key string, value *float64, lo, hi float64, width, fontSize, height, padX, padY float32) {
+	if a.numText == nil {
+		a.numText = map[string]string{}
+		a.numLast = map[string]float64{}
+	}
+	text, seen := a.numText[key]
+	last := a.numLast[key]
+	if !seen || math.Abs(last-*value) > 1e-9 {
+		text = strconv.FormatFloat(*value, 'f', -1, 64)
+		a.numText[key] = text
+		a.numLast[key] = *value
+	}
+	input := ui.TextInput(c, &text).Width(width).MinWidth(width).Shrink(0).Height(height).Padding(padY, padX).
+		FontSize(fontSize).TextColor(a.pal.ink).Background(a.pal.canvas).
+		Border(1, a.pal.line).Radius(7)
+	if input.Changed() {
+		if raw := strings.TrimSpace(text); raw != "" {
+			if v, err := strconv.ParseFloat(raw, 64); err == nil {
+				if v < lo {
+					v = lo
+				}
+				if v > hi {
+					v = hi
+				}
+				*value = v
+				a.numLast[key] = v
+				a.numText[key] = text
+			}
+		}
+	}
+	if !input.Focused() {
+		a.numText[key] = strconv.FormatFloat(*value, 'f', -1, 64)
+		a.numLast[key] = *value
+	}
 }
 
 func (a *nativeApp) productionSummary() string {
@@ -266,25 +306,29 @@ func (a *nativeApp) productionSummary() string {
 	if a.settings.TechTool2 {
 		bits = append(bits, "农具Ⅱ")
 	}
-	if a.settings.TechCookMaster {
-		bits = append(bits, "料理达人")
-	}
 	if a.settings.TechCookTool1 {
 		bits = append(bits, "加工工具Ⅰ")
 	}
 	if a.settings.TechCookTool2 {
 		bits = append(bits, "加工工具Ⅱ")
 	}
+	if a.settings.TechCookMaster {
+		bits = append(bits, "料理达人")
+	}
 	if a.settings.TechSoilLevel > 0 {
-		bits = append(bits, fmt.Sprintf("土壤科技 Ⅰ%d", a.settings.TechSoilLevel))
+		level := "Ⅰ"
+		if a.settings.TechSoilLevel == 2 {
+			level = "Ⅱ"
+		}
+		bits = append(bits, "土壤 "+level)
 	}
 	if len(bits) == 0 {
-		return "未设置田地与科技参数"
+		return "奇波与科技：未加成"
 	}
-	return "已应用：" + strings.Join(bits, " · ")
+	return "奇波与科技：" + strings.Join(bits, " · ")
 }
 
-func (a *nativeApp) homeMetrics(c *ui.Context, rows []*cookFoodRow) {
+func (a *nativeApp) homeMetrics(c *ui.Context, rows []*cookFoodRow, contentWidth float32) {
 	bestRate := 0.0
 	bestName := ""
 	for _, row := range rows {
@@ -313,16 +357,26 @@ func (a *nativeApp) homeMetrics(c *ui.Context, rows []*cookFoodRow) {
 	if a.homeState.marketMode == 1 {
 		mode = "明日预估"
 	}
-	ui.Row(c).FillWidth().Gap(12).Children(func() {
-		a.homeMetric(c, "榜首单田收益", fmt.Sprintf("%.1f 币/田·时", bestRate), bestName)
+	metricWidth := (contentWidth - 36) / 4
+	if metricWidth < 160 {
+		metricWidth = 160
+	}
+	ui.Row(c).FillWidth().Height(99).Margin(1, 0, 8, 0).Gap(12).AlignItems(ui.Stretch).Children(func() {
+		source := ""
+		if a.plotsFromSave {
+			source = " · 读自存档"
+		}
+		a.homeMetric(c, "榜首单田收益", fmt.Sprintf("%.1f 币/田·时", bestRate), bestName, metricWidth)
 		a.homeMetric(c, "全田满负荷估算", fmt.Sprintf("%s 币/时", a.fmtCount(math.Round(bestRate*float64(total)))),
-			fmt.Sprintf("按 %d 块田（常规 %d + 良田 %d）", total, a.settings.NormalPlots, a.settings.FertilePlots))
-		a.homeMetric(c, "行情模式", mode, hint)
-		ui.Box(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Padding(12, 14).Gap(6).Background(a.pal.paper).Border(1, a.pal.line).Radius(12).Children(func() {
+			fmt.Sprintf("按 %d 块田（常规 %d + 良田 %d）%s", total, a.settings.NormalPlots, a.settings.FertilePlots, source), metricWidth)
+		a.homeMetric(c, "行情模式", mode, hint, metricWidth)
+		ui.Box(c).Width(metricWidth).Shrink(0).FillHeight().Children(func() {
+			ui.Column(c).FillWidth().FillHeight().Padding(14, 16).Gap(6).Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Children(func() {
 				ui.Text(c, "计划时长").FontSize(12).TextColor(a.pal.muted)
-				ui.Row(c).AlignItems(ui.Baseline).Gap(6).Children(func() {
-					ui.NumberInput(c, &a.homeState.planHours, 1, 48, 1).Width(96)
+				ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
+					ui.Box(c).Width(70).Shrink(0).Children(func() {
+						a.numberField(c, "metricHours", &a.homeState.planHours, 1, 48, 62, 16, 26, 6, 2)
+					})
 					ui.Text(c, "小时").FontSize(12).TextColor(a.pal.muted)
 				})
 			})
@@ -330,18 +384,18 @@ func (a *nativeApp) homeMetrics(c *ui.Context, rows []*cookFoodRow) {
 	})
 }
 
-func (a *nativeApp) homeMetric(c *ui.Context, label, value, sub string) {
-	ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-		ui.Column(c).FillWidth().Padding(12, 14).Gap(2).Background(a.pal.paper).Border(1, a.pal.line).Radius(12).Children(func() {
+func (a *nativeApp) homeMetric(c *ui.Context, label, value, sub string, width float32) {
+	ui.Box(c).Width(width).Shrink(0).FillHeight().Children(func() {
+		ui.Column(c).FillWidth().FillHeight().Padding(14, 16).Gap(6).Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Children(func() {
 			ui.Text(c, label).FontSize(12).TextColor(a.pal.muted).NoWrap()
 			ui.Text(c, value).FontSize(21).Bold().NoWrap().Ellipsis(value)
-			ui.Text(c, fallback(sub, " ")).FontSize(11).TextColor(a.pal.muted).NoWrap().Ellipsis(sub).MaxWidth(260)
+			ui.Text(c, fallback(sub, " ")).FontSize(12).TextColor(a.pal.muted).NoWrap().Ellipsis(sub).MaxWidth(280)
 		})
 	})
 }
 
 func (a *nativeApp) homeIncomeToolbar(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Children(func() {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
 		ui.Row(c).Gap(6).Children(func() {
 			for i, label := range []string{"全部料理", "纯种植", "含辅助料", "库存可做"} {
 				index := i
@@ -350,10 +404,13 @@ func (a *nativeApp) homeIncomeToolbar(c *ui.Context) {
 		})
 		ui.Box(c).Grow(1)
 		ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-			ui.Text(c, "品阶").FontSize(12.5).TextColor(a.pal.muted).NoWrap()
-			ui.Select(c, &a.homeState.tier, []string{"全部", "普通 · 1星", "优质 · 2星", "卓越 · 3星", "完美 · 4星", "臻品 · 5星"}).FontSize(12.5)
+			ui.Text(c, "品阶").FontSize(13).TextColor(a.pal.muted).NoWrap()
+			ui.Select(c, &a.homeState.tier, []string{"全部", "普通 · 1星", "优质 · 2星", "卓越 · 3星", "完美 · 4星", "臻品 · 5星"}).
+				FontSize(13).Height(30).Background(a.pal.canvas).Border(1, a.pal.line).Radius(8).Padding(4, 8)
 		})
-		ui.SearchField(c, &a.homeState.query).Width(280).Placeholder("搜索料理名、原料或行情标签")
+		ui.SearchField(c, &a.homeState.query).Width(280).Height(32).FontSize(13).
+			Background(a.pal.canvas).Border(1, a.pal.line).Radius(8).Padding(7, 10).
+			Placeholder("搜索料理名、原料或行情标签")
 	})
 }
 
@@ -366,23 +423,27 @@ func (a *nativeApp) cookChip(c *ui.Context, label string, selected bool, action 
 		border = a.pal.accent
 		color = a.pal.accent
 	}
-	b := ui.ButtonBase(c).Padding(5, 11).Radius(999).Background(background).Border(1, border).Children(func() {
-		text := ui.Text(c, label).FontSize(12).TextColor(color).NoWrap()
+	b := ui.ButtonBase(c).Padding(3, 10).Radius(999).Background(background).Border(1, border).Children(func() {
+		text := ui.Text(c, label).FontSize(12.5).TextColor(color).NoWrap()
 		if selected {
 			text.Bold()
 		}
 	})
-	if b.Hovered() && !selected {
-		b.BorderColor(a.pal.accent).Background(a.pal.surface)
-	}
 	if b.Clicked() {
 		action()
 	}
 }
 
+func borderBottom(last bool) float32 {
+	if last {
+		return 0
+	}
+	return 1
+}
+
 // foodTable 是收益榜：七列，表头可点排序。
 func (a *nativeApp) foodTable(c *ui.Context, rows []*cookFoodRow, width float32) {
-	nameWidth := width * 0.30
+	nameWidth := width * 0.36
 	if nameWidth < 230 {
 		nameWidth = 230
 	}
@@ -395,8 +456,8 @@ func (a *nativeApp) foodTable(c *ui.Context, rows []*cookFoodRow, width float32)
 	if liftWidth < 60 {
 		liftWidth = 60
 	}
-	ui.Column(c).FillWidth().FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Clip().Children(func() {
-		ui.Row(c).FillWidth().Height(41).AlignItems(ui.Center).
+	ui.Column(c).FillWidth().Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Clip().Children(func() {
+		ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Background(a.pal.paper).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
 			a.sortHeader(c, "料理", nameWidth, false, "")
 			a.sortHeader(c, "售价", priceWidth, true, "effectivePrice")
@@ -407,15 +468,14 @@ func (a *nativeApp) foodTable(c *ui.Context, rows []*cookFoodRow, width float32)
 			a.sortHeader(c, "加工增值", liftWidth, true, "valueMultiplier")
 		})
 		if len(rows) == 0 {
-			ui.Text(c, "没有匹配的料理，换个关键词或筛选条件。").FontSize(12.5).TextColor(a.pal.muted).Padding(20, 0)
+			ui.Text(c, "没有匹配的料理，换个关键词或筛选条件。").FontSize(12.5).TextColor(a.pal.muted).
+				FillWidth().TextAlign(ui.Center).Padding(12, 14)
 			return
 		}
-		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
-				for _, row := range rows {
-					a.foodRow(c, row, nameWidth, priceWidth, plotWidth, rateWidth, cookWidth, stockWidth, liftWidth)
-				}
-			})
+		ui.Column(c).FillWidth().Children(func() {
+			for i, row := range rows {
+				a.foodRow(c, row, nameWidth, priceWidth, plotWidth, rateWidth, cookWidth, stockWidth, liftWidth, i == len(rows)-1)
+			}
 		})
 	})
 }
@@ -433,11 +493,12 @@ func (a *nativeApp) sortHeader(c *ui.Context, label string, width float32, right
 	if right {
 		align = ui.End
 	}
+	var headerText ui.Element
 	b := ui.ButtonBase(c).Width(width).Padding(10, 14).AlignItems(ui.Center).Justify(align).Children(func() {
-		ui.Text(c, text).FontSize(12).Bold().TextColor(a.pal.muted).NoWrap()
+		headerText = ui.Text(c, text).FontSize(12).Bold().TextColor(a.pal.muted).NoWrap()
 	})
 	if b.Hovered() {
-		b.Background(a.pal.hover)
+		headerText.TextColor(a.pal.accent)
 	}
 	if b.Clicked() && key != "" {
 		if a.homeState.sortKey == key {
@@ -449,17 +510,17 @@ func (a *nativeApp) sortHeader(c *ui.Context, label string, width float32, right
 	}
 }
 
-func (a *nativeApp) foodRow(c *ui.Context, row *cookFoodRow, nameWidth, priceWidth, plotWidth, rateWidth, cookWidth, stockWidth, liftWidth float32) {
+func (a *nativeApp) foodRow(c *ui.Context, row *cookFoodRow, nameWidth, priceWidth, plotWidth, rateWidth, cookWidth, stockWidth, liftWidth float32, last bool) {
 	selected := a.homeState.selected == row.Food.ID
 	background := a.pal.paper
 	if selected {
 		background = mixColor(a.pal.accentSoft, a.pal.paper, 0.7)
 	}
 	b := ui.ButtonBase(c).FillWidth().Padding(0).Background(background).
-		BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
-		ui.Box(c).Width(nameWidth).Padding(10, 14).Clip().Children(func() {
+		BorderWidth(0, 0, borderBottom(last), 0).BorderColor(a.pal.line).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
+		ui.Box(c).Width(nameWidth).Padding(11, 14).Clip().Children(func() {
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				a.image(c, nativeDataImagePath(row.Food.Image), 38, 38, nativeInitial(row.Food.Name))
+				a.dishThumb(c, row.Food.Image, row.Food.Name, 38, 10)
 				ui.Column(c).MinWidth(0).Gap(3).Children(func() {
 					nameColor := a.pal.ink
 					if selected {
@@ -468,20 +529,20 @@ func (a *nativeApp) foodRow(c *ui.Context, row *cookFoodRow, nameWidth, priceWid
 					ui.Text(c, row.Food.Name).FontSize(13).Bold().TextColor(nameColor).Ellipsis(row.Food.Name)
 					ui.Row(c).Gap(6).Children(func() {
 						ui.Text(c, cookTierLabel(row.Food.TierLevel)).FontSize(11).TextColor(a.pal.muted).
-							Padding(1, 7).Radius(999).Background(a.pal.surface)
+							Padding(1, 7).Radius(999).Background(a.pal.canvas)
 						if row.MarketMult > 1 {
 							tag := "行情"
 							if row.MatchedTag != "" {
 								tag = row.MatchedTag
 							}
-							ui.Text(c, fmt.Sprintf("%s ×%.2f", tag, row.MarketMult)).FontSize(11).
-								TextColor(ui.Hex("#a9701f")).Padding(1, 7).Radius(999).Background(ui.Hex("#fdf1dc"))
+							ui.Text(c, fmt.Sprintf("%s 行情 ×%.2f", tag, row.MarketMult)).FontSize(11).
+								TextColor(ui.Hex("#a5661b")).Padding(1, 7).Radius(999).Background(ui.Hex("#fdf3e3"))
 						}
 					})
 				})
 			})
 		})
-		ui.Box(c).Width(priceWidth).Padding(10, 14).Children(func() {
+		ui.Box(c).Width(priceWidth).Padding(11, 14).AlignItems(ui.End).Children(func() {
 			ui.Column(c).FillWidth().Gap(2).Children(func() {
 				ui.Text(c, a.fmtCount(row.EffectivePrice)).FontSize(13).Bold().TextAlign(ui.End)
 				if row.MarketMult > 1 {
@@ -489,19 +550,19 @@ func (a *nativeApp) foodRow(c *ui.Context, row *cookFoodRow, nameWidth, priceWid
 				}
 			})
 		})
-		ui.Box(c).Width(plotWidth).Padding(10, 14).Children(func() {
+		ui.Box(c).Width(plotWidth).Padding(11, 14).AlignItems(ui.End).Children(func() {
 			ui.Text(c, cookPlotHoursText(row.TotalPlotHours)).FontSize(13).TextAlign(ui.End).NoWrap()
 		})
-		ui.Box(c).Width(rateWidth).Padding(10, 14).Children(func() {
+		ui.Box(c).Width(rateWidth).Padding(11, 14).AlignItems(ui.End).Children(func() {
 			text := ui.Text(c, fmt.Sprintf("%.1f", row.CoinsPerPlotHour)).FontSize(13).Bold().TextAlign(ui.End).NoWrap()
 			if row.CoinsPerPlotHour > 0 {
 				text.TextColor(a.pal.accent)
 			}
 		})
-		ui.Box(c).Width(cookWidth).Padding(10, 14).Children(func() {
+		ui.Box(c).Width(cookWidth).Padding(11, 14).AlignItems(ui.End).Children(func() {
 			ui.Text(c, cookDurationText(row.CookSec)).FontSize(13).TextAlign(ui.End).NoWrap()
 		})
-		ui.Box(c).Width(stockWidth).Padding(10, 14).Children(func() {
+		ui.Box(c).Width(stockWidth).Padding(11, 14).AlignItems(ui.End).Children(func() {
 			ui.Column(c).FillWidth().Gap(2).Children(func() {
 				if row.InventoryCraftable > 0 {
 					ui.Text(c, fmt.Sprintf("%s 份", a.fmtCount(row.InventoryCraftable))).FontSize(13).TextAlign(ui.End)
@@ -511,7 +572,7 @@ func (a *nativeApp) foodRow(c *ui.Context, row *cookFoodRow, nameWidth, priceWid
 				}
 			})
 		})
-		ui.Box(c).Width(liftWidth).Padding(10, 14).Children(func() {
+		ui.Box(c).Width(liftWidth).Padding(11, 14).AlignItems(ui.End).Children(func() {
 			value := "—"
 			if row.ValueMultiplier > 0 {
 				value = fmt.Sprintf("%.2f×", row.ValueMultiplier)
@@ -520,7 +581,7 @@ func (a *nativeApp) foodRow(c *ui.Context, row *cookFoodRow, nameWidth, priceWid
 		})
 	})
 	if b.Hovered() && !selected {
-		b.Background(a.pal.hover)
+		b.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.55))
 	}
 	if b.Clicked() {
 		a.homeState.selected = row.Food.ID
@@ -565,22 +626,23 @@ func cookTrimFloat(value float64, digits int) string {
 
 // dishPanel 是收益页右侧的料理详情，和加工页详情同一套版式习惯。
 func (a *nativeApp) dishPanel(c *ui.Context, row *cookFoodRow, width float32) {
-	ui.Column(c).Width(width).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
-		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "料理详情").FontSize(11).TextColor(a.pal.muted)
+	ui.Column(c).Width(width).Height(804).Sticky().Top(92).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
+		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
+			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+			ui.Text(c, "料理详情").FontSize(12).TextColor(a.pal.muted)
 			ui.Box(c).Grow(1)
-			b := ui.ButtonBase(c).Size(24, 24).Radius(7).Background(ui.Transparent).Children(func() {
-				ui.Text(c, "×").FontSize(16).TextColor(a.pal.muted)
+			b := ui.ButtonBase(c).Padding(3, 9).Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
+				ui.Text(c, "×").FontSize(16).LineHeight(1).TextColor(a.pal.muted)
 			})
 			if b.Hovered() {
-				b.Background(a.pal.hover)
+				b.BorderColor(a.pal.accent)
 			}
 			if b.Clicked() {
 				a.homeState.selected = ""
 			}
 		})
 		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Padding(14, 16, 18, 16).Gap(14).Children(func() {
+			ui.Column(c).FillWidth().Padding(14, 16, 18, 16).Gap(12).Children(func() {
 				a.dishHero(c, row)
 				a.dishFlags(c, row)
 				a.dishInfoSection(c, row)
@@ -593,7 +655,8 @@ func (a *nativeApp) dishPanel(c *ui.Context, row *cookFoodRow, width float32) {
 }
 
 func (a *nativeApp) dishHero(c *ui.Context, row *cookFoodRow) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Padding(14, 16).Height(120).
+		Background(a.pal.accentSoft).Radius(14).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			ui.Text(c, "料理 · "+cookTierLabel(row.Food.TierLevel)).FontSize(11).Bold().TextColor(a.pal.accent)
 			ui.Text(c, row.Food.Name).FontSize(19).Bold().LineHeight(1.3).Margin(4, 0, 5, 0)
@@ -608,37 +671,54 @@ func (a *nativeApp) dishHero(c *ui.Context, row *cookFoodRow) {
 					if row.MatchedTag != "" {
 						tag = row.MatchedTag
 					}
-					ui.Text(c, fmt.Sprintf("%s ×%.2f", tag, row.MarketMult)).FontSize(11).TextColor(a.pal.muted).
-						Padding(1, 7).Radius(999).Background(a.pal.surface)
+					ui.Text(c, fmt.Sprintf("%s ×%.2f", tag, row.MarketMult)).FontSize(11).Bold().
+						TextColor(a.pal.accent).Padding(1, 7).Radius(999).
+						Background(mixColor(a.pal.paper, a.pal.accentSoft, 0.72))
 				}
 				label := "含辅料"
 				if row.IsPureFarm {
 					label = "纯种植"
 				}
-				ui.Text(c, label).FontSize(11).TextColor(a.pal.muted).Padding(1, 7).Radius(999).Background(a.pal.surface)
+				ui.Text(c, label).FontSize(11).Bold().TextColor(a.pal.accent).Padding(1, 7).Radius(999).
+					Background(mixColor(a.pal.paper, a.pal.accentSoft, 0.72))
 			})
 		})
-		a.image(c, nativeDataImagePath(row.Food.Image), 92, 92, nativeInitial(row.Food.Name))
+		ui.Box(c).Width(92).Height(92).Shrink(0).Children(func() {
+			a.image(c, nativeDataImagePath(row.Food.Image), 92, 92, nativeInitial(row.Food.Name))
+		})
+	})
+}
+
+func (a *nativeApp) dishThumb(c *ui.Context, path, name string, size, radius float32) {
+	ui.Box(c).Width(size).Height(size).Background(a.pal.canvas).Radius(radius).Clip().Children(func() {
+		a.image(c, nativeDataImagePath(path), size, size, nativeInitial(name))
 	})
 }
 
 func (a *nativeApp) dishFlags(c *ui.Context, row *cookFoodRow) {
 	ui.Row(c).FillWidth().Wrap().Gap(6).Children(func() {
-		a.dishFlag(c, fmt.Sprintf("每块 %.1f 币/田·时", row.CoinsPerPlotHour), "")
+		a.dishFlag(c, "每块\u00a0", fmt.Sprintf("%.1f", row.CoinsPerPlotHour), "\u00a0币/田·时")
 		if row.ValueMultiplier > 0 {
-			a.dishFlag(c, fmt.Sprintf("加工增值 %.2f×", row.ValueMultiplier), "")
+			a.dishFlag(c, "加工增值\u00a0", fmt.Sprintf("%.2f×", row.ValueMultiplier), "")
 		}
 		if row.InventoryCraftable > 0 {
-			a.dishFlag(c, fmt.Sprintf("库存可做 %s 份", a.fmtCount(row.InventoryCraftable)), "")
+			a.dishFlag(c, "库存可做\u00a0", a.fmtCount(row.InventoryCraftable), "\u00a0份")
 		} else {
-			a.dishFlag(c, "库存不足一份", "")
+			a.dishFlag(c, "库存不足一份", "", "")
 		}
 	})
 }
 
-func (a *nativeApp) dishFlag(c *ui.Context, text, _ string) {
-	ui.Text(c, text).FontSize(11.5).LineHeight(1.6).Padding(2, 9).Radius(999).
-		Background(a.pal.surface).TextColor(a.pal.muted)
+func (a *nativeApp) dishFlag(c *ui.Context, label, value, suffix string) {
+	ui.Row(c).AlignItems(ui.Center).Padding(2, 9).Radius(7).Background(a.pal.canvas).Children(func() {
+		ui.Text(c, label).FontSize(11.5).TextColor(a.pal.muted)
+		if value != "" {
+			ui.Text(c, value).FontSize(11.5).Bold().TextColor(a.pal.ink)
+		}
+		if suffix != "" {
+			ui.Text(c, suffix).FontSize(11.5).TextColor(a.pal.muted)
+		}
+	})
 }
 
 func (a *nativeApp) dishInfoSection(c *ui.Context, row *cookFoodRow) {
@@ -664,33 +744,50 @@ func (a *nativeApp) dishInfoSection(c *ui.Context, row *cookFoodRow) {
 		for _, crop := range row.Crops {
 			crops = append(crops, crop.Name)
 		}
-		info = append(info, [2]string{"主料", fallback(strings.Join(crops, " · "), "—")})
 		for i := 0; i < len(info); i += 2 {
 			begin := i
 			ui.Row(c).FillWidth().Gap(14).Children(func() {
 				for j := begin; j < begin+2 && j < len(info); j++ {
-					ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-						ui.Column(c).FillWidth().Gap(2).Children(func() {
-							ui.Text(c, info[j][0]).FontSize(10.5).TextColor(a.pal.muted).NoWrap()
-							ui.Text(c, info[j][1]).FontSize(12).Bold().LineHeight(1.4)
-						})
-					})
+					a.dishInfoCell(c, info[j][0], info[j][1])
 				}
 			})
 		}
+		a.dishInfoWide(c, "主料", fallback(strings.Join(crops, " · "), "—"))
+	})
+}
+
+func (a *nativeApp) dishInfoCell(c *ui.Context, label, value string) {
+	ui.Box(c).Grow(1).MinWidth(0).Children(func() {
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(7, 0).
+			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+			ui.Text(c, label).Width(72).FontSize(12).TextColor(a.pal.muted).NoWrap()
+			ui.Text(c, value).Grow(1).FontSize(13)
+		})
+	})
+}
+
+func (a *nativeApp) dishInfoWide(c *ui.Context, label, value string) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(7, 0).
+		BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+		ui.Text(c, label).Width(72).FontSize(12).TextColor(a.pal.muted).NoWrap()
+		ui.Text(c, value).Grow(1).FontSize(13)
 	})
 }
 
 func (a *nativeApp) dishCraftSection(c *ui.Context, row *cookFoodRow) {
 	ui.Column(c).FillWidth().Gap(8).Children(func() {
 		ui.Text(c, "制作份数").FontSize(13).Bold().TextColor(a.pal.accent)
-		ui.Row(c).FillWidth().Padding(10, 12).Gap(8).Background(a.pal.surface).Radius(11).AlignItems(ui.Center).Wrap().Children(func() {
-			ui.Text(c, "份数").FontSize(12).TextColor(a.pal.muted).NoWrap()
-			ui.NumberInput(c, &a.homeState.crafts, 1, 999, 1).Width(96)
+		ui.Row(c).FillWidth().Padding(10, 12).Gap(14).Background(a.pal.paper).Border(1, a.pal.line).
+			Radius(14).AlignItems(ui.Center).Wrap().Children(func() {
+			ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
+				ui.Text(c, "份数").FontSize(13).TextColor(a.pal.muted).NoWrap()
+				ui.Box(c).Width(60).Shrink(0).Children(func() {
+					a.numberField(c, "crafts", &a.homeState.crafts, 1, 999, 52, 13, 30, 8, 4)
+				})
+			})
 			ui.Checkbox(c, &a.homeState.deduct, "抵扣库存")
 			ui.Text(c, fmt.Sprintf("合计 %s · %s 币", cookPlotHoursText(row.TotalPlotHours*a.homeState.crafts),
-				a.fmtCount(row.EffectivePrice*a.homeState.crafts))).FontSize(11).TextColor(a.pal.muted).NoWrap().
-				FillWidth().TextAlign(ui.End)
+				a.fmtCount(row.EffectivePrice*a.homeState.crafts))).FontSize(12).TextColor(a.pal.muted).NoWrap()
 		})
 	})
 }
@@ -703,14 +800,15 @@ func (a *nativeApp) dishMaterialSection(c *ui.Context, row *cookFoodRow) {
 			ui.Text(c, "这个料理没有配方数据。").FontSize(12).TextColor(a.pal.muted)
 			return
 		}
-		ui.Column(c).FillWidth().Border(1, a.pal.line).Radius(12).Clip().Children(func() {
-			ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Background(a.pal.surface).Children(func() {
-				a.dishCell(c, "材料", 46, false)
-				a.dishCell(c, "需要", 18, true)
-				a.dishCell(c, "库存", 18, true)
-				a.dishCell(c, "还缺", 18, true)
+		ui.Column(c).FillWidth().Border(1, a.pal.line).Radius(14).Clip().Children(func() {
+			ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Background(a.pal.paper).
+				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+				a.dishHeadCell(c, "材料", 46, false)
+				a.dishHeadCell(c, "需要", 18, true)
+				a.dishHeadCell(c, "库存", 18, true)
+				a.dishHeadCell(c, "还缺", 18, true)
 			})
-			for _, item := range plan.Rows {
+			for i, item := range plan.Rows {
 				need := item.Qty
 				stock := 0.0
 				missing := 0.0
@@ -723,8 +821,8 @@ func (a *nativeApp) dishMaterialSection(c *ui.Context, row *cookFoodRow) {
 					}
 					missing = math.Max(0, need-stock)
 				}
-				ui.Row(c).FillWidth().Height(30).AlignItems(ui.Center).
-					BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+				ui.Row(c).FillWidth().Height(40).AlignItems(ui.Center).
+					BorderWidth(0, 0, borderBottom(i == len(plan.Rows)-1), 0).BorderColor(a.pal.line).Children(func() {
 					a.dishCell(c, item.Name, 46, false)
 					a.dishCell(c, cookFmtQty(need), 18, true)
 					stockText := "—"
@@ -736,9 +834,8 @@ func (a *nativeApp) dishMaterialSection(c *ui.Context, row *cookFoodRow) {
 					if a.homeState.deduct && missing > 0 {
 						missingText = cookFmtQty(missing)
 					}
-					cell := ui.Box(c).Width(90).Padding(4, 8)
-					cell.Children(func() {
-						text := ui.Text(c, missingText).FontSize(11.5).TextAlign(ui.End).NoWrap()
+					ui.Box(c).Grow(18).Padding(11, 14).Children(func() {
+						text := ui.Text(c, missingText).FontSize(13).TextAlign(ui.End).NoWrap()
 						if a.homeState.deduct && missing > 0 {
 							text.TextColor(a.pal.accent).Bold()
 						}
@@ -749,9 +846,26 @@ func (a *nativeApp) dishMaterialSection(c *ui.Context, row *cookFoodRow) {
 	})
 }
 
+func (a *nativeApp) dishHeadCell(c *ui.Context, text string, percent float32, right bool) {
+	box := ui.Box(c).Grow(percent).Padding(10, 14)
+	if right {
+		box.AlignItems(ui.End)
+	}
+	box.Children(func() {
+		t := ui.Text(c, text).FontSize(12).Bold().TextColor(a.pal.muted).NoWrap().Ellipsis(text)
+		if right {
+			t.TextAlign(ui.End)
+		}
+	})
+}
+
 func (a *nativeApp) dishCell(c *ui.Context, text string, percent float32, right bool) {
-	ui.Box(c).Grow(percent).Padding(4, 8).Children(func() {
-		t := ui.Text(c, text).FontSize(11.5).NoWrap().Ellipsis(text)
+	box := ui.Box(c).Grow(percent).Padding(11, 14)
+	if right {
+		box.AlignItems(ui.End)
+	}
+	box.Children(func() {
+		t := ui.Text(c, text).FontSize(13).NoWrap().Ellipsis(text)
 		if right {
 			t.TextAlign(ui.End)
 		}
@@ -769,13 +883,14 @@ func (a *nativeApp) dishShortageSection(c *ui.Context, row *cookFoodRow) {
 			ui.Text(c, "库存够做，没有缺料。").FontSize(12).TextColor(a.pal.muted).Padding(6, 0)
 			return
 		}
-		ui.Column(c).FillWidth().Border(1, a.pal.line).Radius(12).Clip().Children(func() {
-			ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Background(a.pal.surface).Children(func() {
-				a.dishCell(c, "材料", 56, false)
-				a.dishCell(c, "类型", 22, false)
-				a.dishCell(c, "还缺", 22, true)
+		ui.Column(c).FillWidth().Border(1, a.pal.line).Radius(14).Clip().Children(func() {
+			ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Background(a.pal.paper).
+				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+				a.dishHeadCell(c, "材料", 56, false)
+				a.dishHeadCell(c, "类型", 22, false)
+				a.dishHeadCell(c, "还缺", 22, true)
 			})
-			for _, item := range plan.Shortage {
+			for i, item := range plan.Shortage {
 				kind := "材料"
 				switch item.Kind {
 				case "crop":
@@ -783,8 +898,8 @@ func (a *nativeApp) dishShortageSection(c *ui.Context, row *cookFoodRow) {
 				case "semi":
 					kind = "半成品"
 				}
-				ui.Row(c).FillWidth().Height(30).AlignItems(ui.Center).
-					BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+				ui.Row(c).FillWidth().Height(40).AlignItems(ui.Center).
+					BorderWidth(0, 0, borderBottom(i == len(plan.Shortage)-1), 0).BorderColor(a.pal.line).Children(func() {
 					a.dishCell(c, item.Name, 56, false)
 					a.dishCell(c, kind, 22, false)
 					a.dishCell(c, cookFmtQty(item.Qty), 22, true)
@@ -838,8 +953,8 @@ func (a *nativeApp) homeCrops(c *ui.Context) {
 	sort.SliceStable(rows, func(i, j int) bool {
 		return rows[i].Metrics.PlotHoursPerUnit < rows[j].Metrics.PlotHoursPerUnit
 	})
-	ui.Column(c).Grow(1).MinHeight(0).Gap(12).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Children(func() {
+	ui.Column(c).FillWidth().Gap(14).Children(func() {
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
 			ui.Row(c).Gap(6).Children(func() {
 				for i, label := range []string{"全部种子", "只能种良田"} {
 					index := i
@@ -847,10 +962,12 @@ func (a *nativeApp) homeCrops(c *ui.Context) {
 				}
 			})
 			ui.Box(c).Grow(1)
-			ui.SearchField(c, &a.homeState.cropQuery).Width(280).Placeholder("搜索作物或种子")
+			ui.SearchField(c, &a.homeState.cropQuery).Width(280).Height(32).FontSize(13).
+				Background(a.pal.canvas).Border(1, a.pal.line).Radius(8).Padding(7, 10).
+				Placeholder("搜索作物或种子")
 		})
-		ui.Column(c).Grow(1).FillWidth().MinHeight(0).Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Clip().Children(func() {
-			ui.Row(c).FillWidth().Height(41).AlignItems(ui.Center).
+		ui.Column(c).FillWidth().Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Clip().Children(func() {
+			ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Background(a.pal.paper).
 				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
 				a.cropHeaderCell(c, "种子", 30, false)
 				a.cropHeaderCell(c, "田地", 16, false)
@@ -858,49 +975,51 @@ func (a *nativeApp) homeCrops(c *ui.Context) {
 				a.cropHeaderCell(c, "有效亩产", 16, true)
 				a.cropHeaderCell(c, "田·时 / 份", 22, true)
 			})
-			ui.Scroll(c).Grow(1).Children(func() {
-				ui.Column(c).FillWidth().Children(func() {
-					for _, seed := range rows {
-						ui.Row(c).FillWidth().Height(44).AlignItems(ui.Center).
-							BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-							ui.Box(c).Grow(30).Padding(8, 14).Children(func() {
-								ui.Column(c).FillWidth().Gap(2).Children(func() {
-									ui.Text(c, seed.Seed.Name).FontSize(13).Bold().Ellipsis(seed.Seed.Name)
-									ui.Text(c, seed.Metrics.CropName).FontSize(11).TextColor(a.pal.muted).Ellipsis(seed.Metrics.CropName)
-								})
-							})
-							ui.Box(c).Grow(16).Padding(8, 14).Children(func() {
-								ui.Text(c, strings.Join(seed.Seed.Fields, " / ")).FontSize(12).TextColor(a.pal.muted).NoWrap().Ellipsis(strings.Join(seed.Seed.Fields, " / "))
-							})
-							ui.Box(c).Grow(16).Padding(8, 14).Children(func() {
-								text := "—"
-								if seed.Metrics.EffGrowMin > 0 {
-									text = fmt.Sprintf("%.0f 分", seed.Metrics.EffGrowMin)
-								}
-								ui.Text(c, text).FontSize(12).TextAlign(ui.End).NoWrap()
-							})
-							ui.Box(c).Grow(16).Padding(8, 14).Children(func() {
-								text := "—"
-								if seed.Metrics.EffYield > 0 {
-									text = cookFmtQty(math.Round(seed.Metrics.EffYield*100) / 100)
-								}
-								ui.Text(c, text).FontSize(12).TextAlign(ui.End).NoWrap()
-							})
-							ui.Box(c).Grow(22).Padding(8, 14).Children(func() {
-								ui.Text(c, cookPlotHoursText(seed.Metrics.PlotHoursPerUnit)).FontSize(12).TextAlign(ui.End).NoWrap()
+			ui.Column(c).FillWidth().Children(func() {
+				for i, seed := range rows {
+					ui.Row(c).FillWidth().AlignItems(ui.Center).
+						BorderWidth(0, 0, borderBottom(i == len(rows)-1), 0).BorderColor(a.pal.line).Children(func() {
+						ui.Box(c).Grow(30).Padding(11, 14).Children(func() {
+							ui.Column(c).FillWidth().Gap(2).Children(func() {
+								ui.Text(c, seed.Seed.Name).FontSize(13).Bold().Ellipsis(seed.Seed.Name)
+								ui.Text(c, seed.Metrics.CropName).FontSize(12).TextColor(a.pal.muted).Ellipsis(seed.Metrics.CropName)
 							})
 						})
-					}
-				})
+						ui.Box(c).Grow(16).Padding(11, 14).Children(func() {
+							ui.Text(c, strings.Join(seed.Seed.Fields, " / ")).FontSize(13).NoWrap().Ellipsis(strings.Join(seed.Seed.Fields, " / "))
+						})
+						ui.Box(c).Grow(16).Padding(11, 14).AlignItems(ui.End).Children(func() {
+							text := "—"
+							if seed.Metrics.EffGrowMin > 0 {
+								text = fmt.Sprintf("%.0f 分", seed.Metrics.EffGrowMin)
+							}
+							ui.Text(c, text).FontSize(13).TextAlign(ui.End).NoWrap()
+						})
+						ui.Box(c).Grow(16).Padding(11, 14).AlignItems(ui.End).Children(func() {
+							text := "—"
+							if seed.Metrics.EffYield > 0 {
+								text = cookFmtQty(math.Round(seed.Metrics.EffYield*100) / 100)
+							}
+							ui.Text(c, text).FontSize(13).TextAlign(ui.End).NoWrap()
+						})
+						ui.Box(c).Grow(22).Padding(11, 14).AlignItems(ui.End).Children(func() {
+							ui.Text(c, cookPlotHoursText(seed.Metrics.PlotHoursPerUnit)).FontSize(13).TextAlign(ui.End).NoWrap()
+						})
+					})
+				}
 			})
 		})
 		ui.Text(c, "有效亩产已按当前良田比例、土壤科技折算；生长时间为提速后的估算。").
-			FontSize(11.5).TextColor(a.pal.muted)
+			FontSize(12).TextColor(a.pal.muted)
 	})
 }
 
 func (a *nativeApp) cropHeaderCell(c *ui.Context, label string, weight float32, right bool) {
-	ui.Box(c).Grow(weight).Padding(8, 14).Children(func() {
+	box := ui.Box(c).Grow(weight).Padding(10, 14)
+	if right {
+		box.AlignItems(ui.End)
+	}
+	box.Children(func() {
 		text := ui.Text(c, label).FontSize(12).Bold().TextColor(a.pal.muted).NoWrap()
 		if right {
 			text.TextAlign(ui.End)
@@ -912,39 +1031,43 @@ func (a *nativeApp) cropHeaderCell(c *ui.Context, label string, weight float32, 
 
 func (a *nativeApp) homePlan(c *ui.Context) {
 	plan := a.recommend()
-	ui.Column(c).Grow(1).MinHeight(0).Gap(12).Children(func() {
+	ui.Column(c).FillWidth().Gap(14).Children(func() {
 		a.planHead(c, plan)
 		a.marketStrip(c)
 		if a.homeState.noticeText != "" {
-			ui.Text(c, a.homeState.noticeText).FontSize(11.5).TextColor(a.pal.muted)
+			ui.Text(c, a.homeState.noticeText).FontSize(12).TextColor(a.pal.muted)
 		}
 		width, _ := c.Size()
-		ui.Row(c).FillWidth().Gap(12).Children(func() {
-			a.homeMetric(c, "预计收入", a.fmtCount(plan.TotalCoins)+" 币", fmt.Sprintf("%.1f 份料理", plan.TotalDishes))
+		planMetricWidth := (width - 80 - 12) / 2
+		ui.Row(c).FillWidth().Height(100).Margin(5, 0, 5, 0).Gap(12).AlignItems(ui.Stretch).Children(func() {
+			a.homeMetric(c, "预计收入", a.fmtCount(plan.TotalCoins)+" 币", fmt.Sprintf("%.1f 份料理", plan.TotalDishes), planMetricWidth)
 			a.homeMetric(c, "田·时占用", fmt.Sprintf("%.1f / %.0f 田·时", plan.UsedPlotHours, plan.BudgetPlotHours),
-				fmt.Sprintf("%d 块 × %.0f 小时", a.settings.NormalPlots+a.settings.FertilePlots, a.homeState.planHours))
+				fmt.Sprintf("%d 块 × %.0f 小时", a.settings.NormalPlots+a.settings.FertilePlots, a.homeState.planHours), planMetricWidth)
 		})
-		ui.Row(c).FillWidth().Wrap().Gap(16).AlignItems(ui.Center).Children(func() {
-			ui.Checkbox(c, &a.homeState.planUseStock, "用现有库存")
-			ui.Checkbox(c, &a.homeState.planShopSeeds, "计入每日买种")
-			ui.Checkbox(c, &a.homeState.planAllowAux, "允许缺辅助料")
-			ui.Checkbox(c, &a.homeState.planBoosted, "只看行情加成")
-			ui.Text(c, fmt.Sprintf("%d 种料理 · %d 种种子", len(plan.Dishes), len(plan.Plants))).
-				FontSize(11.5).TextColor(a.pal.muted)
-		})
-		ui.Row(c).Grow(1).MinHeight(0).Gap(14).AlignItems(ui.Stretch).Clip().Children(func() {
-			a.planDishPanel(c, plan, width/2-7)
-			a.planPlantPanel(c, plan, width/2-7)
+		ui.Column(c).FillWidth().Gap(6).Children(func() {
+			ui.Row(c).FillWidth().Padding(12, 16).Background(a.pal.paper).Border(1, a.pal.line).Radius(14).
+				Wrap().Gap(14).AlignItems(ui.Center).Children(func() {
+				ui.Checkbox(c, &a.homeState.planUseStock, "用现有库存")
+				ui.Checkbox(c, &a.homeState.planShopSeeds, "计入每日买种")
+				ui.Checkbox(c, &a.homeState.planAllowAux, "允许缺辅助料")
+				ui.Checkbox(c, &a.homeState.planBoosted, "只看行情加成")
+				ui.Text(c, fmt.Sprintf("%d 种料理 · %d 种种子", len(plan.Dishes), len(plan.Plants))).
+					FontSize(12).TextColor(a.pal.muted)
+			})
+			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Stretch).Children(func() {
+				a.planDishPanel(c, plan, width/2-6)
+				a.planPlantPanel(c, plan, width/2-6)
+			})
 		})
 		ui.Text(c, "推荐按「单位田·时收益」贪心排产，受地块剩余时间、每日买种上限和库存约束；出现截断时只排得下一部分。").
-			FontSize(11.5).TextColor(a.pal.muted)
+			FontSize(12).TextColor(a.pal.muted)
 	})
 }
 
 func (a *nativeApp) planHead(c *ui.Context, plan *cookPlan) {
-	ui.Row(c).FillWidth().AlignItems(ui.End).Gap(16).Padding(2, 0, 0, 0).Children(func() {
-		ui.Column(c).Grow(1).Gap(4).Children(func() {
-			ui.Text(c, "种植与加工推荐").FontSize(18).Bold()
+	ui.Row(c).FillWidth().AlignItems(ui.End).Gap(16).Wrap().Children(func() {
+		ui.Column(c).Grow(1).Gap(1).Children(func() {
+			ui.Text(c, "种植与加工推荐").FontSize(16).Bold()
 			summary := "按当前田地、库存和计划时长排田。"
 			if plan.Truncated {
 				summary = "排到计划上限后被截断，下面的结果是已排下的部分。"
@@ -952,21 +1075,23 @@ func (a *nativeApp) planHead(c *ui.Context, plan *cookPlan) {
 			ui.Text(c, summary).FontSize(12).TextColor(a.pal.muted)
 		})
 		ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-			ui.Text(c, "计划时长").FontSize(12.5).TextColor(a.pal.muted)
-			ui.NumberInput(c, &a.homeState.planHours, 1, 48, 1).Width(110)
-			ui.Text(c, "小时").FontSize(12.5).TextColor(a.pal.muted)
+			ui.Text(c, "计划时长").FontSize(13).TextColor(a.pal.muted)
+			ui.Box(c).Width(70).Shrink(0).Children(func() {
+				a.numberField(c, "planHours", &a.homeState.planHours, 1, 48, 62, 13, 30, 8, 4)
+			})
+			ui.Text(c, "小时").FontSize(13).TextColor(a.pal.muted)
 			ui.ButtonBase(c).Padding(7, 14).Radius(9).Background(a.pal.accentFill).Cursor(ui.CursorPointer).
 				Children(func() {
-					ui.Text(c, "重算").FontSize(12.5).Bold().TextColor(ui.Hex("#ffffff"))
+					ui.Text(c, "重算").FontSize(13).Bold().TextColor(ui.Hex("#ffffff"))
 				})
 		})
 	})
 }
 
 func (a *nativeApp) marketStrip(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Wrap().Gap(10).Padding(8, 12).
-		Background(a.pal.surface).Radius(12).Children(func() {
-		ui.Text(c, "今日特价").FontSize(11.5).Bold().TextColor(a.pal.muted).NoWrap()
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Wrap().Gap(8).Padding(10, 14).Margin(6, 0, 16, 0).
+		Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Children(func() {
+		ui.Text(c, "今日特价").FontSize(12.5).TextColor(a.pal.muted).NoWrap()
 		var tags []string
 		for tag, value := range a.settings.MarketBoosts {
 			if value > 1 {
@@ -975,44 +1100,46 @@ func (a *nativeApp) marketStrip(c *ui.Context) {
 		}
 		sort.Strings(tags)
 		if len(tags) == 0 {
-			ui.Text(c, "没有加成").FontSize(11.5).TextColor(a.pal.muted)
+			ui.Text(c, "没有加成").FontSize(12.5).TextColor(a.pal.muted)
 		} else {
 			for _, tag := range tags {
-				ui.Text(c, tag).FontSize(11).TextColor(a.pal.muted).Padding(2, 8).Radius(999).Background(a.pal.paper)
+				ui.Text(c, tag).FontSize(12.5).Bold().TextColor(a.pal.accent).
+					Padding(0, 7).Radius(999).Background(a.pal.accentSoft)
 			}
 		}
-		ui.Text(c, "明日").FontSize(11.5).Bold().TextColor(a.pal.muted)
+		ui.Text(c, "明日").FontSize(12.5).TextColor(a.pal.muted)
 		tomorrow := "—"
 		if len(a.settings.TomorrowTags) > 0 {
 			tomorrow = strings.Join(a.settings.TomorrowTags, " · ")
 		}
-		ui.Text(c, tomorrow).FontSize(11.5).TextColor(a.pal.muted)
+		ui.Text(c, tomorrow).FontSize(12.5).TextColor(a.pal.ink)
 		date := "未同步"
 		if a.settings.MarketDate != "" {
 			date = "同步 " + a.settings.MarketDate
 		}
-		ui.Text(c, date).FontSize(11).TextColor(a.pal.muted)
+		ui.Text(c, date).FontSize(12.5).TextColor(a.pal.muted)
 		ui.Box(c).Grow(1)
 		labels := []string{"今日实价", "明日预估", "手动倍率"}
-		ui.Select(c, &a.homeState.marketLabel, labels).FontSize(11.5)
+		ui.Select(c, &a.homeState.marketLabel, labels).FontSize(12).Height(26).
+			Background(a.pal.canvas).Border(1, a.pal.line).Radius(8).Padding(0, 6)
 		a.applyMarketLabel()
 		if a.homeState.marketLabel == "手动倍率" {
-			ui.NumberInput(c, &a.homeState.multiplier, 1, 3, 0.05).Width(96)
+			a.numberField(c, "multiplier", &a.homeState.multiplier, 1, 3, 64, 12, 26, 6, 2)
 		}
 		sync := ui.ButtonBase(c).Padding(4, 10).Radius(8).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
-			ui.Text(c, "同步").FontSize(11.5)
+			ui.Text(c, "同步").FontSize(12).TextColor(a.pal.ink)
 		})
 		if sync.Hovered() {
-			sync.Background(a.pal.hover)
+			sync.BorderColor(a.pal.accent)
 		}
 		if sync.Clicked() {
 			a.syncMarket()
 		}
 		clear := ui.ButtonBase(c).Padding(4, 10).Radius(8).Border(1, a.pal.line).Background(ui.Transparent).Children(func() {
-			ui.Text(c, "清空").FontSize(11.5).TextColor(a.pal.muted)
+			ui.Text(c, "清空").FontSize(12).TextColor(a.pal.muted)
 		})
 		if clear.Hovered() {
-			clear.Background(a.pal.hover)
+			clear.BorderColor(a.pal.accent)
 		}
 		if clear.Clicked() {
 			a.settings.MarketBoosts = map[string]float64{}
@@ -1103,92 +1230,140 @@ func (a *nativeApp) syncMarket() {
 }
 
 func (a *nativeApp) planDishPanel(c *ui.Context, plan *cookPlan, width float32) {
-	ui.Column(c).Width(width).FillHeight().MinHeight(0).Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Clip().Children(func() {
-		ui.Text(c, "排产料理").FontSize(14).Bold().Padding(12, 14, 8, 14)
-		ui.Row(c).FillWidth().Height(32).AlignItems(ui.Center).Background(a.pal.surface).BorderWidth(1, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-			a.planCell(c, "料理", 52, false)
-			a.planCell(c, "份数", 16, true)
-			a.planCell(c, "收入", 16, true)
-			a.planCell(c, "来源", 16, true)
+	ui.Column(c).Width(width).Padding(14, 16).Gap(10).
+		Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Clip().Children(func() {
+		ui.Text(c, "排产料理").FontSize(14).Bold()
+		ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Background(a.pal.paper).
+			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+			a.planHeadCell(c, "料理", 52, false)
+			a.planHeadCell(c, "份数", 16, true)
+			a.planHeadCell(c, "收入", 16, true)
+			a.planHeadCell(c, "来源", 16, true)
 		})
-		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
-				if len(plan.Dishes) == 0 {
-					reason := "当前条件下排不出料理，试试放宽库存或买种限制。"
-					if a.homeState.planBoosted {
-						reason = "「只看行情加成」开着，但当前没有命中加成标签的料理。"
-					}
-					ui.Text(c, reason).FontSize(12).TextColor(a.pal.muted).Padding(12, 14)
-					return
+		ui.Column(c).FillWidth().Children(func() {
+			if len(plan.Dishes) == 0 {
+				reason := "当前条件下排不出料理，试试放宽库存或买种限制。"
+				if a.homeState.planBoosted {
+					reason = "「只看行情加成」开着，但当前没有命中加成标签的料理。"
 				}
-				for i, item := range plan.Dishes {
-					if i >= 12 {
-						break
-					}
-					origin := "纯库存"
-					if item.StockOnly > 0 && item.FarmCrafts > 0 {
-						origin = "库存+种植"
-					} else if item.FarmCrafts > 0 {
-						origin = "新种植"
-					}
-					ui.Row(c).FillWidth().Height(32).AlignItems(ui.Center).
-						BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-						name := item.Food.Food.Name
-						if item.Food.MatchedTag != "" && item.Food.MarketMult > 1 {
-							name += " 特价"
-						}
-						a.planCell(c, name, 52, false)
-						a.planCell(c, fmt.Sprintf("≈ %s", a.fmtCount(math.Round(item.Qty))), 16, true)
-						a.planCell(c, a.fmtCount(item.Revenue), 16, true)
-						a.planCell(c, origin, 16, true)
-					})
+				ui.Text(c, reason).FontSize(12).TextColor(a.pal.muted)
+				return
+			}
+			lastDish := len(plan.Dishes)
+			if lastDish > 12 {
+				lastDish = 12
+			}
+			for i, item := range plan.Dishes {
+				if i >= 12 {
+					break
 				}
-			})
+				origin := "纯库存"
+				if item.StockOnly > 0 && item.FarmCrafts > 0 {
+					origin = "库存+种植"
+				} else if item.FarmCrafts > 0 {
+					origin = "新种植"
+				}
+				ui.Row(c).FillWidth().Height(40).AlignItems(ui.Center).
+					BorderWidth(0, 0, borderBottom(i == lastDish-1), 0).BorderColor(a.pal.line).Children(func() {
+					name := item.Food.Food.Name
+					deal := item.Food.MatchedTag != "" && item.Food.MarketMult > 1
+					a.planDishNameCell(c, name, deal, 52)
+					a.planCell(c, fmt.Sprintf("≈ %s", a.fmtCount(math.Round(item.Qty))), 16, true)
+					a.planCell(c, a.fmtCount(item.Revenue), 16, true)
+					a.planCellMuted(c, origin, 16, true)
+				})
+			}
 		})
 	})
 }
 
 func (a *nativeApp) planPlantPanel(c *ui.Context, plan *cookPlan, width float32) {
-	ui.Column(c).Width(width).FillHeight().MinHeight(0).Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Clip().Children(func() {
-		ui.Text(c, "需要种的种子").FontSize(14).Bold().Padding(12, 14, 8, 14)
-		ui.Row(c).FillWidth().Height(32).AlignItems(ui.Center).Background(a.pal.surface).BorderWidth(1, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-			a.planCell(c, "种子", 44, false)
-			a.planCell(c, "播种", 14, true)
-			a.planCell(c, "预计收获", 14, true)
-			a.planCell(c, "买种", 18, true)
-			a.planCell(c, "建议块数", 14, true)
+	ui.Column(c).Width(width).Padding(14, 16).Gap(10).
+		Background(a.pal.paper).Border(1, a.pal.line).Radius(14).Clip().Children(func() {
+		ui.Text(c, "需要种的种子").FontSize(14).Bold()
+		ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Background(a.pal.paper).
+			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+			a.planHeadCell(c, "种子", 44, false)
+			a.planHeadCell(c, "播种", 14, true)
+			a.planHeadCell(c, "预计收获", 14, true)
+			a.planHeadCell(c, "买种", 18, true)
+			a.planHeadCell(c, "建议块数", 14, true)
 		})
-		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
-				if len(plan.Plants) == 0 {
-					ui.Text(c, "这一轮不需要新种植。").FontSize(12).TextColor(a.pal.muted).Padding(12, 14)
-					return
+		ui.Column(c).FillWidth().Children(func() {
+			if len(plan.Plants) == 0 {
+				ui.Text(c, "这一轮不需要新种植。").FontSize(12).TextColor(a.pal.muted)
+				return
+			}
+			lastPlant := len(plan.Plants)
+			if lastPlant > 12 {
+				lastPlant = 12
+			}
+			for i, item := range plan.Plants {
+				if i >= 12 {
+					break
 				}
-				for i, item := range plan.Plants {
-					if i >= 12 {
-						break
-					}
-					buy := "库存"
-					if item.FromShop > 0 {
-						buy = fmt.Sprintf("%.0f 包 / %s 币", item.ShopPacks, a.fmtCount(item.ShopCost))
-					}
-					ui.Row(c).FillWidth().Height(32).AlignItems(ui.Center).
-						BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-						a.planCell(c, item.Seed.Seed.Name, 44, false)
-						a.planCell(c, a.fmtCount(item.SeedsUsed), 14, true)
-						a.planCell(c, a.fmtCount(item.EstHarvest), 14, true)
-						a.planCell(c, buy, 18, true)
-						a.planCell(c, fmt.Sprintf("%.1f", item.SuggestedPlots), 14, true)
-					})
+				buy := "库存"
+				if item.FromShop > 0 {
+					buy = fmt.Sprintf("%.0f 包 / %s 币", item.ShopPacks, a.fmtCount(item.ShopCost))
 				}
-			})
+				ui.Row(c).FillWidth().Height(40).AlignItems(ui.Center).
+					BorderWidth(0, 0, borderBottom(i == lastPlant-1), 0).BorderColor(a.pal.line).Children(func() {
+					a.planCell(c, item.Seed.Seed.Name, 44, false)
+					a.planCell(c, a.fmtCount(item.SeedsUsed), 14, true)
+					a.planCell(c, a.fmtCount(item.EstHarvest), 14, true)
+					a.planCell(c, buy, 18, true)
+					a.planCell(c, fmt.Sprintf("%.1f", item.SuggestedPlots), 14, true)
+				})
+			}
+		})
+	})
+}
+
+func (a *nativeApp) planHeadCell(c *ui.Context, text string, percent float32, right bool) {
+	box := ui.Box(c).Grow(percent).Padding(10, 14)
+	if right {
+		box.AlignItems(ui.End)
+	}
+	box.Children(func() {
+		t := ui.Text(c, text).FontSize(12).TextColor(a.pal.muted).NoWrap().Ellipsis(text)
+		if right {
+			t.TextAlign(ui.End)
+		}
+	})
+}
+
+func (a *nativeApp) planDishNameCell(c *ui.Context, name string, deal bool, percent float32) {
+	ui.Box(c).Grow(percent).Padding(11, 14).Children(func() {
+		ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
+			ui.Text(c, name).FontSize(13).NoWrap().Ellipsis(name)
+			if deal {
+				ui.Text(c, "特价").FontSize(11).Bold().TextColor(a.pal.accent).
+					Padding(0, 6).Radius(999).Background(a.pal.accentSoft)
+			}
 		})
 	})
 }
 
 func (a *nativeApp) planCell(c *ui.Context, text string, percent float32, right bool) {
-	ui.Box(c).Grow(percent).Padding(4, 10).Children(func() {
-		t := ui.Text(c, text).FontSize(11.5).NoWrap().Ellipsis(text)
+	box := ui.Box(c).Grow(percent).Padding(11, 14)
+	if right {
+		box.AlignItems(ui.End)
+	}
+	box.Children(func() {
+		t := ui.Text(c, text).FontSize(13).NoWrap().Ellipsis(text)
+		if right {
+			t.TextAlign(ui.End)
+		}
+	})
+}
+
+func (a *nativeApp) planCellMuted(c *ui.Context, text string, percent float32, right bool) {
+	box := ui.Box(c).Grow(percent).Padding(11, 14)
+	if right {
+		box.AlignItems(ui.End)
+	}
+	box.Children(func() {
+		t := ui.Text(c, text).FontSize(12).TextColor(a.pal.muted).NoWrap().Ellipsis(text)
 		if right {
 			t.TextAlign(ui.End)
 		}
@@ -1224,68 +1399,80 @@ func (a *nativeApp) openProduction() {
 
 func (a *nativeApp) productionDialog(c *ui.Context) {
 	ui.Modal(c, &a.homeState.productionOpen, func() {
-		ui.Column(c).Width(620).Padding(24).Gap(16).Background(a.pal.paper).Border(1, a.pal.line).Radius(20).Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "奇波与科技").FontSize(21).Bold()
+		ui.Column(c).Width(588).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
+			ui.Row(c).FillWidth().Padding(14, 18).AlignItems(ui.Center).
+				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+				ui.Text(c, "奇波与科技").FontSize(20).Bold()
 				ui.Box(c).Grow(1)
-				close := ui.ButtonBase(c).Width(30).Height(30).Radius(8).Justify(ui.Center).AlignItems(ui.Center).
-					Background(a.pal.paper).Children(func() {
-					ui.Text(c, "×").FontSize(18).TextColor(a.pal.muted)
+				close := ui.ButtonBase(c).Padding(3, 9).Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
+					ui.Text(c, "×").FontSize(16).LineHeight(1).TextColor(a.pal.muted)
 				})
 				if close.Hovered() {
-					close.Background(a.pal.surface)
+					close.BorderColor(a.pal.accent)
 				}
 				if close.Clicked() {
 					a.homeState.productionOpen = false
 				}
 			})
-			ui.Row(c).FillWidth().Wrap().Gap(14).Children(func() {
-				a.productionField(c, "作物成熟提速 %", &a.homeState.prodFarm, 0, 100)
-				a.productionField(c, "加工提速 %", &a.homeState.prodCraft, 0, 100)
-				a.productionField(c, "种植先锋 %", &a.homeState.prodPlant, 0, 60)
-				a.productionField(c, "浇水先锋 %", &a.homeState.prodWater, 0, 60)
-				a.productionField(c, "浇水提速 %", &a.homeState.prodWaterSpeed, 0, 100)
-				a.productionField(c, "省种 %", &a.homeState.prodSeedSave, 0, 80)
-				ui.Column(c).Width(190).Gap(4).Children(func() {
-					ui.Text(c, "土壤科技").FontSize(12).TextColor(a.pal.muted)
-					ui.Select(c, &a.homeState.prodSoilLabel, []string{"未解锁", "Ⅰ +0.1 亩产", "Ⅱ +0.2 亩产"}).FontSize(12.5)
-					switch a.homeState.prodSoilLabel {
-					case "Ⅱ +0.2 亩产":
-						a.homeState.prodSoil = 2
-					case "Ⅰ +0.1 亩产":
-						a.homeState.prodSoil = 1
-					default:
-						a.homeState.prodSoil = 0
+			ui.Column(c).FillWidth().Padding(16, 18, 20, 18).Gap(14).Children(func() {
+				ui.Row(c).FillWidth().Wrap().Gap(14).Children(func() {
+					a.productionField(c, "作物成熟提速 %", "prodFarm", &a.homeState.prodFarm, 0, 100)
+					a.productionField(c, "加工提速 %", "prodCraft", &a.homeState.prodCraft, 0, 100)
+					a.productionField(c, "种植先锋 %", "prodPlant", &a.homeState.prodPlant, 0, 60)
+					a.productionField(c, "浇水先锋 %", "prodWater", &a.homeState.prodWater, 0, 60)
+					a.productionField(c, "浇水提速 %", "prodWaterSpeed", &a.homeState.prodWaterSpeed, 0, 100)
+					a.productionField(c, "省种 %", "prodSeedSave", &a.homeState.prodSeedSave, 0, 80)
+					ui.Row(c).Width(190).AlignItems(ui.Center).Gap(6).Children(func() {
+						ui.Text(c, "土壤科技").FontSize(13).TextColor(a.pal.muted).NoWrap()
+						ui.Select(c, &a.homeState.prodSoilLabel, []string{"未解锁", "Ⅰ +0.1 亩产", "Ⅱ +0.2 亩产"}).
+							FontSize(13).Height(30).Background(a.pal.canvas).Border(1, a.pal.line).Radius(8).Padding(4, 8)
+						switch a.homeState.prodSoilLabel {
+						case "Ⅱ +0.2 亩产":
+							a.homeState.prodSoil = 2
+						case "Ⅰ +0.1 亩产":
+							a.homeState.prodSoil = 1
+						default:
+							a.homeState.prodSoil = 0
+						}
+					})
+				})
+				ui.Row(c).FillWidth().Padding(12, 16).Background(a.pal.paper).Border(1, a.pal.line).Radius(14).
+					Wrap().Gap(14).AlignItems(ui.Center).Children(func() {
+					a.productionCheck(c, &a.homeState.prodTool1, "农具改良 Ⅰ")
+					a.productionCheck(c, &a.homeState.prodTool2, "农具改良 Ⅱ")
+					a.productionCheck(c, &a.homeState.prodCookMaster, "料理达人 +10% 产出")
+					a.productionCheck(c, &a.homeState.prodCook1, "加工工具 Ⅰ")
+					a.productionCheck(c, &a.homeState.prodCook2, "加工工具 Ⅱ")
+				})
+				ui.Row(c).FillWidth().AlignItems(ui.Center).Margin(4, 0, 0, 0).Children(func() {
+					ui.Text(c, "这些加成同样作用于作物与推荐。").FontSize(12).TextColor(a.pal.muted).Grow(1)
+					done := ui.ButtonBase(c).Padding(7, 14).Radius(9).Background(a.pal.accent).Children(func() {
+						ui.Text(c, "完成").FontSize(13).Bold().TextColor(ui.Hex("#ffffff"))
+					})
+					if done.Hovered() {
+						done.Background(a.pal.accentFill)
+					}
+					if done.Clicked() {
+						a.applyProduction()
 					}
 				})
-			})
-			ui.Row(c).FillWidth().Wrap().Gap(14).Children(func() {
-				ui.Checkbox(c, &a.homeState.prodTool1, "农具改良 Ⅰ")
-				ui.Checkbox(c, &a.homeState.prodTool2, "农具改良 Ⅱ")
-				ui.Checkbox(c, &a.homeState.prodCookMaster, "料理达人 +10% 产出")
-				ui.Checkbox(c, &a.homeState.prodCook1, "加工工具 Ⅰ")
-				ui.Checkbox(c, &a.homeState.prodCook2, "加工工具 Ⅱ")
-			})
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "这些加成同样作用于作物与推荐。").FontSize(11.5).TextColor(a.pal.muted).Grow(1)
-				done := ui.ButtonBase(c).Padding(8, 18).Radius(9).Background(a.pal.accent).Children(func() {
-					ui.Text(c, "完成").FontSize(13).Bold().TextColor(ui.Hex("#ffffff"))
-				})
-				if done.Hovered() {
-					done.Background(a.pal.accentFill)
-				}
-				if done.Clicked() {
-					a.applyProduction()
-				}
 			})
 		})
 	})
 }
 
-func (a *nativeApp) productionField(c *ui.Context, label string, value *float64, lo, hi float64) {
-	ui.Column(c).Width(190).Gap(4).Children(func() {
-		ui.Text(c, label).FontSize(12).TextColor(a.pal.muted)
-		ui.NumberInput(c, value, lo, hi, 1).Width(110)
+func (a *nativeApp) productionField(c *ui.Context, label, key string, value *float64, lo, hi float64) {
+	ui.Row(c).Width(190).AlignItems(ui.Center).Gap(6).Children(func() {
+		ui.Text(c, label).FontSize(13).TextColor(a.pal.muted).NoWrap()
+		ui.Box(c).Width(70).Shrink(0).Children(func() {
+			a.numberField(c, "prod-"+key, value, lo, hi, 62, 13, 30, 8, 4)
+		})
+	})
+}
+
+func (a *nativeApp) productionCheck(c *ui.Context, value *bool, label string) {
+	ui.Box(c).Width(190).Children(func() {
+		ui.Checkbox(c, value, label)
 	})
 }
 
