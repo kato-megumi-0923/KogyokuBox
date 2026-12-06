@@ -93,8 +93,8 @@ type nativeCatalogLabor struct {
 }
 
 type nativeCatalogRanch struct {
-	ID            string  `json:"id"`
-	Name          string  `json:"name"`
+	ID             string  `json:"id"`
+	Name           string  `json:"name"`
 	ExpectedPerDay float64 `json:"expectedPerDay"`
 }
 
@@ -104,16 +104,16 @@ type nativeCatalogMount struct {
 }
 
 type nativeCatalogItem struct {
-	ID             string                    `json:"id"`
-	Name           string                    `json:"name"`
-	Number         string                    `json:"number"`
-	Art            string                    `json:"art"`
-	Facets         map[string][]string       `json:"facets"`
-	Labor          []nativeCatalogLabor      `json:"labor"`
-	Ranch          []nativeCatalogRanch      `json:"ranch"`
-	Mount          *nativeCatalogMount       `json:"mount"`
-	WildLevel      string                    `json:"wildLevel"`
-	CaptureRegions []nativeCatalogRegion     `json:"captureRegions"`
+	ID             string                `json:"id"`
+	Name           string                `json:"name"`
+	Number         string                `json:"number"`
+	Art            string                `json:"art"`
+	Facets         map[string][]string   `json:"facets"`
+	Labor          []nativeCatalogLabor  `json:"labor"`
+	Ranch          []nativeCatalogRanch  `json:"ranch"`
+	Mount          *nativeCatalogMount   `json:"mount"`
+	WildLevel      string                `json:"wildLevel"`
+	CaptureRegions []nativeCatalogRegion `json:"captureRegions"`
 }
 
 // nativeCatalogRegion 是图鉴里的捕捉地区（截图在本地数据里通常为空）。
@@ -149,11 +149,11 @@ type nativeTeamSlot struct {
 }
 
 type nativeTeam struct {
-	Name   string            `json:"name"`
-	Mode   string            `json:"mode"`
-	Scope  string            `json:"scope"`
-	Source string            `json:"source"`
-	Slots  []nativeTeamSlot  `json:"slots"`
+	Name   string           `json:"name"`
+	Mode   string           `json:"mode"`
+	Scope  string           `json:"scope"`
+	Source string           `json:"source"`
+	Slots  []nativeTeamSlot `json:"slots"`
 }
 
 // nativeCapturePoint 是 capture-points.json 里的一个候选点位，map 是地图像素坐标。
@@ -293,10 +293,10 @@ type nativeRanchSlotState struct {
 }
 
 type nativeRanchState struct {
-	BlockID       int                  `json:"block_id"`
-	LV            int                  `json:"lv"`
-	HarvestPetGUID string              `json:"harvest_pet_guid"`
-	ProductPets   []nativeRanchSlotState `json:"product_pets"`
+	BlockID        int                    `json:"block_id"`
+	LV             int                    `json:"lv"`
+	HarvestPetGUID string                 `json:"harvest_pet_guid"`
+	ProductPets    []nativeRanchSlotState `json:"product_pets"`
 }
 
 // nativeRating 是 recommendations.json 里的一种强度口径（协战 / 奇波对决）。
@@ -479,17 +479,30 @@ type nativeHomesteadCounts struct {
 }
 
 type nativeFood struct {
-	ID           string   `json:"id"`
-	Name         string   `json:"name"`
-	Category     string   `json:"category"`
-	Rarity       int      `json:"rarity"`
-	Satiety      int      `json:"satiety"`
-	Effect       string   `json:"effect"`
-	SellPrice    float64  `json:"sellPrice"`
-	MarketTags   []string `json:"marketTags"`
-	Sources      []string `json:"sources"`
-	CookDuration float64  `json:"cookDuration"`
-	Image        string   `json:"image"`
+	ID           string             `json:"id"`
+	Name         string             `json:"name"`
+	Category     string             `json:"category"`
+	Rarity       int                `json:"rarity"`
+	Satiety      int                `json:"satiety"`
+	Effect       string             `json:"effect"`
+	SellPrice    float64            `json:"sellPrice"`
+	MarketTags   []string           `json:"marketTags"`
+	Sources      []string           `json:"sources"`
+	CookDuration float64            `json:"cookDuration"`
+	Image        string             `json:"image"`
+	Recipes      []nativeFoodRecipe `json:"recipes"`
+}
+
+type nativeFoodRecipe struct {
+	Tier     int                     `json:"tier"`
+	Quantity float64                 `json:"quantity"`
+	Required []nativeFoodRequirement `json:"required"`
+}
+
+type nativeFoodRequirement struct {
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	Quantity float64 `json:"quantity"`
 }
 
 func loadNativeJSON(path string, out any) error {
@@ -665,8 +678,9 @@ func (a *nativeApp) loadLocalData() {
 			a.petSourceUpdated = info.ModTime().Format("2006-01-02 15:04")
 		}
 	}
-	a.buildStorageRows()
 	a.buildCraftLookups()
+	a.buildStorageRows()
+	a.buildStorageGroups()
 	a.applyPetsOptions()
 }
 
@@ -720,7 +734,6 @@ func (a *nativeApp) addStorageRow(item nativeInventoryItem, fromSeed bool) {
 func (a *nativeApp) buildCraftLookups() {
 	a.craftByName = map[string]*nativeCraftItem{}
 	a.craftMaterialUses = map[string]int{}
-	a.storageGroups = map[string]float64{}
 	if a.crafting != nil {
 		for i := range a.crafting.Items {
 			item := &a.crafting.Items[i]
@@ -730,6 +743,10 @@ func (a *nativeApp) buildCraftLookups() {
 			}
 		}
 	}
+}
+
+func (a *nativeApp) buildStorageGroups() {
+	a.storageGroups = map[string]float64{}
 	for _, row := range a.storageRows {
 		a.storageGroups[row.Group] += row.Count
 	}
@@ -781,10 +798,16 @@ func (a *nativeApp) storageUsageOf(item nativeInventoryItem, group string, fromS
 		if len(recipe.Facilities) > 0 {
 			facility = recipe.Facilities[0]
 		}
+		head := ""
 		if len(recipe.Materials) > 0 {
-			return fmt.Sprintf("在%s加工产出", facility)
+			head = fmt.Sprintf("在%s加工产出", facility)
+		} else {
+			head = fmt.Sprintf("在%s产出（无配方）", facility)
 		}
-		return fmt.Sprintf("在%s产出（无配方）", facility)
+		if count := a.craftMaterialUses[item.Name]; count > 0 {
+			return fmt.Sprintf("%s，也是 %d 条配方的材料", head, count)
+		}
+		return head
 	}
 	if a.craftMaterialUses[item.Name] > 0 {
 		return fmt.Sprintf("加工原料 · 用于 %d 条配方", a.craftMaterialUses[item.Name])

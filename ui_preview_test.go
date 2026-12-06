@@ -230,6 +230,63 @@ func TestPreview(t *testing.T) {
 		app.catalogState.subview = 2
 		app.catalogState.guideOpen = map[string]bool{"燃火|reference": true}
 		tt.Frame()
+	case "storage":
+		app.setPage(nativePageStorage)
+		tt.Frame()
+	case "storage-list":
+		app.setPage(nativePageStorage)
+		app.storage.mode = 1
+		tt.Frame()
+	case "storage-group":
+		app.setPage(nativePageStorage)
+		app.storage.group = "食材"
+		tt.Frame()
+	case "storage-detail":
+		app.setPage(nativePageStorage)
+		for i := range app.storageRows {
+			row := &app.storageRows[i]
+			if app.craftByName[row.Item.Name] != nil && app.craftMaterialUses[row.Item.Name] > 0 {
+				app.storage.selected = row.Item.Name
+				break
+			}
+		}
+		tt.Frame()
+	case "storage-detail-up":
+		app.setPage(nativePageStorage)
+		for i := range app.storageRows {
+			row := &app.storageRows[i]
+			if recipe := app.craftByName[row.Item.Name]; recipe != nil && len(recipe.Materials) > 0 {
+				app.storage.selected = row.Item.Name
+				break
+			}
+		}
+		tt.Frame()
+	case "storage-detail-food":
+		app.setPage(nativePageStorage)
+		for i := range app.storageRows {
+			row := &app.storageRows[i]
+			if app.foodByName(row.Item.Name) != nil {
+				app.storage.selected = row.Item.Name
+				break
+			}
+		}
+		tt.Frame()
+	case "storage-jump":
+		app.setPage(nativePageStorage)
+		for _, item := range app.craftUses("木炭") {
+			app.jumpToCraftItem(item.ID)
+			break
+		}
+		tt.Frame()
+	case "storage-scrolled":
+		app.setPage(nativePageStorage)
+		tt.Frame()
+		tt.Move(400, 500)
+		for i := 0; i < 5; i++ {
+			tt.Wheel(400, 500, 0, 220)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Frame()
 	case "catalog-counter":
 		app.setPage(nativePageCatalog)
 		app.catalogState.subview = 1
