@@ -529,7 +529,11 @@ func (a *nativeApp) catalogCounterPanel(c *ui.Context) {
 }
 
 func (a *nativeApp) catalogGuidePanel(c *ui.Context) {
-	a.catalogPanelPlaceholder(c, "家园配置")
+	if a.guides == nil {
+		a.catalogPanelPlaceholder(c, "家园配置")
+		return
+	}
+	a.catalogGuideContent(c)
 }
 
 // catalogFilterCard 是筛选卡：左半按行铺 facet 按钮，右半是搜索、重置、配置筛选。

@@ -97,6 +97,11 @@ type nativeCatalogState struct {
 	mapPreview      *captureCrop
 	mapTitle        string
 	mapMeta         string
+
+	// 家园配置
+	guideTab    int
+	guideTarget map[int]int
+	guideOpen   map[string]bool
 }
 
 type nativePetsState struct {
@@ -167,6 +172,8 @@ type nativeApp struct {
 	captureImages    map[string]image.Image
 	captureImageOrder []string
 	captureCache     map[string]*ui.Bitmap
+	guides           *nativeHomesteadGuides
+	outputRates      *nativeOutputRates
 	inventoryErr     error
 	craftingErr      error
 	catalogErr       error

@@ -190,6 +190,46 @@ func TestPreview(t *testing.T) {
 		app.catalogState.filterOpen = false
 		app.catalogState.selection = map[string]map[string]bool{"元素": {"木": true, "火": true}}
 		tt.Frame()
+	case "catalog-guide":
+		app.setPage(nativePageCatalog)
+		app.catalogState.subview = 2
+		tt.Frame()
+	case "catalog-guide-ranch":
+		app.setPage(nativePageCatalog)
+		app.catalogState.subview = 2
+		app.catalogState.guideTab = 1
+		tt.Frame()
+	case "catalog-guide-ranch2":
+		app.setPage(nativePageCatalog)
+		app.catalogState.subview = 2
+		app.catalogState.guideTab = 1
+		tt.Frame()
+		tt.Move(600, 500)
+		for i := 0; i < 5; i++ {
+			tt.Wheel(600, 500, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Frame()
+	case "catalog-guide-jump":
+		if app.pets != nil && len(app.pets.Pets) > 0 {
+			app.jumpToPetGUID(app.pets.Pets[0].GUID)
+		}
+		tt.Frame()
+	case "catalog-guide-scrolled":
+		app.setPage(nativePageCatalog)
+		app.catalogState.subview = 2
+		tt.Frame()
+		tt.Move(600, 500)
+		for i := 0; i < 6; i++ {
+			tt.Wheel(600, 500, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Frame()
+	case "catalog-guide-ref":
+		app.setPage(nativePageCatalog)
+		app.catalogState.subview = 2
+		app.catalogState.guideOpen = map[string]bool{"燃火|reference": true}
+		tt.Frame()
 	case "catalog-counter":
 		app.setPage(nativePageCatalog)
 		app.catalogState.subview = 1

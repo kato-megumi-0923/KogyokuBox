@@ -213,6 +213,92 @@ type nativeMapLandmarkSet struct {
 	Points []nativeMapLandmark `json:"points"`
 }
 
+// nativeOutputTarget 是工种卡里的一个产出场景：[id, 名称, 效率字段]。
+type nativeOutputTarget struct {
+	ID    int
+	Label string
+	Field string
+}
+
+func (t *nativeOutputTarget) UnmarshalJSON(data []byte) error {
+	var raw []any
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	if len(raw) < 3 {
+		return fmt.Errorf("output target: want 3 fields")
+	}
+	if id, ok := raw[0].(float64); ok {
+		t.ID = int(id)
+	}
+	if label, ok := raw[1].(string); ok {
+		t.Label = label
+	}
+	if field, ok := raw[2].(string); ok {
+		t.Field = field
+	}
+	return nil
+}
+
+type nativeHomesteadJob struct {
+	Job            string               `json:"job"`
+	LaborID        int                  `json:"laborId"`
+	OutputTargets  []nativeOutputTarget `json:"outputTargets"`
+	DeploymentNote string               `json:"deploymentNote"`
+	Range          string               `json:"range"`
+	Kibos          []string             `json:"kibos"`
+	Reason         string               `json:"reason"`
+}
+
+type nativeHomesteadGuide struct {
+	Title   string               `json:"title"`
+	Summary string               `json:"summary"`
+	Jobs    []nativeHomesteadJob `json:"jobs"`
+}
+
+type nativeRanchGroup struct {
+	Name   string   `json:"name"`
+	Flex   bool     `json:"flex"`
+	Kibos  []string `json:"kibos"`
+	Reason string   `json:"reason"`
+}
+
+type nativeRanchCollector struct {
+	Title  string   `json:"title"`
+	Kibos  []string `json:"kibos"`
+	Reason string   `json:"reason"`
+}
+
+type nativeRanchGuide struct {
+	Title     string               `json:"title"`
+	Groups    []nativeRanchGroup   `json:"groups"`
+	Collector nativeRanchCollector `json:"collector"`
+}
+
+type nativeHomesteadGuides struct {
+	Ranch     nativeRanchGuide     `json:"ranch"`
+	Homestead nativeHomesteadGuide `json:"homestead"`
+}
+
+// nativeOutputRates 是内置的工种效率参考表，按评分取基点。
+type nativeOutputRates struct {
+	Source             string           `json:"source"`
+	ResourceVersion    string           `json:"resourceVersion"`
+	BasisPointsByScore map[string][]int `json:"basisPointsByScore"`
+}
+
+type nativeRanchSlotState struct {
+	PetGUID string `json:"pet_guid"`
+	Slot    int    `json:"slot"`
+}
+
+type nativeRanchState struct {
+	BlockID       int                  `json:"block_id"`
+	LV            int                  `json:"lv"`
+	HarvestPetGUID string              `json:"harvest_pet_guid"`
+	ProductPets   []nativeRanchSlotState `json:"product_pets"`
+}
+
 // nativeRating 是 recommendations.json 里的一种强度口径（协战 / 奇波对决）。
 type nativeRating struct {
 	Tier    string `json:"tier"`
@@ -235,6 +321,14 @@ type nativePetExport struct {
 	Pets            []nativePet          `json:"pets"`
 	PetCatalog      []nativePetCatalog   `json:"pet_catalog"`
 	SpeciesCounts   []nativeSpeciesCount `json:"species_counts"`
+
+	HomeLV             int                       `json:"home_lv"`
+	HomeStationedCount int                       `json:"home_stationed_count"`
+	HomeStationedLimit int                       `json:"home_stationed_limit"`
+	HomeLaborLimit     int                       `json:"home_labor_limit"`
+	PastureLimit       int                       `json:"pasture_limit"`
+	LaborEfficiency    map[string]map[string]int `json:"labor_efficiency"`
+	Ranches            []nativeRanchState        `json:"ranchs"`
 
 	SixDimNames       map[string]string             `json:"six_dim_names"`
 	LaborNames        map[string]string             `json:"labor_names"`
@@ -517,6 +611,22 @@ func loadNativeMapLandmarks() (map[string]nativeMapLandmarkSet, error) {
 	return out, nil
 }
 
+func loadNativeHomesteadGuides() (*nativeHomesteadGuides, error) {
+	var out nativeHomesteadGuides
+	if err := loadNativeJSON("web/data/homestead-guides.json", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func loadNativeOutputRates() (*nativeOutputRates, error) {
+	var out nativeOutputRates
+	if err := loadNativeJSON("web/data/labor-output-rates.json", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (a *nativeApp) loadLocalData() {
 	a.settings, _ = (SettingsService{}).Load()
 	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
@@ -546,6 +656,8 @@ func (a *nativeApp) loadLocalData() {
 	if landmarks, err := loadNativeMapLandmarks(); err == nil {
 		a.mapLandmarks = landmarks
 	}
+	a.guides, _ = loadNativeHomesteadGuides()
+	a.outputRates, _ = loadNativeOutputRates()
 	if path, err := readPetConfig(); err == nil {
 		a.petSourcePath = path
 		a.pets, a.petsErr = loadNativePets(path)
