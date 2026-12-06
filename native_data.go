@@ -1,0 +1,480 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// nativeInventory is the part of the game export the native pages need.
+// New exports wrap it in an "inventory" field, old exports are flat.
+type nativeInventory struct {
+	PlayerName         string                      `json:"player_name"`
+	HomeLV             int                         `json:"home_lv"`
+	ItemCount          int                         `json:"item_count"`
+	SeedWarehouseCount int                         `json:"seed_warehouse_count"`
+	Items              []nativeInventoryItem       `json:"items"`
+	SeedWarehouse      []nativeInventoryItem       `json:"seed_warehouse"`
+	ItemDetails        map[string]nativeItemDetail `json:"item_details"`
+}
+
+type nativeInventoryItem struct {
+	ID                 int64   `json:"id"`
+	Name               string  `json:"name"`
+	Count              float64 `json:"count"`
+	BagCount           float64 `json:"bag_count"`
+	SeedWarehouseCount float64 `json:"seed_warehouse_count"`
+	BagType            int     `json:"bag_type"`
+	ItemType           int     `json:"item_type"`
+	Rarity             int     `json:"rarity"`
+}
+
+type nativeItemDetail struct {
+	Desc        string `json:"desc"`
+	Icon        string `json:"icon"`
+	Name        string `json:"name"`
+	SpecialDesc string `json:"special_desc"`
+	SubType     int    `json:"sub_type"`
+}
+
+type nativeStorageRow struct {
+	Item     nativeInventoryItem
+	FromSeed bool
+	Group    string
+	Usage    string
+	Count    float64
+}
+
+type nativeCrafting struct {
+	Count int               `json:"count"`
+	Items []nativeCraftItem `json:"items"`
+}
+
+type nativeCraftItem struct {
+	ID         string           `json:"id"`
+	Name       string           `json:"name"`
+	OutputID   string           `json:"outputId"`
+	Tier       string           `json:"tier"`
+	Category   string           `json:"category"`
+	Facilities []string         `json:"facilities"`
+	Duration   float64          `json:"duration"`
+	OutputQty  float64          `json:"outputQty"`
+	Materials  []nativeMaterial `json:"materials"`
+	SellPrice  *float64         `json:"sellPrice"`
+	Image      string           `json:"image"`
+}
+
+type nativeMaterial struct {
+	Name     string  `json:"name"`
+	Quantity float64 `json:"quantity"`
+}
+
+type nativeCraftInfo struct {
+	Rounds  float64
+	HasInfo bool
+}
+
+type nativeCatalog struct {
+	Items []nativeCatalogItem `json:"items"`
+}
+
+type nativeCatalogItem struct {
+	ID     string              `json:"id"`
+	Name   string              `json:"name"`
+	Number string              `json:"number"`
+	Art    string              `json:"art"`
+	Facets map[string][]string `json:"facets"`
+}
+
+type nativePetExport struct {
+	TotalPets       int                  `json:"total_pets"`
+	UniqueSpecies   int                  `json:"unique_species"`
+	BoxCount        int                  `json:"box_count"`
+	PetCatalogCount int                  `json:"pet_catalog_count"`
+	Pets            []nativePet          `json:"pets"`
+	PetCatalog      []nativePetCatalog   `json:"pet_catalog"`
+	SpeciesCounts   []nativeSpeciesCount `json:"species_counts"`
+}
+
+type nativePet struct {
+	GUID       string  `json:"guid"`
+	PetID      int     `json:"pet_id"`
+	Name       string  `json:"name"`
+	Lv         int     `json:"lv"`
+	Grade      float64 `json:"grade"`
+	GradeRank  int     `json:"grade_rank"`
+	BoxIndex   int     `json:"box_index"`
+	BoxName    string  `json:"box_name"`
+	FavorLV    int     `json:"favor_lv"`
+	Speed      float64 `json:"speed"`
+	MountSpeed float64 `json:"mount_speed"`
+	IsLock     bool    `json:"is_lock"`
+}
+
+type nativePetCatalog struct {
+	PetID             int  `json:"pet_id"`
+	ObtainCount       int  `json:"obtain_count"`
+	StarSoulDone      bool `json:"star_soul_done"`
+	StarSoulRemaining int  `json:"star_soul_remaining"`
+	Status            int  `json:"status"`
+}
+
+type nativeSpeciesCount struct {
+	PetID int    `json:"pet_id"`
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
+type nativeHomestead struct {
+	Counts     nativeHomesteadCounts `json:"counts"`
+	MarketTags []string              `json:"marketTags"`
+	Foods      []nativeFood          `json:"foods"`
+}
+
+type nativeHomesteadCounts struct {
+	Foods    int `json:"foods"`
+	Seeds    int `json:"seeds"`
+	Items    int `json:"items"`
+	Products int `json:"products"`
+}
+
+type nativeFood struct {
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Category     string   `json:"category"`
+	Rarity       int      `json:"rarity"`
+	Satiety      int      `json:"satiety"`
+	Effect       string   `json:"effect"`
+	SellPrice    float64  `json:"sellPrice"`
+	MarketTags   []string `json:"marketTags"`
+	Sources      []string `json:"sources"`
+	CookDuration float64  `json:"cookDuration"`
+	Image        string   `json:"image"`
+}
+
+func loadNativeJSON(path string, out any) error {
+	raw, err := frontend.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, out)
+}
+
+func loadNativeInventory(path string) (*nativeInventory, error) {
+	path = strings.TrimSpace(strings.Trim(path, `"`))
+	if path == "" {
+		return nil, fmt.Errorf("未连接库存数据文件")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("读取库存文件失败: %w", err)
+	}
+	var wrapper struct {
+		Inventory json.RawMessage `json:"inventory"`
+	}
+	if err := json.Unmarshal(raw, &wrapper); err != nil {
+		return nil, fmt.Errorf("库存 JSON 无效: %w", err)
+	}
+	body := raw
+	if len(wrapper.Inventory) > 0 && string(wrapper.Inventory) != "null" {
+		body = wrapper.Inventory
+	}
+	var inv nativeInventory
+	if err := json.Unmarshal(body, &inv); err != nil {
+		return nil, fmt.Errorf("库存 JSON 结构无效: %w", err)
+	}
+	if inv.ItemDetails == nil {
+		inv.ItemDetails = map[string]nativeItemDetail{}
+	}
+	return &inv, nil
+}
+
+func loadNativeCrafting() (*nativeCrafting, error) {
+	var out nativeCrafting
+	if err := loadNativeJSON("web/data/crafting.json", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func loadNativeCatalog() (*nativeCatalog, error) {
+	var out nativeCatalog
+	if err := loadNativeJSON("web/data/catalog.json", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func loadNativePets(path string) (*nativePetExport, error) {
+	path = strings.TrimSpace(strings.Trim(path, `"`))
+	if path == "" {
+		return nil, fmt.Errorf("未连接奇波数据文件")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("读取奇波文件失败: %w", err)
+	}
+	var wrapper struct {
+		PetsExport json.RawMessage `json:"pets_export"`
+	}
+	if err := json.Unmarshal(raw, &wrapper); err != nil {
+		return nil, fmt.Errorf("奇波 JSON 无效: %w", err)
+	}
+	body := raw
+	if len(wrapper.PetsExport) > 0 && string(wrapper.PetsExport) != "null" {
+		body = wrapper.PetsExport
+	}
+	var out nativePetExport
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("奇波 JSON 结构无效: %w", err)
+	}
+	return &out, nil
+}
+
+func loadNativeHomestead() (*nativeHomestead, error) {
+	var out nativeHomestead
+	if err := loadNativeJSON("web/data/homestead_data.json", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (a *nativeApp) loadLocalData() {
+	a.settings, _ = (SettingsService{}).Load()
+	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
+	if a.inventoryErr != nil {
+		if path, err := readPetConfig(); err == nil && strings.TrimSpace(path) != "" {
+			a.inventory, a.inventoryErr = loadNativeInventory(path)
+		}
+	}
+	a.crafting, a.craftingErr = loadNativeCrafting()
+	a.catalog, a.catalogErr = loadNativeCatalog()
+	a.homestead, a.homesteadErr = loadNativeHomestead()
+	if path, err := readPetConfig(); err == nil {
+		a.pets, a.petsErr = loadNativePets(path)
+	}
+	a.buildStorageRows()
+	a.buildCraftLookups()
+}
+
+func (a *nativeApp) buildStorageRows() {
+	a.storageRows = nil
+	a.stock = map[string]float64{}
+	if a.inventory == nil {
+		return
+	}
+	for _, item := range a.inventory.Items {
+		if item.Count > 0 {
+			a.addStorageRow(item, false)
+		}
+	}
+	for _, item := range a.inventory.SeedWarehouse {
+		if item.Count > 0 {
+			a.addStorageRow(item, true)
+		}
+	}
+	sort.SliceStable(a.storageRows, func(i, j int) bool {
+		if a.storageRows[i].Count != a.storageRows[j].Count {
+			return a.storageRows[i].Count > a.storageRows[j].Count
+		}
+		return a.storageRows[i].Item.Name < a.storageRows[j].Item.Name
+	})
+}
+
+func (a *nativeApp) addStorageRow(item nativeInventoryItem, fromSeed bool) {
+	row := nativeStorageRow{Item: item, FromSeed: fromSeed, Count: item.Count}
+	row.Group = a.storageGroupOf(item, fromSeed)
+	row.Usage = a.storageUsageOf(item, row.Group, fromSeed)
+	a.storageRows = append(a.storageRows, row)
+	a.stock[item.Name] += item.Count
+}
+
+func (a *nativeApp) buildCraftLookups() {
+	a.craftByName = map[string]*nativeCraftItem{}
+	a.craftMaterialUses = map[string]int{}
+	a.storageGroups = map[string]float64{}
+	if a.crafting != nil {
+		for i := range a.crafting.Items {
+			item := &a.crafting.Items[i]
+			a.craftByName[item.Name] = item
+			for _, material := range item.Materials {
+				a.craftMaterialUses[material.Name]++
+			}
+		}
+	}
+	for _, row := range a.storageRows {
+		a.storageGroups[row.Group] += row.Count
+	}
+}
+
+func (a *nativeApp) storageGroupOf(item nativeInventoryItem, fromSeed bool) string {
+	if recipe := a.craftByName[item.Name]; recipe != nil {
+		switch recipe.Category {
+		case "料理半成品", "工业半成品", "木材", "皮革和布":
+			return "半成品"
+		case "矿石":
+			return "矿产"
+		case "料理材料":
+			return "食材"
+		case "星结卡材料":
+			return "星结"
+		}
+		if strings.Contains(item.Name, "星结卡") {
+			return "星结"
+		}
+		if recipe.Category != "" {
+			return "其他"
+		}
+	}
+	switch item.ItemType {
+	case 305, 308, 314, 320, 321, 322, 330, 355, 358, 360, 402:
+		return "食材"
+	case 310:
+		return "种子"
+	case 301, 303:
+		return "矿产"
+	case 300, 313, 317, 350, 351:
+		return "半成品"
+	case 312, 410:
+		return "星结"
+	}
+	if fromSeed || item.ItemType == 310 {
+		return "种子"
+	}
+	if a.craftMaterialUses[item.Name] > 0 {
+		return "半成品"
+	}
+	return "其他"
+}
+
+func (a *nativeApp) storageUsageOf(item nativeInventoryItem, group string, fromSeed bool) string {
+	if recipe := a.craftByName[item.Name]; recipe != nil {
+		facility := "家园设施"
+		if len(recipe.Facilities) > 0 {
+			facility = recipe.Facilities[0]
+		}
+		if len(recipe.Materials) > 0 {
+			return fmt.Sprintf("在%s加工产出", facility)
+		}
+		return fmt.Sprintf("在%s产出（无配方）", facility)
+	}
+	if a.craftMaterialUses[item.Name] > 0 {
+		return fmt.Sprintf("加工原料 · 用于 %d 条配方", a.craftMaterialUses[item.Name])
+	}
+	if fromSeed {
+		return "种子 · 拿去家园田里播种"
+	}
+	switch group {
+	case "食材":
+		return "烹饪食材"
+	case "矿产":
+		return "矿产原料"
+	case "星结":
+		return "星结相关"
+	}
+	return "—"
+}
+
+func (a *nativeApp) craftInfo(item *nativeCraftItem) nativeCraftInfo {
+	if len(item.Materials) == 0 {
+		return nativeCraftInfo{}
+	}
+	rounds := float64(-1)
+	for _, material := range item.Materials {
+		have := a.stock[material.Name]
+		need := material.Quantity
+		if need <= 0 {
+			continue
+		}
+		n := float64(int(have / need))
+		if rounds < 0 || n < rounds {
+			rounds = n
+		}
+	}
+	if rounds < 0 {
+		rounds = 0
+	}
+	return nativeCraftInfo{Rounds: rounds, HasInfo: true}
+}
+
+func nativeTierMatches(tier string, filter string) bool {
+	if filter == "" || filter == "全部" || filter == "all" {
+		return true
+	}
+	return strings.HasPrefix(tier, filter)
+}
+
+func nativeMaskPath(path string) string {
+	if path == "" {
+		return ""
+	}
+	lower := strings.ToLower(path)
+	marker := `\state\home.inventory\`
+	index := strings.Index(lower, marker)
+	if index < 0 {
+		return path
+	}
+	tail := path[index+len(marker):]
+	parts := strings.FieldsFunc(tail, func(r rune) bool { return r == '\\' || r == '/' })
+	if len(parts) > 1 && !strings.EqualFold(parts[0], "data.json") {
+		parts[0] = "账号目录"
+		return path[:index+len(marker)] + strings.Join(parts, `\`)
+	}
+	return path
+}
+
+func nativeItemIconPath(icon string) string {
+	if icon == "" {
+		return ""
+	}
+	base := filepath.Base(strings.ReplaceAll(icon, "\\", "/"))
+	for _, ext := range []string{".webp", ".png"} {
+		candidate := "web/data/icons/" + strings.TrimSuffix(base, filepath.Ext(base)) + ext
+		if nativeAssetExists(candidate) {
+			return candidate
+		}
+	}
+	return ""
+}
+
+func nativeAssetExists(path string) bool {
+	if path == "" {
+		return false
+	}
+	f, err := frontend.Open(path)
+	if err != nil {
+		return false
+	}
+	_ = f.Close()
+	return true
+}
+
+func nativeCatalogArtPath(item nativeCatalogItem) string {
+	if item.ID != "" {
+		for _, ext := range []string{".png", ".webp"} {
+			candidate := "web/data/art/" + item.ID + ext
+			if nativeAssetExists(candidate) {
+				return candidate
+			}
+		}
+	}
+	return ""
+}
+
+func nativeDataImagePath(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	if strings.HasPrefix(raw, "/data/") {
+		raw = "web" + raw
+	}
+	if strings.HasPrefix(raw, "web/") {
+		if nativeAssetExists(raw) {
+			return raw
+		}
+	}
+	return nativeItemIconPath(raw)
+}

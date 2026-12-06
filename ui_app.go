@@ -1,0 +1,392 @@
+package main
+
+import (
+	"strings"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+)
+
+type nativePage int
+
+const (
+	nativePagePets nativePage = iota
+	nativePageCatalog
+	nativePageHome
+	nativePageCraft
+	nativePageStorage
+)
+
+type nativePalette struct {
+	canvas     ui.Color
+	paper      ui.Color
+	surface    ui.Color
+	hover      ui.Color
+	ink        ui.Color
+	muted      ui.Color
+	line       ui.Color
+	accent     ui.Color
+	accentFill ui.Color
+	accentSoft ui.Color
+}
+
+type nativeAssets struct {
+	bitmaps map[string]*ui.Bitmap
+	failed  map[string]bool
+}
+
+type nativeStorageState struct {
+	query    string
+	group    string
+	mode     int
+	selected string
+	grid     ui.GridState
+	list     ui.ListState
+}
+
+type nativeCraftState struct {
+	query    string
+	facility string
+	tier     string
+	mode     int
+	selected string
+	grid     ui.GridState
+	list     ui.ListState
+}
+
+type nativeCatalogState struct {
+	query    string
+	element  string
+	selected string
+	grid     ui.GridState
+}
+
+type nativePetsState struct {
+	tab      int
+	query    string
+	selected string
+	grid     ui.GridState
+	list     ui.ListState
+}
+
+type nativeHomeState struct {
+	tab   int
+	query string
+	list  ui.ListState
+}
+
+type nativeApp struct {
+	build  buildInfo
+	win    *mygo.Window
+	pinned bool
+
+	page         nativePage
+	settingsOpen bool
+	pal          nativePalette
+	assets       *nativeAssets
+
+	settings UserSettings
+
+	inventory    *nativeInventory
+	crafting     *nativeCrafting
+	catalog      *nativeCatalog
+	pets         *nativePetExport
+	homestead    *nativeHomestead
+	inventoryErr error
+	craftingErr  error
+	catalogErr   error
+	petsErr      error
+	homesteadErr error
+
+	storageRows       []nativeStorageRow
+	stock             map[string]float64
+	craftByName       map[string]*nativeCraftItem
+	craftMaterialUses map[string]int
+	storageGroups     map[string]float64
+
+	storage      nativeStorageState
+	craft        nativeCraftState
+	catalogState nativeCatalogState
+	petsState    nativePetsState
+	homeState    nativeHomeState
+}
+
+var (
+	iconPin      = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`))
+	iconGear     = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`))
+	iconMinimize = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 12h12"/></svg>`))
+	iconMaximize = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>`))
+	iconClose    = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg>`))
+)
+
+func newNativeApp(build buildInfo, pinned bool) *nativeApp {
+	return &nativeApp{
+		build:   build,
+		pinned:  pinned,
+		assets:  &nativeAssets{bitmaps: map[string]*ui.Bitmap{}, failed: map[string]bool{}},
+		page:    nativePagePets,
+		storage: nativeStorageState{group: "all"},
+		craft:   nativeCraftState{tier: "全部", facility: "all"},
+	}
+}
+
+func nativePaletteFor(dark bool) nativePalette {
+	if dark {
+		return nativePalette{
+			canvas:     ui.Hex("#141416"),
+			paper:      ui.Hex("#1c1c1f"),
+			surface:    ui.Hex("#252529"),
+			hover:      ui.Hex("#303036"),
+			ink:        ui.Hex("#f5f5f7"),
+			muted:      ui.Hex("#aaaab5"),
+			line:       ui.Hex("#35353b"),
+			accent:     ui.Hex("#f27b8e"),
+			accentFill: ui.Hex("#ae2e43"),
+			accentSoft: ui.Hex("#3b242d"),
+		}
+	}
+	return nativePalette{
+		canvas:     ui.Hex("#f4f4f6"),
+		paper:      ui.Hex("#ffffff"),
+		surface:    ui.Hex("#f0f0f3"),
+		hover:      ui.Hex("#eaeaee"),
+		ink:        ui.Hex("#1d1d1f"),
+		muted:      ui.Hex("#595960"),
+		line:       ui.Hex("#e0e0e5"),
+		accent:     ui.Hex("#bd354b"),
+		accentFill: ui.Hex("#ae2e43"),
+		accentSoft: ui.Hex("#fbeaf0"),
+	}
+}
+
+func nativeTheme(p nativePalette, dark bool) *ui.Theme {
+	var t *ui.Theme
+	if dark {
+		t = ui.DarkTheme()
+	} else {
+		t = ui.LightTheme()
+	}
+	t.Background = p.canvas
+	t.Surface = p.paper
+	t.SurfaceHover = p.hover
+	t.SurfacePressed = p.hover
+	t.Border = p.line
+	t.Text = p.ink
+	t.TextMuted = p.muted
+	t.Accent = p.accent
+	t.AccentHover = p.accent
+	t.AccentPressed = p.accentFill
+	t.AccentText = ui.Hex("#ffffff")
+	t.Selection = p.accentSoft
+	t.Focus = p.accent
+	t.Radius = 12
+	t.Spacing = 4
+	t.FontSize = 14
+	t.Font = "Microsoft YaHei UI"
+	return t
+}
+
+func (a *nativeApp) view(c *ui.Context) {
+	dark := c.Theme() != nil && c.Theme().Dark
+	a.pal = nativePaletteFor(dark)
+	c.SetTheme(nativeTheme(a.pal, dark))
+
+	ui.Column(c).Fill().Background(a.pal.canvas).Clip().Children(func() {
+		a.topBar(c)
+		ui.Box(c).Grow(1).MinHeight(0).Clip().Children(func() {
+			switch a.page {
+			case nativePagePets:
+				a.petsPage(c)
+			case nativePageCatalog:
+				a.catalogPage(c)
+			case nativePageHome:
+				a.homePage(c)
+			case nativePageCraft:
+				a.craftPage(c)
+			case nativePageStorage:
+				a.storagePage(c)
+			}
+		})
+	})
+	a.settingsModal(c)
+}
+
+func (a *nativeApp) setPage(page nativePage) {
+	if a.page != page && page == nativePageCatalog {
+		a.catalogState.grid.ScrollTo(0, ui.Start)
+	}
+	a.page = page
+}
+
+func (a *nativeApp) topBar(c *ui.Context) {
+	ui.Row(c).Height(60).FillWidth().Padding(9, 22, 9, 36).Gap(18).AlignItems(ui.Center).
+		Background(a.pal.canvas).BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).DragWindow().Children(func() {
+		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+			if bmp := a.assets.bitmap("web/data/art/500609.png"); bmp != nil {
+				ui.Image(c, bmp).Size(32, 32).Radius(9).Background(a.pal.surface)
+			}
+			ui.Text(c, "小玉工具箱").FontSize(14).Bold()
+			ui.Text(c, a.build.Display).FontSize(11).TextColor(a.pal.muted)
+		})
+		ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
+			a.topTab(c, "我的奇波", nativePagePets)
+			a.topTab(c, "图鉴", nativePageCatalog)
+			a.topTab(c, "烹饪", nativePageHome)
+			a.topTab(c, "加工", nativePageCraft)
+			a.topTab(c, "仓库", nativePageStorage)
+		})
+		ui.Box(c).Grow(1)
+		ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
+			a.iconButton(c, iconPin, "窗口置顶", a.pinned, func() {
+				a.pinned = !a.pinned
+				if a.win != nil {
+					a.win.SetAlwaysOnTop(a.pinned)
+				}
+			})
+			a.iconButton(c, iconGear, "设置", false, func() { a.settingsOpen = true })
+			ui.Box(c).Width(1).Height(22).Background(a.pal.line).Margin(6, 8, 6, 4)
+			a.iconButton(c, iconMinimize, "最小化", false, func() {
+				if a.win != nil {
+					a.win.Minimize()
+				}
+			})
+			a.iconButton(c, iconMaximize, "最大化", false, func() {
+				if a.win != nil {
+					a.win.ToggleMaximize()
+				}
+			})
+			a.iconButton(c, iconClose, "关闭", false, func() {
+				if a.win != nil {
+					a.win.Close()
+				}
+			})
+		})
+	})
+}
+
+func (a *nativeApp) topTab(c *ui.Context, label string, page nativePage) {
+	selected := a.page == page
+	bg := ui.Transparent
+	text := a.pal.muted
+	if selected {
+		bg = a.pal.paper
+		text = a.pal.ink
+	}
+	b := ui.ButtonBase(c).Padding(7, 13).Radius(9).Background(bg).Children(func() {
+		ui.Text(c, label).FontSize(13).TextColor(text)
+	})
+	if b.Hovered() && !selected {
+		b.Background(a.pal.hover)
+	}
+	if selected {
+		b.Shadow(0, 1, 3, 0, ui.RGBA(21, 21, 34, 0.08))
+	}
+	if b.Clicked() {
+		a.setPage(page)
+	}
+}
+
+func (a *nativeApp) iconButton(c *ui.Context, icon *ui.SVG, label string, active bool, action func()) {
+	color := a.pal.muted
+	if active {
+		color = a.pal.accent
+	}
+	b := ui.ButtonBase(c).Size(30, 30).Radius(8).Background(ui.Transparent).Children(func() {
+		ui.Icon(c, icon).Size(17, 17).TextColor(color)
+	})
+	if b.Hovered() {
+		b.Background(a.pal.hover)
+	}
+	if b.Clicked() {
+		action()
+	}
+}
+
+func (a *nativeApp) settingsModal(c *ui.Context) {
+	if !a.settingsOpen {
+		return
+	}
+	ui.Modal(c, &a.settingsOpen, func() {
+		ui.Column(c).Width(540).Padding(24).Gap(14).Background(a.pal.paper).Border(1, a.pal.line).Radius(20).Children(func() {
+			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "设置").FontSize(21).Bold()
+				ui.Box(c).Grow(1)
+				if ui.Button(c, "关闭").Clicked() {
+					a.settingsOpen = false
+				}
+			})
+			ui.Text(c, "原生界面正在迁移；这里先保留数据状态和版本信息。").FontSize(13).TextColor(a.pal.muted)
+			a.settingLine(c, "版本", a.build.Display)
+			a.settingLine(c, "库存文件", nativeMaskPath(a.settings.InventoryJSON))
+			if path, err := readPetConfig(); err == nil {
+				a.settingLine(c, "奇波文件", nativeMaskPath(path))
+			}
+			a.settingLine(c, "库存状态", a.dataStatus(a.inventory != nil, a.inventoryErr))
+			a.settingLine(c, "加工数据", a.dataStatus(a.crafting != nil, a.craftingErr))
+			a.settingLine(c, "图鉴数据", a.dataStatus(a.catalog != nil, a.catalogErr))
+		})
+	})
+}
+
+func (a *nativeApp) settingLine(c *ui.Context, label, value string) {
+	if value == "" {
+		value = "—"
+	}
+	ui.Column(c).Gap(3).Children(func() {
+		ui.Text(c, label).FontSize(11).TextColor(a.pal.muted)
+		ui.Text(c, value).FontSize(13)
+	})
+}
+
+func (a *nativeApp) dataStatus(ok bool, err error) string {
+	if ok {
+		return "已载入"
+	}
+	if err != nil {
+		return err.Error()
+	}
+	return "未载入"
+}
+
+func (a *nativeApp) image(c *ui.Context, path string, w, h float32, fallback string) {
+	if bmp := a.assets.bitmap(path); bmp != nil {
+		ui.Image(c, bmp).Size(w, h).Fit(ui.Contain)
+		return
+	}
+	ui.Box(c).Size(w, h).Background(a.pal.surface).Radius(10).Center().Children(func() {
+		ui.Text(c, fallback).FontSize(18).Bold().TextColor(a.pal.muted)
+	})
+}
+
+func (s *nativeAssets) bitmap(path string) *ui.Bitmap {
+	if path == "" || s.failed[path] {
+		return nil
+	}
+	if bmp, ok := s.bitmaps[path]; ok {
+		return bmp
+	}
+	raw, err := frontend.ReadFile(path)
+	if err != nil {
+		s.failed[path] = true
+		return nil
+	}
+	bmp, err := ui.DecodeBitmapScaled(raw, 192)
+	if err != nil {
+		s.failed[path] = true
+		return nil
+	}
+	s.bitmaps[path] = bmp
+	return bmp
+}
+
+func nativeInitial(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "?"
+	}
+	r := []rune(name)
+	if len(r) == 0 {
+		return "?"
+	}
+	return string(r[0])
+}
