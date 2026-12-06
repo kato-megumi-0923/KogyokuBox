@@ -583,6 +583,7 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet, width, height float32
 	}
 	if b.Clicked() {
 		a.petsState.selected = pet.GUID
+		c.Invalidate()
 	}
 }
 
