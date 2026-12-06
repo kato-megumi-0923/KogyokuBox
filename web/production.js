@@ -1342,12 +1342,22 @@
     return state.loading;
   }
 
+  function settingsFingerprint() {
+    try {
+      return JSON.stringify(state.settings || {});
+    } catch {
+      return "";
+    }
+  }
+
   function ensure() {
     return load().then(async () => {
       // 每次进来都重读一次设置，避免烹饪页改了加工提速这里还拿旧值。
+      const beforeSettings = settingsFingerprint();
       try {
         await loadSettings();
       } catch {}
+      const settingsChanged = beforeSettings !== settingsFingerprint();
       // 在「我的奇波」换了数据文件后，这里同步换成新文件。
       if (state.inventoryPath !== state.settings.inventoryJsonPath) {
         await loadInventory();
@@ -1357,8 +1367,9 @@
       }
       // 首次进入时页面还没解除 hidden，不能只渲染当前可见页；
       // 两份都先画好，切页转场才能拿到完整快照。
-      renderCraft(true);
-      renderStorage(true);
+      // 已画过且设置没变的页面不再强制重画，避免每次切页都重排两张长列表。
+      if (!state.craftRendered || settingsChanged) renderCraft(true);
+      if (!state.storageRendered || settingsChanged) renderStorage(true);
     }).catch((error) => {
       const sub = $("craft-sub");
       if (sub) sub.textContent = `数据加载失败：${error.message || error}`;

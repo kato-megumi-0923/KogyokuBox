@@ -1978,6 +1978,15 @@ function syncTabIndicator(nav, instant = false) {
   }
 }
 
+function activateViewTab(name, focus = false, instant = false) {
+  for (const button of byId("view-tabs").querySelectorAll("[data-view]")) {
+    const active = button.dataset.view === name;
+    button.setAttribute("aria-pressed", String(active));
+    if (active && focus) button.focus();
+  }
+  syncTabIndicator(byId("view-tabs"), instant);
+}
+
 let homeAssets = null;
 let homePageReady = null;
 let productionPageReady = null;
@@ -2041,6 +2050,9 @@ async function setPage(name, focus = false) {
   const target = pages.includes(name) ? name : "catalog";
   const previous = page;
   const request = ++pageSwitchSerial;
+  // 先动导航，再准备目标页资源：加工/仓库首次加载可能需要等数据，
+  // 但点击必须立刻有反馈，不能等页面画完才亮按钮。
+  if (target !== previous) activateViewTab(target, focus);
   // 烹饪/加工/仓库的数据和首屏渲染是异步的。先等它们画完再截转场，
   // 否则首切时上半页已经出来、下半页还是空的，会看到明显的割裂。
   const ready = target !== previous ? preparePageAssets(target) : null;
@@ -2053,12 +2065,7 @@ async function setPage(name, focus = false) {
   }
   if (request !== pageSwitchSerial || page !== previous) return;
   page = target;
-  for (const button of byId("view-tabs").querySelectorAll("[data-view]")) {
-    const active = button.dataset.view === page;
-    button.setAttribute("aria-pressed", String(active));
-    if (active && focus) button.focus();
-  }
-  syncTabIndicator(byId("view-tabs"), previous === page);
+  activateViewTab(page, false, previous === page);
   // 五个一级入口统一按页面数组显隐，新增页面不用再改这里。
   const viewNodes = new Map();
   for (const name of pages) {
@@ -4969,6 +4976,17 @@ async function start() {
   setPetsLive(savedLive, { persist: false });
   // Go 侧启动时已经检测过一次；这里补一次是为了把状态显示到设置页，并接住检测期间才出现的文件。
   probeDataSource();
+  // 首屏稳定后利用空闲时间预热重页面，避免第一次点「烹饪 / 加工 / 仓库」才临时取资源。
+  const warmPageAssets = () => {
+    if (document.visibilityState === "hidden") return;
+    if (page !== "home") preparePageAssets("home").catch(() => {});
+    if (page !== "craft" && page !== "storage") preparePageAssets("craft").catch(() => {});
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(warmPageAssets, { timeout: 2200 });
+  } else {
+    setTimeout(warmPageAssets, 1200);
+  }
   if (hasPetBridge()) {
     // 先把上次替换的结果回显出来（ready 带失败原因 / applied），不用等网络检查。
     updateCall("Status").then(renderUpdateStatus).catch(() => {});
