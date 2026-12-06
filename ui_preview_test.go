@@ -82,6 +82,26 @@ func TestPreview(t *testing.T) {
 			t.Fatalf("click 元素: %v", err)
 		}
 		tt.Frame()
+	case "options":
+		app.openPetOptions()
+		tt.Frame()
+	case "options-protection":
+		app.openPetOptions()
+		app.petsOptions.tab = "protection"
+		tt.Frame()
+	case "options-boxes":
+		app.openPetOptions()
+		app.petsOptions.tab = "boxes"
+		tt.Frame()
+	case "options-whitelist":
+		app.openPetOptions()
+		app.petsOptions.tab = "whitelist"
+		app.petsOptions.speciesQuery = "狐"
+		tt.Frame()
+	case "options-search":
+		app.openPetOptions()
+		app.petsOptions.query = "坐骑"
+		tt.Frame()
 	default:
 		t.Fatalf("unknown scene %q", name)
 	}

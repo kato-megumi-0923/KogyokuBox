@@ -224,7 +224,7 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 				a.petsState.live = !a.petsState.live
 			})
 			a.petToolButton(c, "刷新", 42, false, func() { a.loadLocalData() })
-			a.petToolButton(c, "仓库选项", 70, false, func() { a.settingsOpen = true })
+			a.petToolButton(c, "仓库选项", 70, false, func() { a.openPetOptions() })
 			if a.pets != nil {
 				unique := map[int]bool{}
 				for _, pet := range pets {
@@ -752,12 +752,23 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 		})
 	})
 	if tier != "" {
+		listed := false
+		for _, id := range a.releaseConfig.WhitelistSpeciesIDs {
+			if id == pet.PetID {
+				listed = true
+				break
+			}
+		}
+		label := "本物种加入保护白名单"
+		if listed {
+			label = "本物种已在保护白名单"
+		}
 		b := ui.ButtonBase(c).FillWidth().Height(34).Margin(7, 0, 0, 0).Radius(8).Background(a.pal.paper).
 			Border(1, a.pal.line).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-			ui.Text(c, "本物种加入保护白名单").FontSize(11.5).TextColor(a.pal.ink)
+			ui.Text(c, label).FontSize(11.5).TextColor(a.pal.ink)
 		})
-		if b.Clicked() {
-			// 白名单目前只影响提示，不重构本地配置。
+		if b.Clicked() && !listed {
+			a.addSpeciesToWhitelist(pet.PetID)
 		}
 	}
 
@@ -829,6 +840,25 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 		}
 		for _, labor := range pet.Labor {
 			a.petKeyValueRow(c, a.petLaborName(labor.LaborID), fmt.Sprintf("Lv.%d", labor.LaborGrade))
+		}
+	}
+
+	a.petSectionTitle(c, "进化路线", "", "evolution")
+	if a.petsState.sections["evolution"] {
+		ui.Text(c, "本地图鉴暂无进化链数据").FontSize(11).TextColor(a.pal.muted).Padding(4, 0)
+	}
+
+	a.petSectionTitle(c, "图鉴资料", "", "species")
+	if a.petsState.sections["species"] {
+		item := a.catalogItemByID(fmt.Sprint(pet.PetID))
+		if item == nil {
+			ui.Text(c, "暂无图鉴资料").FontSize(11).TextColor(a.pal.muted).Padding(4, 0)
+			return
+		}
+		for _, key := range []string{"元素", "阶段", "种族", "体型", "奇波类型", "骑乘类型", "捕捉地图", "牧场产物"} {
+			if values := item.Facets[key]; len(values) > 0 {
+				a.petKeyValueRow(c, key, nativeJoin(values, " · "))
+			}
 		}
 	}
 }
@@ -1020,47 +1050,17 @@ func (a *nativeApp) petBuildingName(id int64) string {
 	return ""
 }
 
+// petRelease 读重算好的判定结果；规则在 release.go 里。
 func (a *nativeApp) petRelease(pet nativePet) (string, string, []string) {
-	reasons := []string{}
-	add := func(reason string) { reasons = append(reasons, reason) }
-	tier := "value_protect"
-	if strings.Contains(pet.BoxName, "主力") || strings.Contains(pet.BoxName, "家园") ||
-		strings.Contains(pet.BoxName, "牧场") || strings.Contains(pet.BoxName, "特殊") {
-		tier = "hard_protect"
-		add("免检小屋")
+	verdict, ok := a.releaseVerdicts[pet.GUID]
+	if !ok {
+		return "", "", nil
 	}
-	if pet.IsLock {
-		tier = "hard_protect"
-		add("已锁定")
+	texts := make([]string, 0, len(verdict.Reasons))
+	for _, reason := range verdict.Reasons {
+		texts = append(texts, reason.Text)
 	}
-	if pet.RanchBlockID > 0 {
-		tier = "hard_protect"
-		add("牧场在岗")
-	}
-	if pet.InHomeHub || pet.WorkBuildID > 0 {
-		tier = "hard_protect"
-		add("劳作在岗")
-	}
-	if pet.ShowBuildGUID > 0 {
-		tier = "hard_protect"
-		add("展示台")
-	}
-	if pet.GradeRank >= 6 {
-		add("已手动评级")
-	}
-	if strings.Contains(pet.BoxName, "主力") && pet.BoxSlot > 0 && pet.BoxSlot <= 4 {
-		add("御四家保留")
-	}
-	if tier == "hard_protect" {
-		return tier, "硬保护", reasons
-	}
-	if pet.GradeRank >= 6 {
-		return "value_protect", "建议保留", reasons
-	}
-	if pet.GradeRank >= 4 {
-		return "fodder_optional", "狗粮备选", reasons
-	}
-	return "safe_release", "放心放生", reasons
+	return verdict.Tier, verdict.Label, texts
 }
 
 func (a *nativeApp) starPage(c *ui.Context) {

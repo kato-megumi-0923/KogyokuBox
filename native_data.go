@@ -174,6 +174,7 @@ type nativePetSix struct {
 	InitLevel int     `json:"init_level"`
 	Value     float64 `json:"value"`
 	Panel     float64 `json:"comprehensionValue"`
+	FeedFruit bool    `json:"feed_fruit"`
 }
 
 type nativePetGene struct {
@@ -366,6 +367,20 @@ func (a *nativeApp) loadLocalData() {
 	}
 	a.buildStorageRows()
 	a.buildCraftLookups()
+	a.applyPetsOptions()
+}
+
+// applyPetsOptions 读回仓库选项；只有用户真的保存过才覆盖详情卡的默认状态，
+// 否则沿用界面原来的默认展开。
+func (a *nativeApp) applyPetsOptions() {
+	a.releaseConfig = loadReleaseConfig()
+	if path := petsOptionsPath(); path != "" {
+		if _, err := os.Stat(path); err == nil {
+			a.petsState.sections = copyBoolMap(a.releaseConfig.DetailSections)
+			a.petsState.detailOpen = !a.releaseConfig.DetailCollapsed
+		}
+	}
+	a.recomputeRelease()
 }
 
 func (a *nativeApp) buildStorageRows() {

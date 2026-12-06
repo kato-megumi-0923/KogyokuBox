@@ -76,6 +76,23 @@ type nativePetsState struct {
 	collection  collectionView
 }
 
+// nativePetsOptionsState 是「仓库选项」弹窗的草稿状态，关窗即丢。
+type nativePetsOptionsState struct {
+	open         bool
+	tab          string
+	query        string
+	config       ReleaseConfig
+	whitelist    []int
+	exempt       map[string]bool
+	exemptReset  bool
+	speciesQuery string
+	summaryOpen  bool
+	gradeText    string
+	laborText    string
+	talentText   string
+	speedText    string
+}
+
 type nativeHomeState struct {
 	tab   int
 	query string
@@ -117,7 +134,11 @@ type nativeApp struct {
 	craft        nativeCraftState
 	catalogState nativeCatalogState
 	petsState    nativePetsState
+	petsOptions  nativePetsOptionsState
 	homeState    nativeHomeState
+
+	releaseConfig   ReleaseConfig
+	releaseVerdicts map[string]releaseVerdict
 
 	petAnimKey   string
 	petAnimStart time.Time
@@ -150,8 +171,10 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 				"labor":   true,
 			},
 		},
-		storage: nativeStorageState{group: "all"},
-		craft:   nativeCraftState{tier: "全部", facility: "all"},
+		petsOptions:     nativePetsOptionsState{tab: "detail", config: defaultReleaseConfig()},
+		releaseConfig:   defaultReleaseConfig(),
+		storage:         nativeStorageState{group: "all"},
+		craft:           nativeCraftState{tier: "全部", facility: "all"},
 	}
 }
 
@@ -225,6 +248,15 @@ func (a *nativeApp) view(c *ui.Context) {
 			a.petFilterPage(c, panel)
 		})
 		a.petsState.filterOpen = a.petsState.filterOpen && open
+	}
+
+	if a.petsOptions.open {
+		open := true
+		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
+			a.petOptionsPage(c, panel)
+		})
+		a.petsOptions.open = a.petsOptions.open && open
 	}
 
 	ui.Column(c).Fill().Background(a.pal.canvas).Clip().Children(func() {
