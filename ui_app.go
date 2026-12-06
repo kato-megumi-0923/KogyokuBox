@@ -28,6 +28,7 @@ type nativePalette struct {
 	accent     ui.Color
 	accentFill ui.Color
 	accentSoft ui.Color
+	petHero    ui.Color
 }
 
 type nativeStorageState struct {
@@ -60,7 +61,15 @@ type nativePetsState struct {
 	tab        int
 	query      string
 	selected   string
+	sort       string
+	box        string
+	release    string
+	assignment string
+	live       bool
+	filterOpen bool
+	detailOpen bool
 	filter     filterState
+	sections   map[string]bool
 	collection collectionView
 }
 
@@ -82,16 +91,18 @@ type nativeApp struct {
 
 	settings UserSettings
 
-	inventory    *nativeInventory
-	crafting     *nativeCrafting
-	catalog      *nativeCatalog
-	pets         *nativePetExport
-	homestead    *nativeHomestead
-	inventoryErr error
-	craftingErr  error
-	catalogErr   error
-	petsErr      error
-	homesteadErr error
+	inventory        *nativeInventory
+	crafting         *nativeCrafting
+	catalog          *nativeCatalog
+	pets             *nativePetExport
+	petSourcePath    string
+	petSourceUpdated string
+	homestead        *nativeHomestead
+	inventoryErr     error
+	craftingErr      error
+	catalogErr       error
+	petsErr          error
+	homesteadErr     error
 
 	storageRows       []nativeStorageRow
 	stock             map[string]float64
@@ -121,7 +132,16 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		assets: newThumbCache(128 << 20),
 		page:   nativePagePets,
 		petsState: nativePetsState{
-			filter: newFilterState(),
+			filter:     newFilterState(),
+			sort:       "box",
+			detailOpen: true,
+			sections: map[string]bool{
+				"skills":  true,
+				"six":     false,
+				"genes":   false,
+				"talents": true,
+				"labor":   true,
+			},
 		},
 		storage: nativeStorageState{group: "all"},
 		craft:   nativeCraftState{tier: "全部", facility: "all"},
@@ -141,6 +161,7 @@ func nativePaletteFor(dark bool) nativePalette {
 			accent:     ui.Hex("#f27b8e"),
 			accentFill: ui.Hex("#ae2e43"),
 			accentSoft: ui.Hex("#3b242d"),
+			petHero:    ui.Hex("#20282c"),
 		}
 	}
 	return nativePalette{
@@ -154,6 +175,7 @@ func nativePaletteFor(dark bool) nativePalette {
 		accent:     ui.Hex("#bd354b"),
 		accentFill: ui.Hex("#ae2e43"),
 		accentSoft: ui.Hex("#fbeaf0"),
+		petHero:    ui.Hex("#edf5f8"),
 	}
 }
 
@@ -347,8 +369,7 @@ func (a *nativeApp) dataStatus(ok bool, err error) string {
 }
 
 func (a *nativeApp) image(c *ui.Context, path string, w, h float32, fallback string) {
-	target := int(max32(w, h) * 2)
-	if bmp := a.assets.bitmap(path, target); bmp != nil {
+	if bmp := a.assets.pixelBitmap(path, int(max32(w, h))); bmp != nil {
 		ui.Image(c, bmp).Size(w, h).Fit(ui.Contain)
 		return
 	}
