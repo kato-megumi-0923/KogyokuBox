@@ -337,14 +337,13 @@ func (a *nativeApp) guideRanchContent(c *ui.Context, owned map[int]int, columns 
 
 	a.guideOverview(c, a.guideRanchLabel(), []string{capacity}, pills)
 
-	collectorCard := func(cc *ui.Context) {
-		a.guideCard(cc, true, func() {
-			a.guideCardHead(cc, ranch.Collector.Title, "", collectorBadge, true)
-			a.guideKibos(cc, ranch.Collector.Kibos, owned)
-			a.guideReason(cc, ranch.Collector.Reason)
-		})
-	}
-	cards := []func(*ui.Context){collectorCard}
+	// 采集位在 main 里是 guide-content 的直接子卡，横跨整行；只有排班卡进网格。
+	a.guideCard(c, true, func() {
+		a.guideCardHead(c, ranch.Collector.Title, "", collectorBadge, true)
+		a.guideKibos(c, ranch.Collector.Kibos, owned)
+		a.guideReason(c, ranch.Collector.Reason)
+	})
+	cards := make([]func(*ui.Context), 0, len(plan))
 	for _, allocation := range plan {
 		allocation := allocation
 		cards = append(cards, func(cc *ui.Context) {
