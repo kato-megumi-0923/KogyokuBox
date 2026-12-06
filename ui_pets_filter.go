@@ -211,16 +211,18 @@ func (a *nativeApp) petFilterMountOptions() []string {
 	return values
 }
 
-func (a *nativeApp) petFilterField(c *ui.Context, label string, width float32, body func()) {
-	ui.Column(c).Width(width).Gap(5).Children(func() {
-		ui.Text(c, label).FontSize(12).TextColor(a.pal.muted)
+// petFilterCard 是一张分组卡片：标题 + 内容，内边距左右对称。
+func (a *nativeApp) petFilterCard(c *ui.Context, title string, body func()) {
+	ui.Column(c).FillWidth().Padding(12, 16, 16, 16).Gap(10).Border(1, a.pal.line).Radius(12).Children(func() {
+		ui.Text(c, title).FontSize(12).Bold().TextColor(a.pal.muted)
 		body()
 	})
 }
 
-func (a *nativeApp) petFilterCard(c *ui.Context, title string, body func()) {
-	ui.Column(c).FillWidth().Padding(12, 14, 14, 14).Gap(10).Border(1, a.pal.line).Radius(12).Children(func() {
-		ui.Text(c, title).FontSize(12).Bold().TextColor(a.pal.muted)
+// petFilterField 是「标签 + 控件」的一格，标签与控件之间留 6。
+func (a *nativeApp) petFilterField(c *ui.Context, label string, width float32, body func()) {
+	ui.Column(c).Width(width).Gap(6).Children(func() {
+		ui.Text(c, label).FontSize(12).TextColor(a.pal.muted)
 		body()
 	})
 }
@@ -247,6 +249,18 @@ func (a *nativeApp) petFilterNumeric(c *ui.Context, value *string, width float32
 
 func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 	f := &a.petsState.filterDraft
+	// 内容栅格：面板 560，左右各 19；滚动区右侧多留 10 给滚动条；
+	// 卡片左右各 16 的内边距之后按列均分，不再写死每列宽度。
+	const (
+		scrollW = 522
+		cardPad = 16
+		colGap2 = 14
+		colGap3 = 12
+	)
+	contentW := float32(scrollW - 5 - 15)
+	cardInner := contentW - cardPad*2
+	col2 := (cardInner - colGap2) / 2
+	col3 := (cardInner - colGap3*2) / 3
 	panel.Width(560).Height(800).Padding(19).Background(a.pal.paper).Radius(18).Clip().
 		Shadow(0, 12, 36, 0, ui.RGBA(0, 0, 0, 0.32)).Children(func() {
 		ui.Row(c).Width(522).Height(32).Margin(0, 0, 13, 0).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
@@ -263,17 +277,17 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 			}
 		})
 
-		ui.Scroll(c).Width(522).Height(657).Padding(1, 5).Children(func() {
-			ui.Column(c).Width(512).Gap(12).Children(func() {
+		ui.Scroll(c).Width(scrollW).Height(657).Padding(1, 15, 4, 5).Children(func() {
+			ui.Column(c).Width(contentW).Gap(14).Children(func() {
 				a.petFilterCard(c, "评级与好感", func() {
-					ui.Row(c).Gap(14).Children(func() {
-						a.petFilterField(c, "S 级及以上数量", 236, func() {
+					ui.Row(c).Gap(colGap2).Children(func() {
+						a.petFilterField(c, "S 级及以上数量", col2, func() {
 							labels := []string{"不限", "至少 1 项", "至少 2 项", "至少 3 项", "至少 4 项", "至少 5 项"}
 							current := "不限"
 							if n := atoiSafe(f.High); n > 0 && n < len(labels) {
 								current = labels[n]
 							}
-							if a.petFilterSingleSelect(c, "high", &current, labels, 236) {
+							if a.petFilterSingleSelect(c, "high", &current, labels, col2) {
 								if current == "不限" {
 									f.High = ""
 								} else {
@@ -285,60 +299,62 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 								}
 							}
 						})
-						a.petFilterField(c, "最低好感等级", 236, func() {
-							a.petFilterNumeric(c, &f.Favor, 236)
+						a.petFilterField(c, "最低好感等级", col2, func() {
+							a.petFilterNumeric(c, &f.Favor, col2)
 						})
 					})
 
-					for row := 0; row < 2; row++ {
-						ui.Row(c).Gap(8).Children(func() {
-							for col := 0; col < 3; col++ {
-								index := row*3 + col
-								name := petSixFilterNames[index]
-								a.petFilterField(c, name+"评级", 154, func() {
-									grades := f.Six[name]
-									if grades == nil {
-										grades = map[string]bool{}
-									}
-									f.Six[name] = a.petFilterMulti(c, "six:"+name, "不限", petGradeChoicesDesc, 154, grades)
-								})
-							}
-						})
-					}
+					ui.Column(c).Gap(10).Children(func() {
+						for row := 0; row < 2; row++ {
+							ui.Row(c).Gap(colGap3).Children(func() {
+								for col := 0; col < 3; col++ {
+									index := row*3 + col
+									name := petSixFilterNames[index]
+									a.petFilterField(c, name+"评级", col3, func() {
+										grades := f.Six[name]
+										if grades == nil {
+											grades = map[string]bool{}
+										}
+										f.Six[name] = a.petFilterMulti(c, "six:"+name, "不限", petGradeChoicesDesc, col3, grades)
+									})
+								}
+							})
+						}
+					})
 				})
 
 				a.petFilterCard(c, "家园工种和天赋", func() {
-					ui.Row(c).Gap(14).Children(func() {
-						a.petFilterField(c, "家园工种", 236, func() {
-							f.Values["工种"] = a.petFilterMulti(c, "labor", "全部工种", a.petFilterLaborOptions(), 236, f.Values["工种"])
+					ui.Row(c).Gap(colGap2).Children(func() {
+						a.petFilterField(c, "家园工种", col2, func() {
+							f.Values["工种"] = a.petFilterMulti(c, "labor", "全部工种", a.petFilterLaborOptions(), col2, f.Values["工种"])
 						})
-						a.petFilterField(c, "最低工种评分", 236, func() {
-							a.petFilterNumeric(c, &f.LaborScore, 236)
+						a.petFilterField(c, "最低工种评分", col2, func() {
+							a.petFilterNumeric(c, &f.LaborScore, col2)
 						})
 					})
-					ui.Row(c).Gap(14).Children(func() {
-						a.petFilterField(c, "家园天赋", 236, func() {
-							f.Values["天赋"] = a.petFilterMulti(c, "talent", "全部天赋", a.petFilterTalentOptions(), 236, f.Values["天赋"])
+					ui.Row(c).Gap(colGap2).Children(func() {
+						a.petFilterField(c, "家园天赋", col2, func() {
+							f.Values["天赋"] = a.petFilterMulti(c, "talent", "全部天赋", a.petFilterTalentOptions(), col2, f.Values["天赋"])
 						})
-						a.petFilterField(c, "最低天赋等级", 236, func() {
-							a.petFilterNumeric(c, &f.TalentLv, 236)
+						a.petFilterField(c, "最低天赋等级", col2, func() {
+							a.petFilterNumeric(c, &f.TalentLv, col2)
 						})
 					})
 				})
 
 				a.petFilterCard(c, "骑乘", func() {
-					ui.Row(c).Gap(14).Children(func() {
-						a.petFilterField(c, "骑乘方式", 236, func() {
-							f.Values["骑乘"] = a.petFilterMulti(c, "mount", "全部骑乘", a.petFilterMountOptions(), 236, f.Values["骑乘"])
+					ui.Row(c).Gap(colGap2).Children(func() {
+						a.petFilterField(c, "骑乘方式", col2, func() {
+							f.Values["骑乘"] = a.petFilterMulti(c, "mount", "全部骑乘", a.petFilterMountOptions(), col2, f.Values["骑乘"])
 						})
-						a.petFilterField(c, "最低骑乘速度", 236, func() {
-							a.petFilterNumeric(c, &f.Speed, 236)
+						a.petFilterField(c, "最低骑乘速度", col2, func() {
+							a.petFilterNumeric(c, &f.Speed, col2)
 						})
 					})
 				})
 
 				a.petFilterCard(c, "特殊类型", func() {
-					ui.Row(c).Gap(18).AlignItems(ui.Center).Children(func() {
+					ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 						for _, kind := range []string{"星彩", "异色", "闪光"} {
 							checked := f.Values["特殊"][kind]
 							before := checked
@@ -351,11 +367,11 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 								}
 							}
 						}
-						ui.Text(c, "多选时").FontSize(11).TextColor(a.pal.muted).Margin(8, 0, 0, 0)
 						mode := "满足任一"
 						if f.SpecialAll {
 							mode = "同时满足"
 						}
+						ui.Box(c).Grow(1)
 						if a.petFilterSingleSelect(c, "specialMode", &mode, []string{"满足任一", "同时满足"}, 120) {
 							f.SpecialAll = mode == "同时满足"
 						}
@@ -367,8 +383,8 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 			})
 		})
 
-		ui.Box(c).Width(522).Height(1).Margin(8, 0, 0, 0).Background(a.pal.line)
-		ui.Row(c).Width(522).Height(51).Padding(0, 13, 0, 0).AlignItems(ui.Start).Justify(ui.SpaceBetween).Children(func() {
+		ui.Box(c).Width(scrollW).Height(1).Margin(8, 0, 0, 0).Background(a.pal.line)
+		ui.Row(c).Width(scrollW).Height(51).Padding(0, 0, 0, 0).AlignItems(ui.Start).Justify(ui.SpaceBetween).Children(func() {
 			clear := ui.ButtonBase(c).Height(38).Padding(11, 0).Radius(8).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 				ui.Text(c, "清空条件").FontSize(13).TextColor(a.pal.muted)
 			})

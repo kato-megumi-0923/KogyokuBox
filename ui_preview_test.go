@@ -47,6 +47,14 @@ func TestPreview(t *testing.T) {
 		// 列表页首帧。
 	case "filter":
 		openFilter("")
+	case "filter-bottom":
+		openFilter("")
+		tt.Move(600, 500)
+		for i := 0; i < 8; i++ {
+			tt.Wheel(600, 500, 0, 160)
+			tt.Advance(400 * time.Millisecond)
+		}
+		tt.Frame()
 	case "grade":
 		openFilter("six:生命")
 	case "grade-scrolled":
