@@ -699,11 +699,11 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 	})
 
 	tier, tierLabel, reasons := a.petRelease(*pet)
-	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Margin(14, 0, 0, 0).Children(func() {
+	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Margin(2, 0, 0, 0).Children(func() {
 		ui.Text(c, "放生评估").FontSize(13).Bold().TextColor(a.pal.accent)
 		a.petBadge(c, "● "+tierLabel, false)
 	})
-	ui.ScrollHorizontal(c).Height(26).Margin(4, 0, 0, 0).Children(func() {
+	ui.ScrollHorizontal(c).Height(26).Margin(2, 0, 0, 0).Children(func() {
 		ui.Row(c).Gap(5).Children(func() {
 			for _, reason := range reasons {
 				a.petReasonBadge(c, reason)
@@ -796,7 +796,7 @@ func (a *nativeApp) petDetailPane(c *ui.Context, pet *nativePet) {
 }
 
 func (a *nativeApp) petPlainSectionTitle(c *ui.Context, title string) {
-	ui.Text(c, title).FontSize(13).Bold().TextColor(a.pal.accent).Margin(14, 0, 7, 0)
+	ui.Text(c, title).FontSize(13).Bold().TextColor(a.pal.accent).Margin(6, 0, 4, 0)
 }
 
 func (a *nativeApp) petSectionTitle(c *ui.Context, title, note, key string) {
@@ -834,9 +834,9 @@ func (a *nativeApp) petInfoGrid(c *ui.Context, rows []detailRow) {
 }
 
 func (a *nativeApp) petInfoCell(c *ui.Context, row detailRow) {
-	ui.Column(c).Grow(1).MinWidth(0).Gap(2).Padding(3, 0).BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-		ui.Text(c, row.Label).FontSize(12).LineHeight(1.2).TextColor(a.pal.muted)
-		ui.Text(c, fallback(row.Value, "—")).FontSize(14).LineHeight(1.2).MaxLines(1)
+	ui.Column(c).Grow(1).MinWidth(0).Gap(1).Padding(1, 0).BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+		ui.Text(c, row.Label).FontSize(11).LineHeight(1.15).TextColor(a.pal.muted)
+		ui.Text(c, fallback(row.Value, "—")).FontSize(13).LineHeight(1.15).MaxLines(1)
 	})
 }
 
