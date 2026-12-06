@@ -204,6 +204,10 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 	ui.Column(c).Fill().Padding(8, 36, 16, 36).Gap(2).Children(func() {
 		ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Gap(10).Children(func() {
 			ui.Tabs(c, &a.petsState.tab, "仓库", "星结补漏").Width(190)
+			// 旧版切到星结补漏后会藏掉整条工具栏和计数，只留分段控件。
+			if a.petsState.tab == 1 {
+				return
+			}
 			ui.Box(c).Grow(1)
 			a.petToolButton(c, "重置", 42, false, func() {
 				a.petsState.query = ""
@@ -1299,41 +1303,6 @@ func (a *nativeApp) petRelease(pet nativePet) (string, string, []string) {
 		texts = append(texts, reason.Text)
 	}
 	return verdict.Tier, verdict.Label, texts
-}
-
-func (a *nativeApp) starPage(c *ui.Context) {
-	rows := []nativePetCatalog{}
-	for _, entry := range a.pets.PetCatalog {
-		if !entry.StarSoulDone {
-			rows = append(rows, entry)
-		}
-	}
-	if len(rows) == 0 {
-		a.emptyState(c, "星结补漏没有待补条目。")
-		return
-	}
-	ui.Column(c).Grow(1).Gap(6).Children(func() {
-		ui.Text(c, fmt.Sprintf("待补 %d 个图鉴条目", len(rows))).FontSize(13).Bold()
-		ui.List(c, &a.petsState.collection.list, len(rows), func(i int) {
-			entry := rows[i]
-			item := a.catalogItemByID(fmt.Sprint(entry.PetID))
-			name := "奇波 " + fmt.Sprint(entry.PetID)
-			if item != nil {
-				name = item.Name
-			}
-			ui.Row(c).FillWidth().Height(48).Padding(8, 10).Gap(10).AlignItems(ui.Center).Children(func() {
-				a.image(c, func() string {
-					if item != nil {
-						return nativeCatalogArtPath(*item)
-					}
-					return ""
-				}(), 32, 32, nativeInitial(name))
-				ui.Text(c, name).FontSize(13).Bold().Grow(1)
-				ui.Text(c, fmt.Sprintf("剩余 %d", entry.StarSoulRemaining)).FontSize(11).TextColor(a.pal.muted)
-				ui.Text(c, fmt.Sprintf("已获得 %d", entry.ObtainCount)).FontSize(11).TextColor(a.pal.muted)
-			})
-		}).Grow(1)
-	})
 }
 
 func (a *nativeApp) petArt(pet *nativePet, frame int) string {

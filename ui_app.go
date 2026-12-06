@@ -135,6 +135,7 @@ type nativeApp struct {
 	catalogState nativeCatalogState
 	petsState    nativePetsState
 	petsOptions  nativePetsOptionsState
+	starState    nativeStarState
 	homeState    nativeHomeState
 
 	releaseConfig   ReleaseConfig
@@ -180,6 +181,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 			},
 		},
 		petsOptions:   nativePetsOptionsState{tab: "detail", config: defaultReleaseConfig()},
+		starState:     newNativeStarState(),
 		releaseConfig: defaultReleaseConfig(),
 		storage:       nativeStorageState{group: "all"},
 		craft:         nativeCraftState{tier: "全部", facility: "all"},
@@ -290,6 +292,7 @@ func (a *nativeApp) view(c *ui.Context) {
 		})
 	})
 	a.settingsModal(c)
+	a.starDetailModal(c)
 }
 
 func (a *nativeApp) setPage(page nativePage) {
