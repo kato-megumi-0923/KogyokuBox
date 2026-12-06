@@ -271,7 +271,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 			}
 		}
 		before := elementLabel
-		ui.Select(c, &elementLabel, elements).Width(96)
+		ui.Select(c, &elementLabel, elements).Width(petSelectWidth(elementLabel, 100, 175))
 		if elementLabel != before {
 			a.petsState.filter.clearGroup("元素")
 			if elementLabel != "全部元素" {
@@ -301,7 +301,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 				mainLabel = houseLabels[0]
 			}
 			beforeMain := mainLabel
-			ui.Select(c, &mainLabel, houseLabels).Width(128)
+			ui.Select(c, &mainLabel, houseLabels).Width(petSelectWidth(mainLabel, 138, 175))
 			if mainLabel != beforeMain {
 				a.petsState.box = strings.SplitN(mainLabel, " · ", 2)[0]
 				a.petsState.collection.lastN = -1
@@ -317,7 +317,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 			}
 		}
 		beforeRelease := releaseCurrent
-		ui.Select(c, &releaseCurrent, releaseLabels).Width(96)
+		ui.Select(c, &releaseCurrent, releaseLabels).Width(petSelectWidth(releaseCurrent, 100, 175))
 		if releaseCurrent != beforeRelease {
 			for i, label := range releaseLabels {
 				if label == releaseCurrent {
@@ -335,7 +335,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 			}
 		}
 		beforeAssign := assignCurrent
-		ui.Select(c, &assignCurrent, assignLabels).Width(110)
+		ui.Select(c, &assignCurrent, assignLabels).Width(petSelectWidth(assignCurrent, 100, 175))
 		if assignCurrent != beforeAssign {
 			for i, label := range assignLabels {
 				if label == assignCurrent {
@@ -354,7 +354,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 			}
 		}
 		beforeSort := sortCurrent
-		ui.Select(c, &sortCurrent, sortLabels).Width(108)
+		ui.Select(c, &sortCurrent, sortLabels).Width(petSelectWidth(sortCurrent, 100, 175))
 		if sortCurrent != beforeSort {
 			for i, label := range sortLabels {
 				if label == sortCurrent {
@@ -363,7 +363,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 			}
 		}
 
-		a.petToolButton(c, "筛选", 50, false, func() { a.petsState.filterOpen = !a.petsState.filterOpen })
+		a.petToolButton(c, "筛选", 44, false, func() { a.petsState.filterOpen = !a.petsState.filterOpen })
 	})
 	if a.petsState.filterOpen {
 		a.filterBar(c, a.petFilterGroups(), &a.petsState.filter)
@@ -371,8 +371,28 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 	}
 }
 
-func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, active bool, action func()) {
-	bg := a.pal.paper
+// petSelectWidth keeps a select close to its label instead of stretching
+// every control to one fixed width, while still honouring the legacy bounds.
+func petSelectWidth(label string, minWidth, maxWidth float32) float32 {
+	width := float32(28)
+	for _, r := range label {
+		if r > 0x2E7F {
+			width += 13
+		} else {
+			width += 7
+		}
+	}
+	width += 18
+	if width < minWidth {
+		width = minWidth
+	}
+	if width > maxWidth {
+		width = maxWidth
+	}
+	return width
+}
+
+func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, active bool, action func()) {	bg := a.pal.paper
 	border := a.pal.line
 	textColor := a.pal.ink
 	if active {
