@@ -896,6 +896,7 @@ func (a *nativeApp) catalogCard(c *ui.Context, item *nativeCatalogItem, width fl
 	model.Badges = a.catalogTierBadges(item)
 	a.cardView(c, model, width, a.catalogState.selected == item.ID, func() {
 		a.catalogState.selected = item.ID
+		a.catalogState.detailOpen = true
 	})
 }
 
@@ -1016,6 +1017,7 @@ func (a *nativeApp) catalogTableRow(c *ui.Context, item *nativeCatalogItem, spec
 	}
 	if b.Clicked() {
 		a.catalogState.selected = item.ID
+		a.catalogState.detailOpen = true
 	}
 	_ = selected
 }

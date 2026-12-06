@@ -103,14 +103,56 @@ type nativeCatalogMount struct {
 }
 
 type nativeCatalogItem struct {
-	ID     string              `json:"id"`
-	Name   string              `json:"name"`
-	Number string              `json:"number"`
-	Art    string              `json:"art"`
-	Facets map[string][]string `json:"facets"`
-	Labor  []nativeCatalogLabor `json:"labor"`
-	Ranch  []nativeCatalogRanch `json:"ranch"`
-	Mount  *nativeCatalogMount  `json:"mount"`
+	ID             string                    `json:"id"`
+	Name           string                    `json:"name"`
+	Number         string                    `json:"number"`
+	Art            string                    `json:"art"`
+	Facets         map[string][]string       `json:"facets"`
+	Labor          []nativeCatalogLabor      `json:"labor"`
+	Ranch          []nativeCatalogRanch      `json:"ranch"`
+	Mount          *nativeCatalogMount       `json:"mount"`
+	WildLevel      string                    `json:"wildLevel"`
+	CaptureRegions []nativeCatalogRegion     `json:"captureRegions"`
+}
+
+// nativeCatalogRegion 是图鉴里的捕捉地区（截图在本地数据里通常为空）。
+type nativeCatalogRegion struct {
+	Name       string             `json:"name"`
+	MapURL     string             `json:"mapUrl"`
+	Locations  []string           `json:"locations"`
+	Screenshot *nativeRegionImage `json:"screenshot"`
+}
+
+type nativeRegionImage struct {
+	File    string `json:"file"`
+	Caption string `json:"caption"`
+}
+
+// nativeEvolutionStep 是 evolutions.json 里的一环：进化后的 id 与达成条件。
+type nativeEvolutionStep struct {
+	ID       string `json:"id"`
+	Level    int    `json:"level"`
+	Material string `json:"material"`
+}
+
+type nativeEvolutions struct {
+	Source string                  `json:"source"`
+	Chains [][]nativeEvolutionStep `json:"chains"`
+}
+
+// nativeTeamSlot 是推荐队伍里的一个位置：角色 + 奇波 id + 可替换奇波。
+type nativeTeamSlot struct {
+	Character    string   `json:"character"`
+	Kibo         string   `json:"kibo"`
+	Alternatives []string `json:"alternatives"`
+}
+
+type nativeTeam struct {
+	Name   string            `json:"name"`
+	Mode   string            `json:"mode"`
+	Scope  string            `json:"scope"`
+	Source string            `json:"source"`
+	Slots  []nativeTeamSlot  `json:"slots"`
 }
 
 // nativeRating 是 recommendations.json 里的一种强度口径（协战 / 奇波对决）。
@@ -124,6 +166,7 @@ type nativeRating struct {
 
 type nativeRecommendations struct {
 	Ratings map[string]map[string]nativeRating `json:"ratings"`
+	Teams   []nativeTeam                       `json:"teams"`
 }
 
 type nativePetExport struct {
@@ -392,6 +435,14 @@ func loadNativeRecommendations() (*nativeRecommendations, error) {
 	return &out, nil
 }
 
+func loadNativeEvolutions() (*nativeEvolutions, error) {
+	var out nativeEvolutions
+	if err := loadNativeJSON("web/data/evolutions.json", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (a *nativeApp) loadLocalData() {
 	a.settings, _ = (SettingsService{}).Load()
 	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
@@ -405,6 +456,15 @@ func (a *nativeApp) loadLocalData() {
 	a.homestead, a.homesteadErr = loadNativeHomestead()
 	if rec, err := loadNativeRecommendations(); err == nil {
 		a.ratings = rec.Ratings
+		a.teams = rec.Teams
+	}
+	if evo, err := loadNativeEvolutions(); err == nil {
+		a.evolutions = map[string][]nativeEvolutionStep{}
+		for _, chain := range evo.Chains {
+			for _, step := range chain {
+				a.evolutions[step.ID] = chain
+			}
+		}
 	}
 	if path, err := readPetConfig(); err == nil {
 		a.petSourcePath = path

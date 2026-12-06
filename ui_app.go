@@ -87,7 +87,8 @@ type nativeCatalogState struct {
 	configOpen  bool
 	configDraft []nativeCatalogFacet
 
-	selected string
+	selected   string
+	detailOpen bool
 }
 
 type nativePetsState struct {
@@ -151,6 +152,8 @@ type nativeApp struct {
 	petSourceUpdated string
 	homestead        *nativeHomestead
 	ratings          map[string]map[string]nativeRating
+	teams            []nativeTeam
+	evolutions       map[string][]nativeEvolutionStep
 	inventoryErr     error
 	craftingErr      error
 	catalogErr       error
@@ -320,6 +323,15 @@ func (a *nativeApp) view(c *ui.Context) {
 		if !a.catalogState.configOpen {
 			a.catalogState.configDraft = nil
 		}
+	}
+
+	if a.catalogState.detailOpen {
+		open := true
+		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
+			a.catalogDetailDialog(c, panel)
+		})
+		a.catalogState.detailOpen = a.catalogState.detailOpen && open
 	}
 
 	if a.petsOptions.open {

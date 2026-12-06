@@ -87,6 +87,26 @@ func TestPreview(t *testing.T) {
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
+	case "catalog-detail":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500132"
+		app.catalogState.detailOpen = true
+		tt.Frame()
+	case "catalog-detail-evo":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500258"
+		app.catalogState.detailOpen = true
+		tt.Frame()
+	case "catalog-detail-team":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500371"
+		app.catalogState.detailOpen = true
+		tt.Frame()
+	case "catalog-detail-rating":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500399"
+		app.catalogState.detailOpen = true
+		tt.Frame()
 	case "catalog-list":
 		app.setPage(nativePageCatalog)
 		app.catalogState.view = 1
