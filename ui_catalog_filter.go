@@ -68,80 +68,85 @@ func (a *nativeApp) catalogFilterOptions(name string) []catalogFilterOption {
 func (a *nativeApp) catalogFilterDialog(c *ui.Context, panel ui.Element) {
 	options := a.catalogFilterOptions(a.catalogState.filterName)
 	showSearch := len(options) > 10
-	const (
-		innerW = 504
-		innerH = 664
-	)
-	scrollH := float32(innerH - 30 - 10 - 50)
+	// 旧版：选项 > 10 才显示搜索框；没有搜索框时排两列，对决标签永远两列。
+	twoColumn := !showSearch || a.catalogState.filterName == "对决标签"
+	const innerW float32 = 442 // 480 - 19*2
+	_ = showSearch
+
+	query := ""
 	if showSearch {
-		scrollH = innerH - 30 - 48 - 10 - 50
+		query = lowerTrim(a.catalogState.filterQuery)
 	}
-	_ = innerH
-	panel.Width(540).Height(700).Padding(18).Background(a.pal.paper).Radius(18).Clip().
+	visible := make([]catalogFilterOption, 0, len(options))
+	for _, option := range options {
+		if query != "" && !containsText(option.Value, query) {
+			continue
+		}
+		visible = append(visible, option)
+	}
+
+	cols := 1
+	if twoColumn {
+		cols = 2
+	}
+	perCol := (len(visible) + cols - 1) / cols
+	rowsH := float32(0)
+	if perCol > 0 {
+		rowsH = float32(perCol)*36 + float32(perCol-1)*5 + 8
+	} else {
+		rowsH = 40
+	}
+	if rowsH > 520 {
+		rowsH = 520
+	}
+	panelH := float32(38 + 43 + 60)
+	if showSearch {
+		panelH += 45
+	}
+	panelH += rowsH + 4
+
+	panel.Width(480).Height(panelH).Padding(19).Background(a.pal.paper).Radius(18).Clip().
 		Shadow(0, 12, 36, 0, ui.RGBA(0, 0, 0, 0.32)).Children(func() {
 		ui.Row(c).Width(innerW).Height(30).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 			ui.Text(c, a.catalogState.filterName).FontSize(20).Bold()
-			closeBtn := ui.ButtonBase(c).Width(30).Height(30).Radius(15).AlignItems(ui.Center).Justify(ui.Center).
-				Background(ui.RGBA(128, 128, 128, 0.11)).Children(func() {
-				ui.Text(c, "×").FontSize(15).TextColor(a.pal.muted)
-			})
-			if closeBtn.Hovered() {
-				closeBtn.Background(ui.RGBA(128, 128, 128, 0.18))
-			}
-			if closeBtn.Clicked() {
-				a.catalogState.filterOpen = false
-			}
+			a.catalogCloseButton(c, func() { a.catalogState.filterOpen = false })
 		})
 
 		if showSearch {
-			ui.SearchField(c, &a.catalogState.filterQuery).Width(innerW).Placeholder("搜索选项").Margin(12, 0, 0, 0)
+			ui.SearchField(c, &a.catalogState.filterQuery).Width(innerW).Placeholder("搜索选项").Margin(9, 0, 0, 0)
 		}
 
-		query := ""
-		if showSearch {
-			query = lowerTrim(a.catalogState.filterQuery)
-		}
-		visible := make([]catalogFilterOption, 0, len(options))
-		for _, option := range options {
-			if query != "" && !containsText(option.Value, query) {
-				continue
+		ui.Scroll(c).Width(innerW).Height(rowsH).Margin(13, 0, 0, 0).Children(func() {
+			if len(visible) == 0 {
+				ui.Text(c, "没有匹配选项").FontSize(12).TextColor(a.pal.muted).Padding(10, 4)
+				return
 			}
-			visible = append(visible, option)
-		}
-		ui.Scroll(c).Width(innerW).Height(scrollH).Margin(10, 0, 0, 0).Children(func() {
-			ui.Column(c).Width(innerW).Gap(2).Children(func() {
-				if len(visible) == 0 {
-					ui.Text(c, "没有匹配选项").FontSize(12).TextColor(a.pal.muted).Padding(10, 4)
-				}
-				for _, option := range visible {
-					value := option.Value
-					checked := a.catalogState.filterDraft[value]
-					row := ui.ButtonBase(c).Width(innerW).Height(38).Padding(0, 10).Radius(8).Background(a.pal.paper).
-						AlignItems(ui.Center).Gap(10).Children(func() {
-						a.checkboxGlyph(c, checked)
-						ui.Text(c, value).FontSize(13)
-						ui.Box(c).Grow(1)
-						ui.Text(c, fmt.Sprint(option.Count)).FontSize(11).TextColor(a.pal.muted)
-					})
-					if row.Hovered() {
-						row.Background(a.pal.hover)
+			colW := (innerW - 8 - float32(cols-1)*5) / float32(cols)
+			ui.Row(c).Padding(4).Gap(5).Children(func() {
+				for col := 0; col < cols; col++ {
+					start := col * perCol
+					end := start + perCol
+					if end > len(visible) {
+						end = len(visible)
 					}
-					if row.Clicked() {
-						if a.catalogState.filterDraft[value] {
-							delete(a.catalogState.filterDraft, value)
-						} else {
-							a.catalogState.filterDraft[value] = true
+					if start >= end {
+						continue
+					}
+					ui.Column(c).Width(colW).Gap(5).Children(func() {
+						for _, option := range visible[start:end] {
+							a.catalogFilterOptionRow(c, colW, option)
 						}
-					}
+					})
 				}
 			})
 		})
 
-		ui.Row(c).Width(innerW).Height(38).Margin(12, 0, 0, 0).AlignItems(ui.Center).Gap(8).Children(func() {
+		ui.Box(c).Width(innerW).Height(1).Background(a.pal.line).Margin(8, 0, 0, 0)
+		ui.Row(c).Width(innerW).Height(38).Margin(13, 0, 0, 0).AlignItems(ui.Center).Gap(8).Children(func() {
 			all := a.catalogState.filterDraftAll
-			allRow := ui.ButtonBase(c).Height(38).Padding(0, 4).AlignItems(ui.Center).Gap(8).Children(func() {
+			allRow := ui.ButtonBase(c).Height(38).Padding(0, 2).AlignItems(ui.Center).Gap(6).Children(func() {
 				a.checkboxGlyph(c, all)
-				ui.Text(c, "同时满足所选值").FontSize(13)
+				ui.Text(c, "同时满足所选值").FontSize(12.5).TextColor(a.pal.muted)
 			})
 			if allRow.Clicked() {
 				a.catalogState.filterDraftAll = !all
@@ -150,27 +155,87 @@ func (a *nativeApp) catalogFilterDialog(c *ui.Context, panel ui.Element) {
 				a.catalogState.filterDraftAll = false
 			}
 			ui.Box(c).Grow(1)
-			a.catalogQuietButton(c, "清空选择", func() {
-				a.catalogState.filterDraft = map[string]bool{}
-				a.catalogState.filterDraftAll = false
-			})
-			a.catalogPrimaryButton(c, "应用筛选", func() {
-				name := a.catalogState.filterName
-				if len(a.catalogState.filterDraft) == 0 {
-					delete(a.catalogState.selection, name)
-					delete(a.catalogState.allOf, name)
-				} else {
-					a.catalogState.selection[name] = a.catalogState.filterDraft
-					if a.catalogState.filterDraftAll {
-						a.catalogState.allOf[name] = true
-					} else {
+			ui.Row(c).Gap(5).Children(func() {
+				a.catalogQuietButton(c, "清空选择", func() {
+					a.catalogState.filterDraft = map[string]bool{}
+					a.catalogState.filterDraftAll = false
+				})
+				a.catalogPrimaryButton(c, "应用筛选", func() {
+					name := a.catalogState.filterName
+					if len(a.catalogState.filterDraft) == 0 {
+						delete(a.catalogState.selection, name)
 						delete(a.catalogState.allOf, name)
+					} else {
+						a.catalogState.selection[name] = a.catalogState.filterDraft
+						if a.catalogState.filterDraftAll {
+							a.catalogState.allOf[name] = true
+						} else {
+							delete(a.catalogState.allOf, name)
+						}
 					}
-				}
-				a.catalogState.filterOpen = false
+					a.catalogState.filterOpen = false
+				})
 			})
 		})
 	})
+}
+
+// catalogFilterOptionRow 是旧版 .catalog-filter-option：36 高、圆角 9、surface 底，
+// 选中时换成 accent-soft 底 + accent 字 + 加粗，计数也跟随变 accent。
+func (a *nativeApp) catalogFilterOptionRow(c *ui.Context, width float32, option catalogFilterOption) {
+	value := option.Value
+	checked := a.catalogState.filterDraft[value]
+	row := ui.ButtonBase(c).Width(width).Height(36).Padding(7, 9).Radius(9).
+		Background(a.pal.surface).AlignItems(ui.Center).Gap(8).Children(func() {
+		a.checkboxGlyph(c, checked)
+		if checked {
+			ui.Text(c, value).FontSize(13).Bold().TextColor(a.pal.accent)
+		} else {
+			ui.Text(c, value).FontSize(13)
+		}
+		ui.Box(c).Grow(1)
+		countColor := a.pal.muted
+		if checked {
+			countColor = a.pal.accent
+		}
+		ui.Text(c, fmt.Sprint(option.Count)).FontSize(12).TextColor(countColor).NoWrap()
+	})
+	if checked {
+		row.Background(a.pal.accentSoft)
+	}
+	if row.Hovered() {
+		row.Background(a.pal.hover)
+	}
+	if row.Clicked() {
+		if a.catalogState.filterDraft[value] {
+			delete(a.catalogState.filterDraft, value)
+		} else {
+			a.catalogState.filterDraft[value] = true
+		}
+	}
+}
+
+// catalogCloseButton 是旧版 .close：32 圆、灰底 .11、hover .18、按下缩到 .88，叉是 16px 细描边。
+func (a *nativeApp) catalogCloseButton(c *ui.Context, action func()) {
+	var btn ui.Element
+	btn = ui.ButtonBase(c).Size(32, 32)
+	btn.Draw(func(p *ui.Painter, r ui.Rect) {
+		scale := float32(1)
+		if btn.Pressed() {
+			scale = 0.88
+		}
+		alpha := float32(0.11)
+		if btn.Hovered() {
+			alpha = 0.18
+		}
+		size := r.W * scale
+		box := ui.Rect{X: r.X + (r.W-size)/2, Y: r.Y + (r.H-size)/2, W: size, H: size}
+		p.Fill(box, ui.RGBA(128, 128, 128, alpha), size/2)
+		a.drawCloseCross(p, box)
+	})
+	if btn.Clicked() {
+		action()
+	}
 }
 
 // catalogCheckbox 是同一套方框的可点击版本，供配置筛选的开关行使用。
@@ -256,27 +321,7 @@ func (a *nativeApp) catalogConfigDialog(c *ui.Context, panel ui.Element) {
 		ui.Row(c).Width(innerW).Height(30).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 			ui.Text(c, "配置筛选项").FontSize(20).Bold()
 			// 旧版 .close：32 圆、灰底 .11、hover .18、按下缩到 .88，叉是 16px 细描边 SVG。
-			var closeBtn ui.Element
-			closeBtn = ui.ButtonBase(c).Size(32, 32)
-			closeBtn.Draw(func(p *ui.Painter, r ui.Rect) {
-				hovered := closeBtn.Hovered()
-				pressed := closeBtn.Pressed()
-				scale := float32(1)
-				if pressed {
-					scale = 0.88
-				}
-				alpha := float32(0.11)
-				if hovered {
-					alpha = 0.18
-				}
-				size := r.W * scale
-				box := ui.Rect{X: r.X + (r.W-size)/2, Y: r.Y + (r.H-size)/2, W: size, H: size}
-				p.Fill(box, ui.RGBA(128, 128, 128, alpha), size/2)
-				a.drawCloseCross(p, box)
-			})
-			if closeBtn.Clicked() {
-				a.catalogState.configOpen = false
-			}
+			a.catalogCloseButton(c, func() { a.catalogState.configOpen = false })
 		})
 
 		ui.Scroll(c).Width(innerW).Height(scrollH).Margin(12, 0, 0, 0).Children(func() {
@@ -337,9 +382,11 @@ func (a *nativeApp) catalogConfigDialog(c *ui.Context, panel ui.Element) {
 }
 
 // drawCloseCross 画旧版 .close 里的 16px 细叉（24 网格、1.75 描边、圆头）。
+// 按钮是 32 圆，叉只占中间 16px。
 func (a *nativeApp) drawCloseCross(p *ui.Painter, box ui.Rect) {
-	length := box.W * 0.707
-	thickness := box.W * 0.073
+	icon := box.W * 0.5
+	length := icon * 0.707
+	thickness := icon * 0.073
 	cx, cy := box.X+box.W/2, box.Y+box.H/2
 	for _, deg := range []float32{45, -45} {
 		p.Transform(ui.Rotation(deg), cx, cy, func() {
@@ -381,12 +428,15 @@ func (a *nativeApp) catalogSwitch(c *ui.Context, on *bool) {
 
 
 // catalogArrowButton 是旧版 .settings-action：透明底、无边框、accent 字色的 ↑ / ↓；
-// 禁用只是点不动、没有 hover，颜色仍然是 accent。
+// 禁用时沿用旧版 button:disabled 的 opacity .35，不是换色。
 func (a *nativeApp) catalogArrowButton(c *ui.Context, label, tip string, disabled bool) bool {
 	pressed := false
 	b := ui.ButtonBase(c).Width(32).Height(30).Radius(8).Background(ui.RGBA(0, 0, 0, 0)).
 		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(13).TextColor(a.pal.accent)
+		text := ui.Text(c, label).FontSize(13).TextColor(a.pal.accent)
+		if disabled {
+			text.Opacity(0.35)
+		}
 	})
 	if b.Hovered() && !disabled {
 		b.Background(a.pal.hover)
