@@ -45,6 +45,9 @@ func TestPreview(t *testing.T) {
 	switch name {
 	case "pets":
 		// 列表页首帧。
+	case "pets-live":
+		app.petsState.live = true
+		tt.Frame()
 	case "filter":
 		openFilter("")
 	case "filter-bottom":

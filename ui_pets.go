@@ -220,9 +220,7 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 			a.petToolButton(c, detailLabel, 64, a.petsState.detailOpen, func() {
 				a.petsState.detailOpen = !a.petsState.detailOpen
 			})
-			a.petToolButton(c, "实时", 44, a.petsState.live, func() {
-				a.petsState.live = !a.petsState.live
-			})
+			a.petLiveButton(c)
 			a.petToolButton(c, "刷新", 42, false, func() { a.loadLocalData() })
 			a.petToolButton(c, "仓库选项", 70, false, func() { a.openPetOptions() })
 			if a.pets != nil {
@@ -401,8 +399,32 @@ func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, ac
 	}
 }
 
-func (a *nativeApp) petElementLabels() []string {
-	labels := []string{"全部元素"}
+// petLiveButton 是工具条上的「实时」开关：小圆点 + 文字，开启时底色和文字转成
+// accent、圆点变绿。对应旧版 web/style.css 的 .pets-live。
+func (a *nativeApp) petLiveButton(c *ui.Context) {
+	on := a.petsState.live
+	bg, border, text := a.pal.paper, a.pal.line, a.pal.muted
+	dotColor := ui.Hex("#b4c1b6")
+	if on {
+		bg, border, text = a.pal.accentSoft, a.pal.accent, a.pal.accent
+		dotColor = ui.Hex("#3f8a63")
+	}
+	b := ui.ButtonBase(c).Width(62).Height(32).Padding(4, 11).Radius(9).
+		Background(bg).Border(1, border).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Box(c).Size(7, 7).Radius(3.5).Background(dotColor)
+			ui.Text(c, "实时").FontSize(11).TextColor(text)
+		})
+	})
+	if b.Hovered() {
+		b.Background(a.pal.hover)
+	}
+	if b.Clicked() {
+		a.petsState.live = !on
+	}
+}
+
+func (a *nativeApp) petElementLabels() []string {	labels := []string{"全部元素"}
 	seen := map[string]bool{}
 	if a.pets != nil {
 		for _, pet := range a.pets.Pets {
