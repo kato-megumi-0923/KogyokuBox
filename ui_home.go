@@ -665,7 +665,7 @@ func cookTrimFloat(value float64, digits int) string {
 
 // dishPanel 是收益页右侧的料理详情，和加工页详情同一套版式习惯。
 func (a *nativeApp) dishPanel(c *ui.Context, row *cookFoodRow, width float32) {
-	ui.Column(c).Width(width).Height(804).Sticky().Top(92).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
+	ui.Column(c).Width(width).Height(804).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
 		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
 			ui.Text(c, "料理详情").FontSize(12).TextColor(a.pal.muted)
