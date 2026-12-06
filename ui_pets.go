@@ -279,17 +279,34 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 			}
 		}
 
-		mainLabel := "主力 / 19/30"
-		if a.pets != nil {
-			count := 0
-			for _, pet := range a.pets.Pets {
-				if pet.BoxName == a.petsState.box {
-					count++
+		if boxes := a.petBoxes(); len(boxes) > 0 {
+			houseLabels := make([]string, 0, len(boxes))
+			mainLabel := ""
+			for _, box := range boxes {
+				count := 0
+				if a.pets != nil {
+					for _, pet := range a.pets.Pets {
+						if pet.BoxName == box {
+							count++
+						}
+					}
+				}
+				label := fmt.Sprintf("%s · %d/30", box, count)
+				houseLabels = append(houseLabels, label)
+				if box == a.petsState.box {
+					mainLabel = label
 				}
 			}
-			mainLabel = fmt.Sprintf("%s / %d/30", fallback(a.petsState.box, "主力"), count)
+			if mainLabel == "" {
+				mainLabel = houseLabels[0]
+			}
+			beforeMain := mainLabel
+			ui.Select(c, &mainLabel, houseLabels).Width(128)
+			if mainLabel != beforeMain {
+				a.petsState.box = strings.SplitN(mainLabel, " · ", 2)[0]
+				a.petsState.collection.lastN = -1
+			}
 		}
-		a.petToolButton(c, mainLabel, 104, false, func() {})
 
 		releaseLabels := []string{"放生评估", "硬保护", "建议保留", "狗粮备选", "放心放生"}
 		releaseCurrent := releaseLabels[0]
