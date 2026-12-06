@@ -66,7 +66,7 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 	}
 	cardWidth := (leftWidth - float32(columns-1)*storageCardGap) / float32(columns)
 
-	ui.Column(c).Fill().Padding(14, storagePagePad, 22, storagePagePad).Gap(16).Children(func() {
+	ui.Column(c).Fill().Padding(14, storagePagePad, 16, storagePagePad).Gap(16).Children(func() {
 		a.storageHeader(c)
 		a.storageSummary(c)
 		a.storageToolbar(c)
