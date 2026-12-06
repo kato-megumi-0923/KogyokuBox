@@ -1,0 +1,113 @@
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// 无窗口预览：把 nativeApp.view 画进离屏画布并落成 PNG，用于改动后的截图验收。
+// 不启动真实窗口、不注入系统输入，因此不会抢鼠标或焦点。
+//
+//	PREVIEW=filter          go test -run TestPreview -v .
+//	PREVIEW=grade           go test -run TestPreview -v .
+//	PREVIEW=grade-scrolled  go test -run TestPreview -v .
+//	PREVIEW=labor           go test -run TestPreview -v .
+//	PREVIEW=labor-picked    go test -run TestPreview -v .
+//
+// 产物在 build/preview/<场景>.png。
+func TestPreview(t *testing.T) {
+	name := os.Getenv("PREVIEW")
+	if name == "" {
+		t.Skip("set PREVIEW=<scene> to render a preview")
+	}
+
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.loadLocalData()
+
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+
+	// openFilter 走真实入口同一条路径：先把筛选条件克隆进草稿，再打开弹窗。
+	openFilter := func(menu string) {
+		app.petsState.filterDraft = app.petsState.filter.clone()
+		app.petsState.filterOpen = true
+		app.petsState.filterDraft.Open = menu
+		tt.Frame()
+	}
+
+	switch name {
+	case "pets":
+		// 列表页首帧。
+	case "filter":
+		openFilter("")
+	case "grade":
+		openFilter("six:生命")
+	case "grade-scrolled":
+		openFilter("six:生命")
+		before := cloneRGBA(tt.Image())
+		if r, ok := tt.Find("SSS"); ok {
+			tt.Move(r.X+r.W/2, r.Y+r.H/2)
+			for i := 0; i < 3; i++ {
+				tt.Wheel(r.X+r.W/2, r.Y+r.H/2, 0, 120)
+				tt.Advance(400 * time.Millisecond)
+			}
+		}
+		tt.Frame()
+		if sameImage(before, tt.Image()) {
+			t.Fatal("弹层列表没有滚动：滚轮被外层弹窗接走了")
+		}
+	case "labor":
+		openFilter("labor")
+	case "labor-picked":
+		openFilter("labor")
+		if err := tt.Click("伐木"); err != nil {
+			t.Fatalf("click 伐木: %v", err)
+		}
+		if err := tt.Click("元素"); err != nil {
+			t.Fatalf("click 元素: %v", err)
+		}
+		tt.Frame()
+	default:
+		t.Fatalf("unknown scene %q", name)
+	}
+
+	out := filepath.Join("build", "preview")
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	path := filepath.Join(out, name+".png")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, tt.Image()); err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	fmt.Printf("preview: %s\n", path)
+}
+
+func cloneRGBA(src *image.RGBA) *image.RGBA {
+	dst := image.NewRGBA(src.Bounds())
+	copy(dst.Pix, src.Pix)
+	return dst
+}
+
+func sameImage(a, b *image.RGBA) bool {
+	if a.Bounds() != b.Bounds() {
+		return false
+	}
+	for i := range a.Pix {
+		if a.Pix[i] != b.Pix[i] {
+			return false
+		}
+	}
+	return true
+}
