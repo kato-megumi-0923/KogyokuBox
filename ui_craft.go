@@ -145,8 +145,8 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 		}
 	}
 
-	width, pageHeight := c.Size()
-	detailMaxHeight := detailPanelMaxHeight(pageHeight)
+	width, _ := c.Size()
+	detailMaxHeight := a.detailPanelMaxHeight()
 	avail := width - craftPagePad*2
 	detailWidth := width * 0.30
 	if detailWidth < craftDetailMin {
@@ -478,25 +478,25 @@ func (a *nativeApp) craftDetail(c *ui.Context, items []*nativeCraftItem, width, 
 			break
 		}
 	}
-	ui.Column(c).Width(width).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
+	ui.Scroll(c).Width(width).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
 		Clip().Children(func() {
-		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
-			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-			ui.Text(c, "产物详情").FontSize(12).TextColor(a.pal.muted)
-			ui.Box(c).Grow(1)
-			a.detailCloseButton(c, func() {
-				a.craft.selected = ""
-				a.craft.detailOpen = false
+		ui.Column(c).FillWidth().Children(func() {
+			ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
+				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+				ui.Text(c, "产物详情").FontSize(12).TextColor(a.pal.muted)
+				ui.Box(c).Grow(1)
+				a.detailCloseButton(c, func() {
+					a.craft.selected = ""
+					a.craft.detailOpen = false
+				})
 			})
-		})
-		if item == nil {
-			ui.Column(c).Grow(1).Justify(ui.Center).Gap(8).Padding(24, 16).Children(func() {
-				ui.Text(c, "选择一个产物").FontSize(18).Bold()
-				ui.Text(c, "点左侧卡片或列表行，查看配方、说明和直接上下游。").FontSize(12).TextColor(a.pal.muted)
-			})
-			return
-		}
-		ui.Scroll(c).MinHeight(0).Children(func() {
+			if item == nil {
+				ui.Column(c).Justify(ui.Center).Gap(8).Padding(24, 16).Children(func() {
+					ui.Text(c, "选择一个产物").FontSize(18).Bold()
+					ui.Text(c, "点左侧卡片或列表行，查看配方、说明和直接上下游。").FontSize(12).TextColor(a.pal.muted)
+				})
+				return
+			}
 			ui.Column(c).FillWidth().Padding(14, 16, 16, 16).Gap(14).Children(func() {
 				a.craftDetailHead(c, item)
 				a.craftDetailStats(c, item)

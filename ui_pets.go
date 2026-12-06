@@ -201,8 +201,7 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 		}
 	}
 	pets := a.filteredPets()
-	_, pageHeight := c.Size()
-	detailMaxHeight := detailPanelMaxHeight(pageHeight)
+	detailMaxHeight := a.detailPanelMaxHeight()
 	ui.Scroll(c).Fill().Children(func() {
 		ui.Column(c).FillWidth().Padding(8, 36, 48, 36).Gap(2).Children(func() {
 			ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Gap(10).Children(func() {
@@ -782,18 +781,16 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 }
 
 func (a *nativeApp) petsSidePane(c *ui.Context, selected *nativePet, maxHeight float32) {
-	ui.Column(c).Width(282).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(20).
-		Padding(14).Children(func() {
-		if selected == nil {
-			ui.Text(c, "奇波详情").FontSize(11).Bold().TextColor(a.pal.accent)
-			ui.Text(c, "选择一只奇波").FontSize(20).Bold()
-			ui.Text(c, "点左侧卡片查看个体资料。").FontSize(12).TextColor(a.pal.muted)
-			return
-		}
-		ui.Scroll(c).MinHeight(0).Children(func() {
-			ui.Column(c).FillWidth().Gap(0).Children(func() {
-				a.petDetailPane(c, selected)
-			})
+	ui.Scroll(c).Width(282).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(20).
+		Clip().Children(func() {
+		ui.Column(c).FillWidth().Padding(14).Children(func() {
+			if selected == nil {
+				ui.Text(c, "奇波详情").FontSize(11).Bold().TextColor(a.pal.accent)
+				ui.Text(c, "选择一只奇波").FontSize(20).Bold()
+				ui.Text(c, "点左侧卡片查看个体资料。").FontSize(12).TextColor(a.pal.muted)
+				return
+			}
+			a.petDetailPane(c, selected)
 		})
 	})
 }

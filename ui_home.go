@@ -11,8 +11,7 @@ import (
 )
 
 func (a *nativeApp) homePage(c *ui.Context) {
-	_, pageHeight := c.Size()
-	detailMaxHeight := detailPanelMaxHeight(pageHeight)
+	detailMaxHeight := a.detailPanelMaxHeight()
 	ui.Scroll(c).Fill().Children(func() {
 		ui.Column(c).FillWidth().Padding(0, 40, 48, 40).Gap(16).Children(func() {
 			a.homeHeader(c)
@@ -667,22 +666,22 @@ func cookTrimFloat(value float64, digits int) string {
 
 // dishPanel 是收益页右侧的料理详情，和加工页详情同一套版式习惯。
 func (a *nativeApp) dishPanel(c *ui.Context, row *cookFoodRow, width, maxHeight float32) {
-	ui.Column(c).Width(width).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
-		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
-			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-			ui.Text(c, "料理详情").FontSize(12).TextColor(a.pal.muted)
-			ui.Box(c).Grow(1)
-			b := ui.ButtonBase(c).Padding(3, 9).Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
-				ui.Text(c, "×").FontSize(16).LineHeight(1).TextColor(a.pal.muted)
+	ui.Scroll(c).Width(width).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
+		ui.Column(c).FillWidth().Children(func() {
+			ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
+				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
+				ui.Text(c, "料理详情").FontSize(12).TextColor(a.pal.muted)
+				ui.Box(c).Grow(1)
+				b := ui.ButtonBase(c).Padding(3, 9).Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
+					ui.Text(c, "×").FontSize(16).LineHeight(1).TextColor(a.pal.muted)
+				})
+				if b.Hovered() {
+					b.BorderColor(a.pal.accent)
+				}
+				if b.Clicked() {
+					a.homeState.selected = ""
+				}
 			})
-			if b.Hovered() {
-				b.BorderColor(a.pal.accent)
-			}
-			if b.Clicked() {
-				a.homeState.selected = ""
-			}
-		})
-		ui.Scroll(c).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(14, 16, 18, 16).Gap(12).Children(func() {
 				a.dishHero(c, row)
 				a.dishFlags(c, row)

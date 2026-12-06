@@ -6,6 +6,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -22,6 +23,14 @@ import (
 //	PREVIEW=labor-picked    go test -run TestPreview -v .
 //
 // 产物在 build/preview/<场景>.png。
+// previewHeight lets a scene render at a taller window, as PREVIEW_HEIGHT=1333.
+func previewHeight() int {
+	if value, err := strconv.Atoi(os.Getenv("PREVIEW_HEIGHT")); err == nil && value > 0 {
+		return value
+	}
+	return 900
+}
+
 func TestPreview(t *testing.T) {
 	name := os.Getenv("PREVIEW")
 	if name == "" {
@@ -31,7 +40,7 @@ func TestPreview(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
 
-	tt := ui.NewTester(app.view, 1260, 900)
+	tt := ui.NewTester(app.view, 1260, previewHeight())
 	tt.Frame()
 
 	// openFilter 走真实入口同一条路径：先把筛选条件克隆进草稿，再打开弹窗。
@@ -47,6 +56,21 @@ func TestPreview(t *testing.T) {
 		// 列表页首帧。
 	case "pets-live":
 		app.petsState.live = true
+		tt.Frame()
+	case "pets-detail-end":
+		app.setPage(nativePagePets)
+		app.petsState.selected = app.filteredPets()[0].GUID
+		app.petsState.detailOpen = true
+		tt.Frame()
+		for i := 0; i < 6; i++ {
+			tt.Wheel(500, 500, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		for i := 0; i < 30; i++ {
+			tt.Wheel(1100, 500, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Advance(800 * time.Millisecond)
 		tt.Frame()
 	case "pets-scrolled":
 		app.petsState.detailOpen = true
@@ -300,6 +324,27 @@ func TestPreview(t *testing.T) {
 			}
 		}
 		tt.Frame()
+	case "storage-detail-end":
+		app.setPage(nativePageStorage)
+		for i := range app.storageRows {
+			row := &app.storageRows[i]
+			if app.craftByName[row.Item.Name] != nil && app.craftMaterialUses[row.Item.Name] > 0 {
+				app.storage.selected = row.Item.Name
+				app.storage.detailOpen = true
+				break
+			}
+		}
+		tt.Frame()
+		for i := 0; i < 4; i++ {
+			tt.Wheel(400, 600, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		for i := 0; i < 20; i++ {
+			tt.Wheel(1050, 500, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Advance(800 * time.Millisecond)
+		tt.Frame()
 	case "storage-detail-short":
 		app.setPage(nativePageStorage)
 		app.storage.selected = "普通水灵瓜种子"
@@ -359,6 +404,24 @@ func TestPreview(t *testing.T) {
 			tt.Wheel(1000, 600, 0, 200)
 			tt.Advance(120 * time.Millisecond)
 		}
+		tt.Frame()
+	case "home-detail-long":
+		app.setPage(nativePageHome)
+		app.homeState.selected = "9002605"
+		tt.Frame()
+	case "home-detail-long-scrolled":
+		app.setPage(nativePageHome)
+		app.homeState.selected = "9002605"
+		tt.Frame()
+		for i := 0; i < 4; i++ {
+			tt.Wheel(500, 600, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		for i := 0; i < 10; i++ {
+			tt.Wheel(1000, 500, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Advance(800 * time.Millisecond)
 		tt.Frame()
 	case "home-crops":
 		app.setPage(nativePageHome)
@@ -432,6 +495,21 @@ func TestPreview(t *testing.T) {
 			tt.Wheel(400, 600, 0, 200)
 			tt.Advance(120 * time.Millisecond)
 		}
+		tt.Frame()
+	case "craft-detail-end":
+		app.setPage(nativePageCraft)
+		app.craft.selected = "product-302002"
+		app.craft.detailOpen = true
+		tt.Frame()
+		for i := 0; i < 4; i++ {
+			tt.Wheel(400, 600, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		for i := 0; i < 20; i++ {
+			tt.Wheel(1050, 500, 0, 200)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Advance(800 * time.Millisecond)
 		tt.Frame()
 	case "craft-detail-short":
 		app.setPage(nativePageCraft)

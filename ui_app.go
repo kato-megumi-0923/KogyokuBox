@@ -186,9 +186,10 @@ type nativeHomeState struct {
 }
 
 type nativeApp struct {
-	build  buildInfo
-	win    *mygo.Window
-	pinned bool
+	build          buildInfo
+	win            *mygo.Window
+	pinned         bool
+	viewportHeight float32
 
 	page                nativePage
 	settingsOpen        bool
@@ -365,6 +366,7 @@ func nativeTheme(p nativePalette, dark bool) *ui.Theme {
 }
 
 func (a *nativeApp) view(c *ui.Context) {
+	_, a.viewportHeight = c.Size()
 	dark := c.Theme() != nil && c.Theme().Dark
 	a.dark = dark
 	a.pal = nativePaletteFor(dark)
@@ -478,10 +480,9 @@ func (a *nativeApp) detailCloseButton(c *ui.Context, action func()) {
 	}
 }
 
-// detailPanelMaxHeight mirrors main's `max-height: calc(100vh - 96px)`:
-// the page starts under the 60px top bar, leaving 36px outside the panel.
-func detailPanelMaxHeight(pageHeight float32) float32 {
-	h := pageHeight - 36
+// detailPanelMaxHeight mirrors main's `max-height: calc(100vh - 96px)`.
+func (a *nativeApp) detailPanelMaxHeight() float32 {
+	h := a.viewportHeight - 96
 	if h < 320 {
 		h = 320
 	}
