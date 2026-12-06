@@ -213,7 +213,7 @@ func (a *nativeApp) petFilterMountOptions() []string {
 
 // petFilterCard 是一张分组卡片：标题 + 内容，内边距左右对称。
 func (a *nativeApp) petFilterCard(c *ui.Context, title string, body func()) {
-	ui.Column(c).FillWidth().Padding(12, 16, 16, 16).Gap(10).Border(1, a.pal.line).Radius(12).Children(func() {
+	ui.Column(c).FillWidth().Padding(12, 18, 18, 18).Gap(10).Border(1, a.pal.line).Radius(12).Children(func() {
 		ui.Text(c, title).FontSize(12).Bold().TextColor(a.pal.muted)
 		body()
 	})
@@ -244,7 +244,7 @@ func (a *nativeApp) petFilterSingleSelect(c *ui.Context, key string, current *st
 }
 
 func (a *nativeApp) petFilterNumeric(c *ui.Context, value *string, width float32) {
-	ui.TextInput(c, value).Width(width).Height(38).Radius(8).Padding(10, 0).Placeholder("不限")
+	ui.TextInput(c, value).Width(width).Height(38).Radius(8).Padding(13, 0).Placeholder("不限")
 }
 
 func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
@@ -408,21 +408,34 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 	})
 }
 
+// petChevron 画下拉箭头：一条 10×6 的折线，收起朝下、展开朝上，圆头收笔。
+func (a *nativeApp) petChevron(c *ui.Context, open bool) {
+	ui.Box(c).Size(10, 6).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
+		var path ui.Path
+		if open {
+			path.MoveTo(r.X, r.Y+r.H*0.85)
+			path.LineTo(r.X+r.W*0.5, r.Y+r.H*0.15)
+			path.LineTo(r.X+r.W, r.Y+r.H*0.85)
+		} else {
+			path.MoveTo(r.X, r.Y+r.H*0.15)
+			path.LineTo(r.X+r.W*0.5, r.Y+r.H*0.85)
+			path.LineTo(r.X+r.W, r.Y+r.H*0.15)
+		}
+		p.StrokePath(&path, 1.6, a.pal.muted)
+	})
+}
+
 // petFilterMenu 画 trigger 和它的弹层外壳；rows 在打开时才构建。
 func (a *nativeApp) petFilterMenu(c *ui.Context, key string, width, height float32, summary string, mutedSummary bool, rows func()) {
 	open := a.petsState.filterDraft.Open == key
-	trigger := ui.ButtonBase(c).Width(width).Height(38).Padding(10, 0).Radius(8).
+	trigger := ui.ButtonBase(c).Width(width).Height(38).Padding(13, 0).Radius(8).
 		Border(1, a.pal.line).Background(a.pal.paper).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 		color := a.pal.ink
 		if mutedSummary {
 			color = a.pal.muted
 		}
 		ui.Text(c, summary).FontSize(13).TextColor(color).Ellipsis(summary)
-		chevron := "⌄"
-		if open {
-			chevron = "⌃"
-		}
-		ui.Text(c, chevron).FontSize(12).TextColor(a.pal.muted)
+		a.petChevron(c, open)
 	})
 	if trigger.Hovered() {
 		trigger.Background(a.pal.hover)
@@ -469,7 +482,7 @@ func (a *nativeApp) petFilterListState(key string) *ui.ListState {
 
 // petFilterOptionRow 是一整行可点的选择项：左侧方框或圆环，选中整行浅粉底 + 红字。
 func (a *nativeApp) petFilterOptionRow(c *ui.Context, width float32, label string, checked, radio bool, pick func()) {
-	row := ui.ButtonBase(c).Width(width).MinHeight(32).Padding(7, 9).Radius(9).
+	row := ui.ButtonBase(c).Width(width).MinHeight(32).Padding(7, 12).Radius(9).
 		Gap(8).AlignItems(ui.Center).Cursor(ui.CursorPointer).Unselectable()
 	if checked {
 		row.Background(a.pal.accentSoft)
