@@ -31,7 +31,6 @@ var iconVariants = []struct {
 	value string
 	label string
 }{
-	{"brand", "小玉工具箱"},
 	{"500609", "青华幼狐"},
 	{"500610", "绮华灵狐"},
 	{"500611", "梦华九尾"},
@@ -528,14 +527,14 @@ func (a *nativeApp) applySavedIcon() error {
 }
 
 func (a *nativeApp) settingsIconPage(c *ui.Context, title, query string) bool {
-	if query != "" && !settingsQueryHit(query, title, "小玉工具箱", "青华幼狐", "绮华灵狐", "梦华九尾", "应用图标") {
+	if query != "" && !settingsQueryHit(query, title, "青华幼狐", "绮华灵狐", "梦华九尾", "应用图标") {
 		return false
 	}
 	a.settingsPageTitle(c, title)
 	ui.Column(c).FillWidth().Padding(12).Background(a.pal.surface).
 		Border(1, a.pal.line).Radius(14).Clip().Children(func() {
 		ui.Row(c).FillWidth().Gap(8).Children(func() {
-			tileW := float32(141)
+			tileW := (float32(589) - float32(len(iconVariants)-1)*8) / float32(len(iconVariants))
 			for _, variant := range iconVariants {
 				value := variant.value
 				selected := a.settingsIconDraft == value
