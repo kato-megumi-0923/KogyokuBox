@@ -71,7 +71,7 @@ const surfaceTransitionOwners = new WeakMap();
 // 页面和二级面板共用同一套转场：旧画面留在原处滑出并淡掉，新画面从
 // 按钮方向滑入。这里用 WAAPI 直接动真实节点，不再让 View Transition
 // 截整页快照：图鉴/仓库这种几千个节点的页面，截图和重建样式会卡 70~100ms。
-function animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { crossfade = true, cover = false } = {}) {
+function animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { crossfade = true, exitMs = 0 } = {}) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!oldNode || !nextNode || oldNode === nextNode || reduced) {
     update();
@@ -107,20 +107,13 @@ function animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { cross
     width: oldNode.style.width, height: oldNode.style.height, margin: oldNode.style.margin,
     zIndex: oldNode.style.zIndex, pointerEvents: oldNode.style.pointerEvents,
     overflow: oldNode.style.overflow, boxSizing: oldNode.style.boxSizing,
-    visibility: oldNode.style.visibility,
   };
   const parentStyle = { position: parent.style.position, overflowX: parent.style.overflowX };
-  const nextStyle = {
-    position: nextNode.style.position, zIndex: nextNode.style.zIndex,
-    minHeight: nextNode.style.minHeight,
-  };
   const parentWasStatic = getComputedStyle(parent).position === "static";
   const travel = Math.abs(Number(enter.x) || innerTravel());
-  // 一级页有整页画布底色，旧页只要快速退场，不要和新页长时间叠在一起；
-  // 二级面板保持原来的 240ms，避免把子页切换改得太突然。
-  const exitDuration = cover
-    ? Math.min(90, Number(enter.duration) || 420)
-    : Math.min(240, Number(enter.duration) || 420);
+  // 一级页只让旧页短暂退场，避免旧页文字在新页上停留；二级面板仍保留
+  // 原来的 240ms，维持仓库 / 星结补漏那套双层的观感。
+  const exitDuration = Math.min(exitMs || 240, Number(enter.duration) || 420);
   const shadow = direction < 0 ? "-18px 0 32px #0000001f" : "18px 0 32px #0000001f";
 
   let oldAnimation;
@@ -128,19 +121,16 @@ function animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { cross
   let oldHiddenAfterUpdate = oldNode.hidden;
   let cleaned = false;
   let cleanupTimer = 0;
-  let oldHideTimer = 0;
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
     clearTimeout(cleanupTimer);
-    clearTimeout(oldHideTimer);
     oldAnimation?.cancel();
     nextAnimation?.cancel();
     // 各页面自己的 update() 决定旧节点最终是否 hidden：一级页和
     // 图鉴面板会 hide，奇波仓库则靠 data-pets-tab 的 CSS 隐藏。
     oldNode.hidden = oldHiddenAfterUpdate;
     Object.assign(oldNode.style, oldStyle);
-    Object.assign(nextNode.style, nextStyle);
     if (parentWasStatic) parent.style.position = parentStyle.position;
     parent.style.overflowX = parentStyle.overflowX;
     if (surfaceTransitionCleanup === cleanup) surfaceTransitionCleanup = null;
@@ -169,11 +159,6 @@ function animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { cross
     oldHiddenAfterUpdate = oldNode.hidden;
     oldNode.hidden = false;
     nextNode.hidden = false;
-    if (cover) {
-      // 新页盖在旧页上面，并撑满可视高度；配 `.app-view` 的画布底色，
-      // 旧页只会在新页还没盖到的边缘短暂露出，不会透成整页重影。
-      Object.assign(nextNode.style, { position: "relative", zIndex: "4", minHeight: "100%" });
-    }
   } catch (error) {
     cleanup();
     throw error;
@@ -192,14 +177,6 @@ function animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { cross
     { opacity: 1, transform: "translate3d(0, 0, 0)", boxShadow: "0 0 0 #00000000" },
   ], { duration: enter.duration ?? 420, easing: enter.easing ?? innerEase, fill: "both" });
 
-  // 一级页的旧页到 90ms 必须彻底不可见：透明动画可能被合成层留一帧，
-  // 这里再兜一层 visibility，避免旧页文字残留到新页上面。
-  if (cover) {
-    oldHideTimer = setTimeout(() => {
-      oldNode.style.visibility = "hidden";
-    }, exitDuration + 10);
-  }
-
   cleanupTimer = setTimeout(cleanup, (enter.duration ?? 420) + 250);
   Promise.allSettled([oldAnimation.finished, nextAnimation.finished]).then(cleanup);
 }
@@ -207,12 +184,12 @@ function animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { cross
 // 页面和二级面板共用同一套转场。默认走轻量的 WAAPI 平移；需要截图式
 // 转场时才显式打开 View Transition。
 function swapSurfaces(oldNode, nextNode, update, {
-  name = "inner-page", direction = 1, viewTransition = false, crossfade = true, cover = false,
+  name = "inner-page", direction = 1, viewTransition = false, crossfade = true, exitMs = 0,
   enter = { x: 28 * Math.sign(direction || 1), opacity: .3, duration: motionSwap },
 } = {}) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!viewTransition || !document.startViewTransition) {
-    animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { crossfade, cover });
+    animateSurfaceSwap(oldNode, nextNode, update, direction, enter, { crossfade, exitMs });
     return;
   }
   if (!oldNode || !nextNode || oldNode === nextNode || reduced) {
@@ -2151,14 +2128,14 @@ async function setPage(name, focus = false) {
       name: "app-page",
       direction,
       // 和「我的奇波」里的仓库 / 星结补漏保持同一套双层转场：
-      // 旧页滑出、新页同时滑入。新页带画布底色并压在旧页上方，
-      // 旧页不会从新页内容里透出来。
+      // 旧页滑出、新页同时滑入。一级页旧页只留 90ms，避免透明旧页
+      // 在新页内容上停留成重影。
       crossfade: true,
-      cover: true,
+      exitMs: 90,
       enter: {
         x: direction * innerTravel(),
         opacity: 1,
-        duration: 300,
+        duration: 360,
         shadow: direction < 0 ? "-18px 0 32px #0000001f" : "18px 0 32px #0000001f",
       },
     });

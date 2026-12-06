@@ -43,9 +43,6 @@ button, select { cursor: pointer; }
 button:disabled { cursor: default; opacity: .35; }
 a { color: var(--accent); text-underline-offset: 4px; }
 .shell { min-width: 0; padding-inline: 36px; overflow: auto; scrollbar-gutter: stable; }
-/* 一级页自身带画布底色。切页时新页盖在旧页上方，底色会把旧页
-   彻底挡住；否则两个透明页面叠在一起，旧页文字会透成重影。 */
-.app-view { background: var(--canvas); }
 
 /* 一级页：固定尺寸的横向盖入。页面高度差很大时，View Transition 默认会
    连 group 的 width/height 一起插值，长页切长页会变成纵向拉伸；这里把
