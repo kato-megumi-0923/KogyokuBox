@@ -3,6 +3,26 @@ $projectPath = $PSScriptRoot
 $buildPath = Join-Path $projectPath 'build'
 $stageName = '.mygo-' + [guid]::NewGuid().ToString('N')
 $stagePath = Join-Path $buildPath $stageName
+
+function Remove-MyGoStages {
+    Get-ChildItem -LiteralPath $buildPath -Force -Directory -Filter '.mygo-*' -ErrorAction SilentlyContinue |
+        ForEach-Object {
+            try {
+                $candidate = Get-Item -LiteralPath $_.FullName -Force
+                $parent = (Resolve-Path -LiteralPath $buildPath).ProviderPath
+                if ($candidate.Parent.FullName -eq $parent -and
+                    -not ($candidate.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+                    Remove-Item -LiteralPath $candidate.FullName -Recurse -Force -ErrorAction Stop
+                }
+            } catch {
+                Write-Warning "无法清理构建临时目录 $($_.Exception.Message)"
+            }
+        }
+}
+
+# 上一次构建被中断时可能留下 .mygo-* 临时目录，开始前先清掉。
+Remove-MyGoStages
+
 Push-Location -LiteralPath $projectPath
 try {
     # 版本号 + 构建日期写进 web/version.json，供 main.go 注入窗口标题与前端显示。
@@ -71,4 +91,6 @@ finally {
             Remove-Item -LiteralPath $resolvedStage.FullName -Recurse -Force
         }
     }
+    # 构建中断或历史遗留的临时目录也一并清掉，build 目录只留最终产物。
+    Remove-MyGoStages
 }
