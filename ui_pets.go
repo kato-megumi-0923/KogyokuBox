@@ -474,15 +474,17 @@ func (a *nativeApp) petsContent(c *ui.Context, pets []nativePet) {
 	if available < 300 {
 		available = 300
 	}
-	ui.Row(c).Grow(1).MinHeight(0).Gap(gap).AlignItems(ui.Stretch).Clip().Children(func() {
-		ui.Column(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Gap(4).Children(func() {
-			a.petSourceLine(c)
-			a.petHouseNav(c)
-			a.petsGrid(c, pets, available)
+	ui.Column(c).Grow(1).MinHeight(0).Gap(4).Children(func() {
+		a.petSourceLine(c)
+		ui.Row(c).Grow(1).MinHeight(0).Gap(gap).AlignItems(ui.Stretch).Clip().Children(func() {
+			ui.Column(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Gap(72).Children(func() {
+				a.petHouseNav(c)
+				a.petsGrid(c, pets, available)
+			})
+			if a.petsState.detailOpen {
+				a.petsSidePane(c, selected)
+			}
 		})
-		if a.petsState.detailOpen {
-			a.petsSidePane(c, selected)
-		}
 	})
 }
 
@@ -504,7 +506,7 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		}
 	}
 	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
-		a.petsState.collection.render(c, len(pets), 8, 150, 210, available, cols, func(i int) {
+		a.petsState.collection.render(c, len(pets), 8, 150, 190, available, cols, func(i int) {
 			a.petCard(c, &pets[i])
 		}, func(i int) {
 			a.petListRow(c, &pets[i])
@@ -537,12 +539,12 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 		border = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).FillWidth().Height(210).Radius(14).Background(bg).Border(1, border).
+	b := ui.ButtonBase(c).FillWidth().Height(190).Radius(14).Background(bg).Border(1, border).
 		Padding(10).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
 		ui.Column(c).FillWidth().Gap(3).Children(func() {
-			ui.Box(c).FillWidth().Height(100).Children(func() {
-				ui.Row(c).FillWidth().Height(100).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-					a.petArtElement(c, pet, 90, selected)
+			ui.Box(c).FillWidth().Height(90).Children(func() {
+				ui.Row(c).FillWidth().Height(90).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+					a.petArtElement(c, pet, 82, selected)
 				})
 			})
 			ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
