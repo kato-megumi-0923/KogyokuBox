@@ -453,13 +453,65 @@ func (a *nativeApp) catalogPage(c *ui.Context) {
 // catalogHero 是图鉴首行：三个分区 tab，右侧是资料版本号。旧版没有大标题。
 func (a *nativeApp) catalogHero(c *ui.Context) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
-		ui.Segmented(c, &a.catalogState.subview, "奇波一览", "属性克制", "家园配置")
+		a.catalogSegmented(c, &a.catalogState.subview, []catalogSegment{
+			{Label: "奇波一览"}, {Label: "属性克制"}, {Label: "家园配置"},
+		})
 		ui.Box(c).Grow(1)
 		version := "图鉴数据 · web/data/catalog.json"
 		if a.catalog != nil && a.catalog.Version != "" {
 			version = a.catalog.Version
 		}
 		ui.Text(c, version).FontSize(12).TextColor(a.pal.muted)
+	})
+}
+
+type catalogSegment struct {
+	Label string
+	Count string
+}
+
+// catalogSegmented 是旧版 .views：surface 轨道、圆角 14、内 3px，
+// 选中项是纸白底 + accent 字 + 加粗，hover 出灰底并把字压成墨色。
+func (a *nativeApp) catalogSegmented(c *ui.Context, selected *int, items []catalogSegment) {
+	ui.Row(c).Background(a.pal.surface).Radius(14).Padding(3).Gap(3).AlignItems(ui.Center).Children(func() {
+		for i := range items {
+			index := i
+			item := items[index]
+			active := *selected == index
+			hovered := false
+			b := ui.ButtonBase(c).Height(30).Padding(0, 11).Radius(9)
+			if active {
+				b.Background(a.pal.paper)
+			}
+			b.AlignItems(ui.Center).Gap(4).Children(func() {
+				labelColor := a.pal.muted
+				if active {
+					labelColor = a.pal.accent
+				} else if b.Hovered() {
+					hovered = true
+					labelColor = a.pal.ink
+				}
+				label := ui.Text(c, item.Label).FontSize(13).TextColor(labelColor).NoWrap()
+				if active {
+					label.Bold()
+				}
+				if item.Count != "" {
+					countColor := a.pal.muted
+					if active {
+						countColor = a.pal.accent
+					} else if hovered {
+						countColor = a.pal.ink
+					}
+					ui.Text(c, item.Count).FontSize(11).TextColor(countColor).NoWrap()
+				}
+			})
+			if hovered && !active {
+				b.Background(a.pal.hover)
+			}
+			if b.Clicked() {
+				*selected = index
+			}
+		}
 	})
 }
 
@@ -516,7 +568,7 @@ func (a *nativeApp) catalogFilterCard(c *ui.Context) {
 			extras++
 			continue
 		}
-		buttonWidth := nativeCatalogMeasureText(facet.Name, 13) + 26
+		buttonWidth := nativeCatalogMeasureText(facet.Name, 13) + 22
 		if values != "" {
 			buttonWidth += gap + nativeCatalogMeasureText(values, 13)
 		}
@@ -543,7 +595,7 @@ func (a *nativeApp) catalogFilterCard(c *ui.Context) {
 					push(button)
 				}
 				if extras > 0 || a.catalogState.showMore {
-					push(facetButton{name: "更多筛选", width: 96})
+					push(facetButton{name: "更多筛选", width: 88})
 				}
 				if len(row) > 0 {
 					rows = append(rows, row)
@@ -578,6 +630,10 @@ func (a *nativeApp) catalogFilterCard(c *ui.Context) {
 }
 
 func (a *nativeApp) catalogFacetButton(c *ui.Context, name, values string, active bool) {
+	if name == "更多筛选" {
+		a.catalogMoreButton(c)
+		return
+	}
 	bg := a.pal.paper
 	border := a.pal.line
 	text := a.pal.ink
@@ -586,31 +642,64 @@ func (a *nativeApp) catalogFacetButton(c *ui.Context, name, values string, activ
 		border = a.pal.accent
 		text = a.pal.accent
 	}
-	b := ui.ButtonBase(c).Height(34).Padding(7, 13).Radius(8).Border(1, border).Background(bg).
+	b := ui.ButtonBase(c).Height(34).Padding(7, 11).Radius(8).Border(1, border).Background(bg).
 		AlignItems(ui.Center).Gap(8).Children(func() {
 		ui.Text(c, name).FontSize(13).TextColor(text).NoWrap()
 		if values != "" {
 			ui.Text(c, values).FontSize(13).Bold().TextColor(text).NoWrap()
-		}
-		if name == "更多筛选" {
-			glyph := "⌄"
-			if a.catalogState.showMore {
-				glyph = "⌃"
-			}
-			ui.Text(c, glyph).FontSize(12).TextColor(a.pal.muted)
 		}
 	})
 	if b.Hovered() && !active {
 		b.Background(a.pal.hover)
 	}
 	if b.Clicked() {
-		switch name {
-		case "更多筛选":
-			a.catalogState.showMore = !a.catalogState.showMore
-		default:
-			a.catalogOpenFilter(name)
-		}
+		a.catalogOpenFilter(name)
 	}
+}
+
+// catalogMoreButton 是旧版 .filter-more：quiet 样式、无边框，文案在
+// 「更多筛选 / 收起筛选」之间切换，右侧是 6px 描边折角箭头，展开时翻 225°。
+func (a *nativeApp) catalogMoreButton(c *ui.Context) {
+	open := a.catalogState.showMore
+	label := "更多筛选"
+	if open {
+		label = "收起筛选"
+	}
+	b := ui.ButtonBase(c).Height(34).Padding(7, 11).Radius(8).Background(ui.RGBA(0, 0, 0, 0)).
+		AlignItems(ui.Center).Gap(7).Children(func() {
+		ui.Text(c, label).FontSize(13).TextColor(a.pal.muted).NoWrap()
+		a.catalogChevron(c, open)
+	})
+	if b.Hovered() {
+		b.Background(a.pal.hover)
+	}
+	if b.Clicked() {
+		a.catalogState.showMore = !open
+	}
+}
+
+// catalogChevron 画 6px 的折角箭头：关闭时朝下，展开时朝上。
+func (a *nativeApp) catalogChevron(c *ui.Context, open bool) {
+	ui.Box(c).Size(6, 6).Draw(func(p *ui.Painter, r ui.Rect) {
+		thickness := float32(1.5)
+		length := float32(4.4)
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		deg := []float32{45, -45}
+		if open {
+			deg = []float32{135, -135}
+		}
+		for i, angle := range deg {
+			x := cx - 1.2
+			if i == 1 {
+				x = cx + 1.2
+			}
+			px, py := x, cy
+			p.Transform(ui.Rotation(angle), px, py, func() {
+				p.Fill(ui.Rect{X: px - length/2, Y: py - thickness/2, W: length, H: thickness},
+					a.pal.muted, thickness/2)
+			})
+		}
+	})
 }
 
 // catalogQuietButton 是旧版 .quiet：透明底透明边、muted 字、padding 8/11、hover 出灰底。
@@ -630,11 +719,25 @@ func (a *nativeApp) catalogQuietButton(c *ui.Context, label string, action func(
 // catalogOutlineButton 是旧版 .outline：白底细边、墨色字；带 icon 的按钮把图标画出来，
 // 不依赖字体里有没有 ☷ 这类符号。
 func (a *nativeApp) catalogOutlineButton(c *ui.Context, label string, icon func(*ui.Context), action func()) {
-	b := ui.ButtonBase(c).Height(36).Padding(0, 12).Radius(8).Border(1, a.pal.line).
+	b := ui.ButtonBase(c).Height(34).Padding(0, 11).Radius(8).Border(1, a.pal.line).
 		Background(a.pal.paper).AlignItems(ui.Center).Gap(7).Children(func() {
 		if icon != nil {
 			icon(c)
 		}
+		ui.Text(c, label).FontSize(13).TextColor(a.pal.ink).NoWrap()
+	})
+	if b.Hovered() {
+		b.Background(a.pal.hover)
+	}
+	if b.Clicked() {
+		action()
+	}
+}
+
+// catalogDirectionButton 是旧版 .outline.direction：36 宽、34 高的方形描边按钮。
+func (a *nativeApp) catalogDirectionButton(c *ui.Context, label string, action func()) {
+	b := ui.ButtonBase(c).Width(36).Height(34).Padding(0).Radius(8).Border(1, a.pal.line).
+		Background(a.pal.paper).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 		ui.Text(c, label).FontSize(13).TextColor(a.pal.ink).NoWrap()
 	})
 	if b.Hovered() {
@@ -672,13 +775,17 @@ func (a *nativeApp) catalogResultBar(c *ui.Context, found int) {
 	case "未开":
 		scopeTotal = locked
 	}
-	labels := []string{
-		fmt.Sprintf("全部 %d", all),
-		fmt.Sprintf("已开 %d", unlocked),
-		fmt.Sprintf("未开 %d", locked),
+	scopeItems := []catalogSegment{
+		{Label: "全部", Count: strconv.Itoa(all)},
+		{Label: "已开", Count: strconv.Itoa(unlocked)},
+		{Label: "未开", Count: strconv.Itoa(locked)},
 	}
 	if !available {
-		labels = []string{"全部 " + strconv.Itoa(all), "已开 —", "未开 —"}
+		scopeItems = []catalogSegment{
+			{Label: "全部", Count: strconv.Itoa(all)},
+			{Label: "已开", Count: "—"},
+			{Label: "未开", Count: "—"},
+		}
 	}
 	scopeIndex := 0
 	for i, name := range nativeCatalogScopes {
@@ -690,7 +797,7 @@ func (a *nativeApp) catalogResultBar(c *ui.Context, found int) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(14).Children(func() {
 		ui.Text(c, "奇波一览").FontSize(22).Bold().NoWrap()
 		ui.Text(c, fmt.Sprintf("%d / %d 只", found, scopeTotal)).FontSize(13).TextColor(a.pal.muted).NoWrap()
-		ui.Segmented(c, &scopeIndex, labels...)
+		a.catalogSegmented(c, &scopeIndex, scopeItems)
 		if !available {
 			scopeIndex = 0
 		}
@@ -718,8 +825,8 @@ func (a *nativeApp) catalogResultBar(c *ui.Context, found int) {
 		if a.catalogState.descending {
 			arrow = "↓"
 		}
-		a.catalogOutlineButton(c, arrow, nil, func() { a.catalogState.descending = !a.catalogState.descending })
-		ui.Segmented(c, &a.catalogState.view, "卡片", "列表")
+		a.catalogDirectionButton(c, arrow, func() { a.catalogState.descending = !a.catalogState.descending })
+		a.catalogSegmented(c, &a.catalogState.view, []catalogSegment{{Label: "卡片"}, {Label: "列表"}})
 	})
 }
 
