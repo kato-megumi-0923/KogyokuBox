@@ -101,10 +101,15 @@ node tools/check-engine.mjs
 - 新增派工子页，按真实个体工种评分比较，并标出家园在岗
 - 新增矿场与星结卡的静态结构页
 
-## 资料来源
+## 数据与素材来源
 
-- 奇波图鉴与插画：[星原档案室](https://promilia.wiki/pet)
-- 进化路线与弗利斯点位参考：[BWiki 蓝色星原](https://wiki.biligame.com/ap/)
+- 奇波图鉴、插画与行情：[星原档案室](https://promilia.wiki/pet)
+- 进化路线与弗利斯点位：[BWiki 蓝色星原](https://wiki.biligame.com/ap/)
+
+> 图鉴、图标和地图数据已随程序本地打包；仅行情同步和外部详情链接会访问对应站点。
+
+## 技术栈
+
 - Windows 桌面框架：[MyGo](https://github.com/egoist/mygo)
 
 > 游戏内素材与数据版权均归《蓝色星原：旅谣》权利方所有。
