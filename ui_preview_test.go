@@ -97,6 +97,67 @@ func TestPreview(t *testing.T) {
 		app.catalogState.selected = "500258"
 		app.catalogState.detailOpen = true
 		tt.Frame()
+	case "catalog-detail-capture":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500132"
+		app.catalogState.detailOpen = true
+		tt.Frame()
+		tt.Move(900, 600)
+		for i := 0; i < 6; i++ {
+			tt.Wheel(900, 600, 0, 120)
+			tt.Advance(120 * time.Millisecond)
+		}
+		tt.Frame()
+	case "catalog-detail-capture-top":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500132"
+		app.catalogState.detailOpen = true
+		tt.Frame()
+		tt.Move(900, 600)
+		tt.Wheel(900, 600, 0, 120)
+		tt.Advance(120 * time.Millisecond)
+		tt.Wheel(900, 600, 0, 120)
+		tt.Advance(120 * time.Millisecond)
+		tt.Frame()
+	case "catalog-detail-capture-big":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500399"
+		app.catalogState.detailOpen = true
+		if groups := app.capturePoints["500399"]; len(groups) > 0 {
+			app.catalogState.captureExpanded = map[string]bool{"500399|" + groups[0].Name: true}
+		}
+		tt.Frame()
+		tt.Move(900, 600)
+		for i := 0; i < 3; i++ {
+			tt.Wheel(900, 600, 0, 400)
+			tt.Advance(160 * time.Millisecond)
+		}
+		tt.Frame()
+	case "catalog-detail-capture-big2":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500399"
+		app.catalogState.detailOpen = true
+		tt.Frame()
+		tt.Move(900, 600)
+		for i := 0; i < 12; i++ {
+			tt.Wheel(900, 600, 0, 400)
+			tt.Advance(160 * time.Millisecond)
+		}
+		tt.Frame()
+	case "catalog-map":
+		app.setPage(nativePageCatalog)
+		app.catalogState.selected = "500132"
+		app.catalogState.detailOpen = true
+		if groups := app.capturePoints["500132"]; len(groups) > 0 {
+			if refs := capturePointRefs(groups[0].Points); len(refs) > 0 {
+				clusters := captureClusters(refs)
+				app.catalogState.mapPreview = app.captureCropFor(groups[0].MapID, clusters[0])
+				app.catalogState.mapTitle = "嘟噜 · " + groups[0].Name
+				app.catalogState.mapMeta = fmt.Sprintf("%d 个点位", len(app.catalogState.mapPreview.points))
+				app.catalogState.mapOpen = true
+			}
+		}
+		tt.Frame()
 	case "catalog-detail-team":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500371"

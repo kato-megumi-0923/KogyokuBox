@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"strings"
 	"time"
 
@@ -89,6 +90,13 @@ type nativeCatalogState struct {
 
 	selected   string
 	detailOpen bool
+
+	// 捕捉点位：分组展开状态与大地图弹窗
+	captureExpanded map[string]bool
+	mapOpen         bool
+	mapPreview      *captureCrop
+	mapTitle        string
+	mapMeta         string
 }
 
 type nativePetsState struct {
@@ -154,6 +162,11 @@ type nativeApp struct {
 	ratings          map[string]map[string]nativeRating
 	teams            []nativeTeam
 	evolutions       map[string][]nativeEvolutionStep
+	capturePoints    map[string]nativeCaptureGroups
+	mapLandmarks     map[string]nativeMapLandmarkSet
+	captureImages    map[string]image.Image
+	captureImageOrder []string
+	captureCache     map[string]*ui.Bitmap
 	inventoryErr     error
 	craftingErr      error
 	catalogErr       error
@@ -332,6 +345,15 @@ func (a *nativeApp) view(c *ui.Context) {
 			a.catalogDetailDialog(c, panel)
 		})
 		a.catalogState.detailOpen = a.catalogState.detailOpen && open
+	}
+
+	if a.catalogState.mapOpen {
+		open := true
+		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
+			a.catalogMapDialog(c, panel)
+		})
+		a.catalogState.mapOpen = a.catalogState.mapOpen && open
 	}
 
 	if a.petsOptions.open {

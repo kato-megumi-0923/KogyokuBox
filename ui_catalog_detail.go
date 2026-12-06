@@ -39,6 +39,8 @@ func (a *nativeApp) catalogDetailDialog(c *ui.Context, panel ui.Element) {
 
 					a.catalogDetailFields(c, item)
 
+					a.catalogDetailCapture(c, item)
+
 					a.catalogDetailStrength(c, item)
 					a.catalogDetailTeams(c, item)
 

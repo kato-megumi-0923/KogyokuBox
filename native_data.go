@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -153,6 +154,63 @@ type nativeTeam struct {
 	Scope  string            `json:"scope"`
 	Source string            `json:"source"`
 	Slots  []nativeTeamSlot  `json:"slots"`
+}
+
+// nativeCapturePoint 是 capture-points.json 里的一个候选点位，map 是地图像素坐标。
+type nativeCapturePoint struct {
+	ID         string    `json:"id"`
+	Position   []float64 `json:"position"`
+	Type       string    `json:"type"`
+	Appearance string    `json:"appearance"`
+	Map        []float64 `json:"map"`
+}
+
+// nativeCaptureGroup 是一张地图上的点位集合，同一只奇波会按地区分成多组。
+type nativeCaptureGroup struct {
+	Name   string               `json:"name"`
+	MapID  string               `json:"mapId"`
+	Points []nativeCapturePoint `json:"points"`
+}
+
+// nativeCaptureGroups 保留 JSON 里的分组顺序，旧版是按文件顺序逐个渲染的。
+type nativeCaptureGroups []nativeCaptureGroup
+
+func (g *nativeCaptureGroups) UnmarshalJSON(data []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	token, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	if delim, ok := token.(json.Delim); !ok || delim != '{' {
+		return fmt.Errorf("capture groups: expected object")
+	}
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		var group nativeCaptureGroup
+		if err := dec.Decode(&group); err != nil {
+			return err
+		}
+		if group.Name == "" {
+			group.Name = key.(string)
+		}
+		*g = append(*g, group)
+	}
+	_, err = dec.Token()
+	return err
+}
+
+type nativeMapLandmark struct {
+	ID       string    `json:"id"`
+	Type     string    `json:"type"`
+	Landmark string    `json:"landmark"`
+	Map      []float64 `json:"map"`
+}
+
+type nativeMapLandmarkSet struct {
+	Points []nativeMapLandmark `json:"points"`
 }
 
 // nativeRating 是 recommendations.json 里的一种强度口径（协战 / 奇波对决）。
@@ -443,6 +501,22 @@ func loadNativeEvolutions() (*nativeEvolutions, error) {
 	return &out, nil
 }
 
+func loadNativeCapturePoints() (map[string]nativeCaptureGroups, error) {
+	out := map[string]nativeCaptureGroups{}
+	if err := loadNativeJSON("web/data/capture-points.json", &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func loadNativeMapLandmarks() (map[string]nativeMapLandmarkSet, error) {
+	out := map[string]nativeMapLandmarkSet{}
+	if err := loadNativeJSON("web/data/map-landmarks.json", &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (a *nativeApp) loadLocalData() {
 	a.settings, _ = (SettingsService{}).Load()
 	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
@@ -465,6 +539,12 @@ func (a *nativeApp) loadLocalData() {
 				a.evolutions[step.ID] = chain
 			}
 		}
+	}
+	if points, err := loadNativeCapturePoints(); err == nil {
+		a.capturePoints = points
+	}
+	if landmarks, err := loadNativeMapLandmarks(); err == nil {
+		a.mapLandmarks = landmarks
 	}
 	if path, err := readPetConfig(); err == nil {
 		a.petSourcePath = path
