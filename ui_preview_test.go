@@ -54,6 +54,16 @@ func TestPreview(t *testing.T) {
 	switch name {
 	case "pets":
 		// 列表页首帧。
+	case "pets-all":
+		app.petsState.box = ""
+		app.petsState.boxReady = true
+		tt.Frame()
+	case "pets-house-menu":
+		tt.Frame()
+		if err := tt.Click("主力 · 19/30"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
 	case "pets-live":
 		app.petsState.live = true
 		tt.Frame()

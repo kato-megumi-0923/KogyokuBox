@@ -112,6 +112,7 @@ type nativePetsState struct {
 	selected    string
 	sort        string
 	box         string
+	boxReady    bool
 	release     string
 	assignment  string
 	live        bool

@@ -195,10 +195,11 @@ func (a *nativeApp) petFilterGroups() []filterGroup {
 }
 
 func (a *nativeApp) petsPage(c *ui.Context) {
-	if a.pets != nil && a.petsState.box == "" {
-		if pets := a.petBoxes(); len(pets) > 0 {
-			a.petsState.box = pets[0]
+	if a.pets != nil && !a.petsState.boxReady {
+		if boxes := a.petBoxes(); len(boxes) > 0 {
+			a.petsState.box = boxes[0]
 		}
+		a.petsState.boxReady = true
 	}
 	pets := a.filteredPets()
 	detailMaxHeight := a.detailPanelMaxHeight()
@@ -290,8 +291,13 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 		}
 
 		if boxes := a.petBoxes(); len(boxes) > 0 {
-			houseLabels := make([]string, 0, len(boxes))
+			houseLabels := make([]string, 0, len(boxes)+1)
+			allLabel := fmt.Sprintf("全部小屋 · %d只", len(a.pets.Pets))
+			houseLabels = append(houseLabels, allLabel)
 			mainLabel := ""
+			if a.petsState.box == "" {
+				mainLabel = allLabel
+			}
 			for _, box := range boxes {
 				count := 0
 				if a.pets != nil {
@@ -308,12 +314,16 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 				}
 			}
 			if mainLabel == "" {
-				mainLabel = houseLabels[0]
+				mainLabel = houseLabels[1]
 			}
 			beforeMain := mainLabel
 			ui.Select(c, &mainLabel, houseLabels).MinWidth(0)
 			if mainLabel != beforeMain {
-				a.petsState.box = strings.SplitN(mainLabel, " · ", 2)[0]
+				if mainLabel == allLabel {
+					a.petsState.box = ""
+				} else {
+					a.petsState.box = strings.SplitN(mainLabel, " · ", 2)[0]
+				}
 				a.petsState.collection.lastN = -1
 			}
 		}
@@ -684,7 +694,7 @@ func (a *nativeApp) petBoxes() []string {
 
 func (a *nativeApp) petHouseNav(c *ui.Context) {
 	boxes := a.petBoxes()
-	index := 0
+	index := -1
 	for i, name := range boxes {
 		if name == a.petsState.box {
 			index = i
@@ -701,22 +711,36 @@ func (a *nativeApp) petHouseNav(c *ui.Context) {
 	if slot <= 0 {
 		slot = 1
 	}
+	title := fallback(a.petsState.box, "主力")
+	position := fmt.Sprintf("%d / 20", slot)
+	if a.petsState.box == "" {
+		title = "全部小屋"
+		position = fmt.Sprintf("%d 间小屋", len(boxes))
+	}
 	ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Children(func() {
 		a.petToolButton(c, "‹", 40, false, func() {
 			if len(boxes) > 0 {
-				a.petsState.box = boxes[(index-1+len(boxes))%len(boxes)]
+				prev := len(boxes) - 1
+				if index >= 0 {
+					prev = (index - 1 + len(boxes)) % len(boxes)
+				}
+				a.petsState.box = boxes[prev]
 				a.petsState.selected = ""
 			}
 		})
 		ui.Box(c).Grow(1).Children(func() {
 			ui.Column(c).AlignItems(ui.Center).Gap(1).Children(func() {
-				ui.Text(c, fallback(a.petsState.box, "主力")).FontSize(13).Bold()
-				ui.Text(c, fmt.Sprintf("%d / 20", slot)).FontSize(10.5).TextColor(a.pal.muted)
+				ui.Text(c, title).FontSize(13).Bold()
+				ui.Text(c, position).FontSize(10.5).TextColor(a.pal.muted)
 			})
 		})
 		a.petToolButton(c, "›", 40, false, func() {
 			if len(boxes) > 0 {
-				a.petsState.box = boxes[(index+1)%len(boxes)]
+				next := 0
+				if index >= 0 {
+					next = (index + 1) % len(boxes)
+				}
+				a.petsState.box = boxes[next]
 				a.petsState.selected = ""
 			}
 		})
