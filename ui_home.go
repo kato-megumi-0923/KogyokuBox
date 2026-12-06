@@ -11,6 +11,8 @@ import (
 )
 
 func (a *nativeApp) homePage(c *ui.Context) {
+	_, pageHeight := c.Size()
+	detailMaxHeight := detailPanelMaxHeight(pageHeight)
 	ui.Scroll(c).Fill().Children(func() {
 		ui.Column(c).FillWidth().Padding(0, 40, 48, 40).Gap(16).Children(func() {
 			a.homeHeader(c)
@@ -35,7 +37,7 @@ func (a *nativeApp) homePage(c *ui.Context) {
 			case 2:
 				a.homePlan(c)
 			default:
-				a.homeIncome(c)
+				a.homeIncome(c, detailMaxHeight)
 			}
 		})
 	})
@@ -178,7 +180,7 @@ func (a *nativeApp) filteredCookingFoods() []*cookFoodRow {
 	return out
 }
 
-func (a *nativeApp) homeIncome(c *ui.Context) {
+func (a *nativeApp) homeIncome(c *ui.Context, detailMaxHeight float32) {
 	rows := a.filteredCookingFoods()
 	var selected *cookFoodRow
 	for _, row := range rows {
@@ -211,7 +213,7 @@ func (a *nativeApp) homeIncome(c *ui.Context) {
 				a.foodTable(c, rows, leftWidth)
 			})
 			if selected != nil {
-				a.dishPanel(c, selected, detailWidth)
+				a.dishPanel(c, selected, detailWidth, detailMaxHeight)
 			}
 		})
 		ui.Text(c, "售价按当前行情计算；全田估算取榜首料理满负荷，未扣种子成本，也未计加工瓶颈。").
@@ -664,8 +666,8 @@ func cookTrimFloat(value float64, digits int) string {
 }
 
 // dishPanel 是收益页右侧的料理详情，和加工页详情同一套版式习惯。
-func (a *nativeApp) dishPanel(c *ui.Context, row *cookFoodRow, width float32) {
-	ui.Column(c).Width(width).Height(804).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
+func (a *nativeApp) dishPanel(c *ui.Context, row *cookFoodRow, width, maxHeight float32) {
+	ui.Column(c).Width(width).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).Clip().Children(func() {
 		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
 			ui.Text(c, "料理详情").FontSize(12).TextColor(a.pal.muted)
@@ -680,7 +682,7 @@ func (a *nativeApp) dishPanel(c *ui.Context, row *cookFoodRow, width float32) {
 				a.homeState.selected = ""
 			}
 		})
-		ui.Scroll(c).Grow(1).Children(func() {
+		ui.Scroll(c).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(14, 16, 18, 16).Gap(12).Children(func() {
 				a.dishHero(c, row)
 				a.dishFlags(c, row)

@@ -478,6 +478,16 @@ func (a *nativeApp) detailCloseButton(c *ui.Context, action func()) {
 	}
 }
 
+// detailPanelMaxHeight mirrors main's `max-height: calc(100vh - 96px)`:
+// the page starts under the 60px top bar, leaving 36px outside the panel.
+func detailPanelMaxHeight(pageHeight float32) float32 {
+	h := pageHeight - 36
+	if h < 320 {
+		h = 320
+	}
+	return h
+}
+
 func (a *nativeApp) topBar(c *ui.Context) {
 	ui.Row(c).Height(60).FillWidth().Padding(9, 22, 9, 36).Gap(18).AlignItems(ui.Center).
 		Background(a.pal.canvas).BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).DragWindow().Children(func() {

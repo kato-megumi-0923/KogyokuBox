@@ -300,6 +300,11 @@ func TestPreview(t *testing.T) {
 			}
 		}
 		tt.Frame()
+	case "storage-detail-short":
+		app.setPage(nativePageStorage)
+		app.storage.selected = "普通水灵瓜种子"
+		app.storage.detailOpen = true
+		tt.Frame()
 	case "storage-jump":
 		app.setPage(nativePageStorage)
 		for _, item := range app.craftUses("木炭") {
@@ -427,6 +432,11 @@ func TestPreview(t *testing.T) {
 			tt.Wheel(400, 600, 0, 200)
 			tt.Advance(120 * time.Millisecond)
 		}
+		tt.Frame()
+	case "craft-detail-short":
+		app.setPage(nativePageCraft)
+		app.craft.selected = "product-800017"
+		app.craft.detailOpen = true
 		tt.Frame()
 	case "craft-detail-uses":
 		app.setPage(nativePageCraft)

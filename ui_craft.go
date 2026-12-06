@@ -145,7 +145,8 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 		}
 	}
 
-	width, _ := c.Size()
+	width, pageHeight := c.Size()
+	detailMaxHeight := detailPanelMaxHeight(pageHeight)
 	avail := width - craftPagePad*2
 	detailWidth := width * 0.30
 	if detailWidth < craftDetailMin {
@@ -183,7 +184,7 @@ func (a *nativeApp) craftPage(c *ui.Context) {
 					}
 				})
 				if a.craft.detailOpen {
-					a.craftDetail(c, items, detailWidth)
+					a.craftDetail(c, items, detailWidth, detailMaxHeight)
 				}
 			})
 		})
@@ -469,7 +470,7 @@ func (a *nativeApp) craftTableRow(c *ui.Context, item *nativeCraftItem, nameWidt
 	}
 }
 
-func (a *nativeApp) craftDetail(c *ui.Context, items []*nativeCraftItem, width float32) {
+func (a *nativeApp) craftDetail(c *ui.Context, items []*nativeCraftItem, width, maxHeight float32) {
 	var item *nativeCraftItem
 	for _, candidate := range items {
 		if candidate.ID == a.craft.selected {
@@ -477,7 +478,7 @@ func (a *nativeApp) craftDetail(c *ui.Context, items []*nativeCraftItem, width f
 			break
 		}
 	}
-	ui.Column(c).Width(width).Height(804).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
+	ui.Column(c).Width(width).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
 		Clip().Children(func() {
 		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
@@ -495,7 +496,7 @@ func (a *nativeApp) craftDetail(c *ui.Context, items []*nativeCraftItem, width f
 			})
 			return
 		}
-		ui.Scroll(c).Grow(1).Children(func() {
+		ui.Scroll(c).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(14, 16, 16, 16).Gap(14).Children(func() {
 				a.craftDetailHead(c, item)
 				a.craftDetailStats(c, item)

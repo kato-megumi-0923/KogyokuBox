@@ -51,7 +51,8 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 		}
 	}
 
-	width, _ := c.Size()
+	width, pageHeight := c.Size()
+	detailMaxHeight := detailPanelMaxHeight(pageHeight)
 	avail := width - storagePagePad*2
 	detailWidth := width * 0.30
 	if detailWidth < storageDetailMin {
@@ -89,7 +90,7 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 					}
 				})
 				if a.storage.detailOpen {
-					a.storageDetail(c, rows, detailWidth)
+					a.storageDetail(c, rows, detailWidth, detailMaxHeight)
 				}
 			})
 		})
@@ -388,7 +389,7 @@ func (a *nativeApp) storageTableRow(c *ui.Context, row *nativeStorageRow, nameWi
 	}
 }
 
-func (a *nativeApp) storageDetail(c *ui.Context, rows []nativeStorageRow, width float32) {
+func (a *nativeApp) storageDetail(c *ui.Context, rows []nativeStorageRow, width, maxHeight float32) {
 	var row *nativeStorageRow
 	for i := range rows {
 		if rows[i].Item.Name == a.storage.selected {
@@ -396,7 +397,7 @@ func (a *nativeApp) storageDetail(c *ui.Context, rows []nativeStorageRow, width 
 			break
 		}
 	}
-	ui.Column(c).Width(width).Height(804).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
+	ui.Column(c).Width(width).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
 		Clip().Children(func() {
 		ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
@@ -414,7 +415,7 @@ func (a *nativeApp) storageDetail(c *ui.Context, rows []nativeStorageRow, width 
 			})
 			return
 		}
-		ui.Scroll(c).Grow(1).Children(func() {
+		ui.Scroll(c).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(14, 16, 16, 16).Gap(14).Children(func() {
 				a.storageDetailHead(c, row)
 				a.storageDetailStats(c, row)
