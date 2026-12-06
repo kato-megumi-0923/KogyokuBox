@@ -211,9 +211,12 @@ func (a *nativeApp) petFilterMountOptions() []string {
 	return values
 }
 
+// petFilterCardPad 是分组卡片左右的内边距；栅格按它算列宽，改这里两处同时生效。
+const petFilterCardPad = 26
+
 // petFilterCard 是一张分组卡片：标题 + 内容，内边距左右对称。
 func (a *nativeApp) petFilterCard(c *ui.Context, title string, body func()) {
-	ui.Column(c).FillWidth().Padding(12, 18, 18, 18).Gap(10).Border(1, a.pal.line).Radius(12).Children(func() {
+	ui.Column(c).FillWidth().Padding(10, petFilterCardPad, 14, petFilterCardPad).Gap(10).Border(1, a.pal.line).Radius(12).Children(func() {
 		ui.Text(c, title).FontSize(12).Bold().TextColor(a.pal.muted)
 		body()
 	})
@@ -244,7 +247,7 @@ func (a *nativeApp) petFilterSingleSelect(c *ui.Context, key string, current *st
 }
 
 func (a *nativeApp) petFilterNumeric(c *ui.Context, value *string, width float32) {
-	ui.TextInput(c, value).Width(width).Height(38).Radius(8).Padding(13, 0).Placeholder("不限")
+	ui.TextInput(c, value).Width(width).Height(38).Radius(8).Padding(14, 0).Placeholder("不限")
 }
 
 func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
@@ -253,12 +256,11 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 	// 卡片左右各 16 的内边距之后按列均分，不再写死每列宽度。
 	const (
 		scrollW = 522
-		cardPad = 16
 		colGap2 = 14
 		colGap3 = 12
 	)
 	contentW := float32(scrollW - 5 - 15)
-	cardInner := contentW - cardPad*2
+	cardInner := contentW - petFilterCardPad*2
 	col2 := (cardInner - colGap2) / 2
 	col3 := (cardInner - colGap3*2) / 3
 	panel.Width(560).Height(800).Padding(19).Background(a.pal.paper).Radius(18).Clip().
@@ -278,7 +280,7 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 		})
 
 		ui.Scroll(c).Width(scrollW).Height(657).Padding(1, 15, 4, 5).Children(func() {
-			ui.Column(c).Width(contentW).Gap(14).Children(func() {
+			ui.Column(c).Width(contentW).Gap(12).Children(func() {
 				a.petFilterCard(c, "评级与好感", func() {
 					ui.Row(c).Gap(colGap2).Children(func() {
 						a.petFilterField(c, "S 级及以上数量", col2, func() {
@@ -304,7 +306,7 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 						})
 					})
 
-					ui.Column(c).Gap(10).Children(func() {
+					ui.Column(c).Gap(8).Children(func() {
 						for row := 0; row < 2; row++ {
 							ui.Row(c).Gap(colGap3).Children(func() {
 								for col := 0; col < 3; col++ {
@@ -428,7 +430,7 @@ func (a *nativeApp) petChevron(c *ui.Context, open bool) {
 // petFilterMenu 画 trigger 和它的弹层外壳；rows 在打开时才构建。
 func (a *nativeApp) petFilterMenu(c *ui.Context, key string, width, height float32, summary string, mutedSummary bool, rows func()) {
 	open := a.petsState.filterDraft.Open == key
-	trigger := ui.ButtonBase(c).Width(width).Height(38).Padding(13, 0).Radius(8).
+	trigger := ui.ButtonBase(c).Width(width).Height(38).Padding(14, 0).Radius(8).
 		Border(1, a.pal.line).Background(a.pal.paper).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 		color := a.pal.ink
 		if mutedSummary {
