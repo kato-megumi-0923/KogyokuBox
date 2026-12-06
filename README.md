@@ -84,6 +84,11 @@ node tools/check-engine.mjs
 
 ## 更新日志
 
+### 0.4.4 · 20261206
+
+- 详情里的「查看来源详情」与强度、队伍的「查看来源」改成可点链接，交给系统浏览器打开
+- 外链白名单从只放 promilia.wiki 扩到 promilia.wiki、game8.jp、taptap.cn、biligame.com，仍只开 https
+
 ### 0.4.3 · 20261206
 
 - 图鉴详情接上「捕捉点位」：按地区分卡，局部地图缩略图带号数标记与地名蓝点

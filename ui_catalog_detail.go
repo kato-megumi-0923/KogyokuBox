@@ -45,7 +45,7 @@ func (a *nativeApp) catalogDetailDialog(c *ui.Context, panel ui.Element) {
 					a.catalogDetailTeams(c, item)
 
 					ui.Row(c).FillWidth().Justify(ui.End).Margin(15, 0, 0, 0).Children(func() {
-						ui.Text(c, "查看来源详情 ↗").FontSize(13).TextColor(a.pal.accent)
+						a.catalogLink(c, "查看来源详情 ↗", "https://promilia.wiki/pet/"+item.ID, 13)
 					})
 				})
 			})
@@ -72,6 +72,24 @@ func (a *nativeApp) catalogDetailHero(c *ui.Context, item *nativeCatalogItem, wi
 			})
 		}
 	})
+}
+
+// catalogLink 是旧版的 externalSource 链接：accent 字，悬停下划线并压深，点击交给系统浏览器。
+func (a *nativeApp) catalogLink(c *ui.Context, label, url string, size float32) {
+	if strings.TrimSpace(url) == "" {
+		return
+	}
+	var link ui.Element
+	b := ui.ButtonBase(c).Padding(0).Background(ui.Transparent).Children(func() {
+		link = ui.Text(c, label).FontSize(size).TextColor(a.pal.accent)
+	})
+	b.Role(ui.RoleLink)
+	if b.Hovered() {
+		link.TextColor(a.pal.accentFill).Underline()
+	}
+	if b.Clicked() {
+		_ = (SettingsService{}).OpenExternal(url)
+	}
 }
 
 func (a *nativeApp) catalogSectionTitle(c *ui.Context, text string) {
@@ -234,7 +252,7 @@ func (a *nativeApp) catalogDetailStrength(c *ui.Context, item *nativeCatalogItem
 					}
 					ui.Row(c).FillWidth().Justify(ui.SpaceBetween).Margin(7, 0, 0, 0).Children(func() {
 						ui.Text(c, rating.Scope).FontSize(12).TextColor(a.pal.muted)
-						ui.Text(c, "查看来源 ↗").FontSize(12).TextColor(a.pal.accent)
+						a.catalogLink(c, "查看来源 ↗", rating.Source, 12)
 					})
 				}
 			})
@@ -302,7 +320,7 @@ func (a *nativeApp) catalogTeamCard(c *ui.Context, team nativeTeam, currentID st
 				scope += " · 队员为奇波"
 			}
 			ui.Text(c, scope).FontSize(12).TextColor(a.pal.muted)
-			ui.Text(c, "查看来源 ↗").FontSize(12).TextColor(a.pal.accent)
+			a.catalogLink(c, "查看来源 ↗", team.Source, 12)
 		})
 	})
 }

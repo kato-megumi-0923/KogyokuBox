@@ -1,12 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"encoding/json"
+
+	stdurl "net/url"
 )
 
 // UserSettings 原样沿用星原计算器的配置结构，字段名不改，
@@ -136,10 +138,34 @@ func (SettingsService) Save(cfg UserSettings) error {
 	return os.WriteFile(path, data, 0600)
 }
 
-func (SettingsService) OpenExternal(url string) error {	if !strings.HasPrefix(url, "https://promilia.wiki/") {
-		return fmt.Errorf("仅允许打开 promilia.wiki 资料链接")
+func (SettingsService) OpenExternal(url string) error {
+	parsed, err := stdurl.Parse(url)
+	if err != nil {
+		return err
+	}
+	if parsed.Scheme != "https" {
+		return fmt.Errorf("仅允许打开 https 资料链接")
+	}
+	host := strings.ToLower(parsed.Hostname())
+	allowed := false
+	for _, domain := range externalSourceDomains {
+		if host == domain || strings.HasSuffix(host, "."+domain) {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
+		return fmt.Errorf("不在可打开的资料站点里：%s", host)
 	}
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+}
+
+// externalSourceDomains 是图鉴里资料链接的来源域名，只允许这些站点被打开。
+var externalSourceDomains = []string{
+	"promilia.wiki",
+	"game8.jp",
+	"taptap.cn",
+	"biligame.com",
 }
 
 func (InventoryService) ReadInventoryJSON(filePath string) (string, error) {
