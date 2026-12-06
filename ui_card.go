@@ -13,6 +13,12 @@ type cardSummaryRow struct {
 	Value string
 }
 
+// cardBadgeModel 是卡片上的一枚强度徽章：T0 用金底，其余用蓝底。
+type cardBadgeModel struct {
+	Text string
+	Tier string
+}
+
 type cardModel struct {
 	ID       string
 	Name     string
@@ -21,7 +27,7 @@ type cardModel struct {
 	Element  string
 	Art      string
 	Fallback string
-	Badges   []string
+	Badges   []cardBadgeModel
 	Tags     []string
 	Summary  []cardSummaryRow
 }
@@ -123,7 +129,7 @@ func (a *nativeApp) cardView(c *ui.Context, model cardModel, width float32, sele
 				if len(model.Badges) > 0 {
 					ui.Row(c).FillWidth().Gap(5).Padding(5, 0, 0, 0).Children(func() {
 						for _, badge := range model.Badges {
-							a.cardBadge(c, badge)
+							a.cardBadgeModel(c, badge)
 						}
 					})
 				}
@@ -197,9 +203,17 @@ func (a *nativeApp) cardTags(c *ui.Context, tags []string) {
 	})
 }
 
+func (a *nativeApp) cardBadgeModel(c *ui.Context, badge cardBadgeModel) {
+	bg, border, text := ui.Hex("#edf3f8"), ui.Hex("#cfdde8"), ui.Hex("#2b5275")
+	if badge.Tier == "T0" {
+		bg, border, text = ui.Hex("#f7efd5"), ui.Hex("#e3d19a"), ui.Hex("#7c5f18")
+	}
+	ui.Text(c, badge.Text).FontSize(11).Bold().NoWrap().Padding(3, 7).Radius(5).
+		Background(bg).TextColor(text).Border(1, border)
+}
+
 func (a *nativeApp) cardBadge(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(11).Bold().NoWrap().Padding(3, 7).Radius(5).
-		Background(ui.Hex("#edf3f8")).TextColor(ui.Hex("#2b5275")).Border(1, ui.Hex("#cfdde8"))
+	a.cardBadgeModel(c, cardBadgeModel{Text: text})
 }
 
 // cardSummary 是卡片底部的两行摘要，上边框分隔，label 灰、值加粗。

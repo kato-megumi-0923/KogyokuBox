@@ -79,7 +79,27 @@ type nativeCraftInfo struct {
 }
 
 type nativeCatalog struct {
-	Items []nativeCatalogItem `json:"items"`
+	Version string              `json:"version"`
+	Source  string              `json:"source"`
+	Items   []nativeCatalogItem `json:"items"`
+}
+
+type nativeCatalogLabor struct {
+	ID   string  `json:"id"`
+	Name string  `json:"name"`
+	Min  float64 `json:"min"`
+	Max  float64 `json:"max"`
+}
+
+type nativeCatalogRanch struct {
+	ID            string  `json:"id"`
+	Name          string  `json:"name"`
+	ExpectedPerDay float64 `json:"expectedPerDay"`
+}
+
+type nativeCatalogMount struct {
+	Min float64 `json:"min"`
+	Max float64 `json:"max"`
 }
 
 type nativeCatalogItem struct {
@@ -88,6 +108,22 @@ type nativeCatalogItem struct {
 	Number string              `json:"number"`
 	Art    string              `json:"art"`
 	Facets map[string][]string `json:"facets"`
+	Labor  []nativeCatalogLabor `json:"labor"`
+	Ranch  []nativeCatalogRanch `json:"ranch"`
+	Mount  *nativeCatalogMount  `json:"mount"`
+}
+
+// nativeRating 是 recommendations.json 里的一种强度口径（协战 / 奇波对决）。
+type nativeRating struct {
+	Tier    string `json:"tier"`
+	Variant string `json:"variant"`
+	Scope   string `json:"scope"`
+	Note    string `json:"note"`
+	Source  string `json:"source"`
+}
+
+type nativeRecommendations struct {
+	Ratings map[string]map[string]nativeRating `json:"ratings"`
 }
 
 type nativePetExport struct {
@@ -348,6 +384,14 @@ func loadNativeHomestead() (*nativeHomestead, error) {
 	return &out, nil
 }
 
+func loadNativeRecommendations() (*nativeRecommendations, error) {
+	var out nativeRecommendations
+	if err := loadNativeJSON("web/data/recommendations.json", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (a *nativeApp) loadLocalData() {
 	a.settings, _ = (SettingsService{}).Load()
 	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
@@ -359,6 +403,9 @@ func (a *nativeApp) loadLocalData() {
 	a.crafting, a.craftingErr = loadNativeCrafting()
 	a.catalog, a.catalogErr = loadNativeCatalog()
 	a.homestead, a.homesteadErr = loadNativeHomestead()
+	if rec, err := loadNativeRecommendations(); err == nil {
+		a.ratings = rec.Ratings
+	}
 	if path, err := readPetConfig(); err == nil {
 		a.petSourcePath = path
 		a.pets, a.petsErr = loadNativePets(path)

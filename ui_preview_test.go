@@ -87,6 +87,42 @@ func TestPreview(t *testing.T) {
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
+	case "catalog-list":
+		app.setPage(nativePageCatalog)
+		app.catalogState.view = 1
+		tt.Frame()
+	case "catalog-filter":
+		app.setPage(nativePageCatalog)
+		tt.Frame()
+		app.catalogOpenFilter("元素")
+		tt.Frame()
+	case "catalog-config":
+		app.setPage(nativePageCatalog)
+		tt.Frame()
+		app.catalogState.configOpen = true
+		tt.Frame()
+	case "catalog-more":
+		app.setPage(nativePageCatalog)
+		app.catalogState.showMore = true
+		app.catalogOpenFilter("元素")
+		app.catalogState.filterDraft = map[string]bool{"木": true, "火": true}
+		app.catalogState.filterOpen = false
+		app.catalogState.selection = map[string]map[string]bool{"元素": {"木": true, "火": true}}
+		tt.Frame()
+	case "catalog-counter":
+		app.setPage(nativePageCatalog)
+		app.catalogState.subview = 1
+		tt.Frame()
+	case "catalog-locked":
+		app.setPage(nativePageCatalog)
+		app.catalogState.scope = "未开"
+		tt.Frame()
+	case "catalog-sorted":
+		app.setPage(nativePageCatalog)
+		app.catalogState.sortKey = "工种评分上限"
+		app.catalogState.descending = true
+		app.catalogState.view = 1
+		tt.Frame()
 	case "filter":
 		openFilter("")
 	case "filter-bottom":

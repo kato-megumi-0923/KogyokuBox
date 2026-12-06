@@ -51,11 +51,43 @@ type nativeCraftState struct {
 	list     ui.ListState
 }
 
+// nativeCatalogFacet 是「配置筛选」里的一行：显示哪个 facet、是否展示。
+type nativeCatalogFacet struct {
+	Name    string `json:"name"`
+	Visible bool   `json:"visible"`
+}
+
 type nativeCatalogState struct {
-	query      string
-	element    string
-	selected   string
-	collection collectionView
+	subview int
+
+	// 筛选
+	selection map[string]map[string]bool
+	allOf     map[string]bool
+	layout    []nativeCatalogFacet
+	showMore  bool
+	query     string
+
+	// 范围与排序
+	scope      string
+	strength   string
+	sortKey    string
+	sortScope  string
+	descending bool
+	view       int
+
+	// 筛选弹窗草稿
+	filterOpen     bool
+	filterName     string
+	filterDraft    map[string]bool
+	filterDraftAll bool
+	filterQuery    string
+	filterList     ui.ListState
+
+	// 配置筛选弹窗草稿
+	configOpen  bool
+	configDraft []nativeCatalogFacet
+
+	selected string
 }
 
 type nativePetsState struct {
@@ -118,6 +150,7 @@ type nativeApp struct {
 	petSourcePath    string
 	petSourceUpdated string
 	homestead        *nativeHomestead
+	ratings          map[string]map[string]nativeRating
 	inventoryErr     error
 	craftingErr      error
 	catalogErr       error
@@ -268,6 +301,27 @@ func (a *nativeApp) view(c *ui.Context) {
 		a.petsState.filterOpen = a.petsState.filterOpen && open
 	}
 
+	if a.catalogState.filterOpen {
+		open := true
+		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
+			a.catalogFilterDialog(c, panel)
+		})
+		a.catalogState.filterOpen = a.catalogState.filterOpen && open
+	}
+
+	if a.catalogState.configOpen {
+		open := true
+		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
+			a.catalogConfigDialog(c, panel)
+		})
+		a.catalogState.configOpen = a.catalogState.configOpen && open
+		if !a.catalogState.configOpen {
+			a.catalogState.configDraft = nil
+		}
+	}
+
 	if a.petsOptions.open {
 		open := true
 		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
@@ -299,9 +353,6 @@ func (a *nativeApp) view(c *ui.Context) {
 }
 
 func (a *nativeApp) setPage(page nativePage) {
-	if a.page != page && page == nativePageCatalog {
-		a.catalogState.collection = collectionView{}
-	}
 	a.page = page
 	// 旧版只在「我的奇波 / 图鉴」页挂着实时轮询，离开就停。
 	if a.petsState.live {
