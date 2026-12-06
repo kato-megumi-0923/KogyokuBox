@@ -33,7 +33,7 @@ func (v *collectionView) render(
 	}
 	if v.mode == 1 {
 		_, ch := c.Size()
-		listH := ch - 300
+		listH := ch
 		if listH < 300 {
 			listH = 300
 		}
@@ -41,7 +41,7 @@ func (v *collectionView) render(
 		return
 	}
 	_, ch := c.Size()
-	listH := ch - 300
+	listH := ch
 	if listH < 300 {
 		listH = 300
 	}
