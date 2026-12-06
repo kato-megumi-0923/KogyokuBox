@@ -6,7 +6,12 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"golang.org/x/text/collate"
+	"golang.org/x/text/language"
 )
+
+// catalogCollator 按中文拼音给筛选项排序，和旧版资料里的顺序一致。
+var catalogCollator = collate.New(language.Chinese)
 
 // catalogOpenFilter 打开某个 facet 的筛选弹窗：把已选条件克隆成草稿，取消不改原状态。
 func (a *nativeApp) catalogOpenFilter(name string) {
@@ -52,11 +57,9 @@ func (a *nativeApp) catalogFilterOptions(name string) []catalogFilterOption {
 			order = append(order, value)
 		}
 	}
+	// 旧版选项按资料里的拼音顺序排，计数只是显示用的数字，不参与排序。
 	sort.SliceStable(order, func(i, j int) bool {
-		if counts[order[i]] != counts[order[j]] {
-			return counts[order[i]] > counts[order[j]]
-		}
-		return order[i] < order[j]
+		return catalogCollator.CompareString(order[i], order[j]) < 0
 	})
 	out := make([]catalogFilterOption, 0, len(order))
 	for _, value := range order {
@@ -122,19 +125,12 @@ func (a *nativeApp) catalogFilterDialog(c *ui.Context, panel ui.Element) {
 				return
 			}
 			colW := (innerW - 8 - float32(cols-1)*5) / float32(cols)
-			ui.Row(c).Padding(4).Gap(5).Children(func() {
+			ui.Row(c).Padding(4).Gap(5).AlignItems(ui.Start).Children(func() {
+				// 旧版是 CSS grid，逐行填：第 i 个落在第 i%cols 列，不是整列切分。
 				for col := 0; col < cols; col++ {
-					start := col * perCol
-					end := start + perCol
-					if end > len(visible) {
-						end = len(visible)
-					}
-					if start >= end {
-						continue
-					}
 					ui.Column(c).Width(colW).Gap(5).Children(func() {
-						for _, option := range visible[start:end] {
-							a.catalogFilterOptionRow(c, colW, option)
+						for idx := col; idx < len(visible); idx += cols {
+							a.catalogFilterOptionRow(c, colW, visible[idx])
 						}
 					})
 				}
