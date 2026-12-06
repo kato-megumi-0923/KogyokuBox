@@ -386,7 +386,7 @@ func (a *nativeApp) petFilterPage(c *ui.Context, panel ui.Element) {
 		})
 
 		ui.Box(c).Width(scrollW).Height(1).Margin(8, 0, 0, 0).Background(a.pal.line)
-		ui.Row(c).Width(scrollW).Height(51).Padding(0, 0, 0, 0).AlignItems(ui.Start).Justify(ui.SpaceBetween).Children(func() {
+		ui.Row(c).Width(scrollW).Height(51).Padding(10, 0, 0, 0).AlignItems(ui.Start).Justify(ui.SpaceBetween).Children(func() {
 			clear := ui.ButtonBase(c).Height(38).Padding(11, 0).Radius(8).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 				ui.Text(c, "清空条件").FontSize(13).TextColor(a.pal.muted)
 			})
