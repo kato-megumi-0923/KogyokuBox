@@ -290,6 +290,24 @@ func TestPreview(t *testing.T) {
 	case "home":
 		app.setPage(nativePageHome)
 		tt.Frame()
+	case "home-tier":
+		app.setPage(nativePageHome)
+		tt.Frame()
+		if err := tt.Click("全部"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	case "home-tier-picked":
+		app.setPage(nativePageHome)
+		tt.Frame()
+		if err := tt.Click("全部"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if err := tt.Click("优质 · 2星"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
 	case "home-detail":
 		app.setPage(nativePageHome)
 		app.homeState.selected = "9000101"
@@ -334,7 +352,8 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageCraft)
 		app.craft.mode = 1
 		tt.Frame()
-	case "craft-filter":		app.setPage(nativePageCraft)
+	case "craft-filter":
+		app.setPage(nativePageCraft)
 		app.craft.facility = "熔炼铺"
 		tt.Frame()
 	case "craft-tier":
