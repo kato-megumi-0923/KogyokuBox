@@ -205,7 +205,7 @@ func (a *nativeApp) homeIncome(c *ui.Context) {
 	ui.Column(c).FillWidth().Gap(14).Children(func() {
 		a.homeParams(c)
 		a.homeMetrics(c, rows, width-80)
-		a.homeIncomeToolbar(c)
+		a.homeIncomeToolbar(c, detailWidth)
 		ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Start).Children(func() {
 			ui.Box(c).Grow(1).MinWidth(0).Children(func() {
 				a.foodTable(c, rows, leftWidth)
@@ -394,7 +394,7 @@ func (a *nativeApp) homeMetric(c *ui.Context, label, value, sub string, width fl
 	})
 }
 
-func (a *nativeApp) homeIncomeToolbar(c *ui.Context) {
+func (a *nativeApp) homeIncomeToolbar(c *ui.Context, rightWidth float32) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
 		ui.Row(c).Gap(6).Children(func() {
 			for i, label := range []string{"全部料理", "纯种植", "含辅助料", "库存可做"} {
@@ -403,14 +403,14 @@ func (a *nativeApp) homeIncomeToolbar(c *ui.Context) {
 			}
 		})
 		ui.Box(c).Grow(1)
-		ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
+		ui.Row(c).Width(rightWidth).AlignItems(ui.Center).Gap(8).Children(func() {
 			ui.Text(c, "品阶").FontSize(13).TextColor(a.pal.muted).NoWrap()
 			ui.Select(c, &a.homeState.tier, []string{"全部", "普通 · 1星", "优质 · 2星", "卓越 · 3星", "完美 · 4星", "臻品 · 5星"}).
 				FontSize(13).Height(30).Background(a.pal.canvas).Border(1, a.pal.line).Radius(8).Padding(4, 8)
+			ui.SearchField(c, &a.homeState.query).Grow(1).MinWidth(0).Height(32).FontSize(13).
+				Background(a.pal.canvas).Border(1, a.pal.line).Radius(8).Padding(7, 10).
+				Placeholder("搜索料理名、原料或行情标签")
 		})
-		ui.SearchField(c, &a.homeState.query).Width(280).Height(32).FontSize(13).
-			Background(a.pal.canvas).Border(1, a.pal.line).Radius(8).Padding(7, 10).
-			Placeholder("搜索料理名、原料或行情标签")
 	})
 }
 
