@@ -200,6 +200,28 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 		ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Gap(10).Children(func() {
 			ui.Tabs(c, &a.petsState.tab, "仓库", "星结补漏").Width(190)
 			ui.Box(c).Grow(1)
+			a.petToolButton(c, "重置", 42, false, func() {
+				a.petsState.query = ""
+				a.petsState.filter.clear()
+				a.petsState.release = ""
+				a.petsState.assignment = ""
+				a.petsState.sort = "box"
+				if boxes := a.petBoxes(); len(boxes) > 0 {
+					a.petsState.box = boxes[0]
+				}
+			})
+			detailLabel := "展开详情"
+			if a.petsState.detailOpen {
+				detailLabel = "收起详情"
+			}
+			a.petToolButton(c, detailLabel, 64, a.petsState.detailOpen, func() {
+				a.petsState.detailOpen = !a.petsState.detailOpen
+			})
+			a.petToolButton(c, "实时", 44, a.petsState.live, func() {
+				a.petsState.live = !a.petsState.live
+			})
+			a.petToolButton(c, "刷新", 42, false, func() { a.loadLocalData() })
+			a.petToolButton(c, "仓库选项", 70, false, func() { a.settingsOpen = true })
 			if a.pets != nil {
 				unique := map[int]bool{}
 				for _, pet := range pets {
@@ -325,28 +347,6 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 		}
 
 		a.petToolButton(c, "筛选", 50, false, func() { a.petsState.filterOpen = !a.petsState.filterOpen })
-		a.petToolButton(c, "重置", 46, false, func() {
-			a.petsState.query = ""
-			a.petsState.filter.clear()
-			a.petsState.release = ""
-			a.petsState.assignment = ""
-			a.petsState.sort = "box"
-			if boxes := a.petBoxes(); len(boxes) > 0 {
-				a.petsState.box = boxes[0]
-			}
-		})
-		detailLabel := "展开详情"
-		if a.petsState.detailOpen {
-			detailLabel = "收起详情"
-		}
-		a.petToolButton(c, detailLabel, 72, a.petsState.detailOpen, func() {
-			a.petsState.detailOpen = !a.petsState.detailOpen
-		})
-		a.petToolButton(c, "实时", 50, a.petsState.live, func() {
-			a.petsState.live = !a.petsState.live
-		})
-		a.petToolButton(c, "刷新", 48, false, func() { a.loadLocalData() })
-		a.petToolButton(c, "仓库选项", 70, false, func() { a.settingsOpen = true })
 	})
 	if a.petsState.filterOpen {
 		a.filterBar(c, a.petFilterGroups(), &a.petsState.filter)
@@ -465,7 +465,7 @@ func (a *nativeApp) petsContent(c *ui.Context, pets []nativePet) {
 		selected = &pets[0]
 	}
 	width, _ := c.Size()
-	const detailW float32 = 336
+	const detailW float32 = 360
 	const gap float32 = 16
 	available := width - 72
 	if a.petsState.detailOpen {
@@ -477,7 +477,7 @@ func (a *nativeApp) petsContent(c *ui.Context, pets []nativePet) {
 	ui.Column(c).Grow(1).MinHeight(0).Gap(4).Children(func() {
 		a.petSourceLine(c)
 		ui.Row(c).Grow(1).MinHeight(0).Gap(gap).AlignItems(ui.Stretch).Clip().Children(func() {
-			ui.Column(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Gap(72).Children(func() {
+			ui.Column(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Gap(12).Children(func() {
 				a.petHouseNav(c)
 				a.petsGrid(c, pets, available)
 			})
@@ -506,7 +506,7 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		}
 	}
 	ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Children(func() {
-		a.petsState.collection.render(c, len(pets), 8, 150, 206, available, cols, func(i int) {
+		a.petsState.collection.render(c, len(pets), 8, 150, 194, available, cols, func(i int) {
 			a.petCard(c, &pets[i])
 		}, func(i int) {
 			a.petListRow(c, &pets[i])
@@ -515,7 +515,7 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 }
 
 func (a *nativeApp) petsSidePane(c *ui.Context, selected *nativePet) {
-	ui.Column(c).Width(336).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(20).
+	ui.Column(c).Width(360).FillHeight().Background(a.pal.paper).Border(1, a.pal.line).Radius(20).
 		Padding(14).Children(func() {
 		if selected == nil {
 			ui.Text(c, "奇波详情").FontSize(11).Bold().TextColor(a.pal.accent)
@@ -539,7 +539,7 @@ func (a *nativeApp) petCard(c *ui.Context, pet *nativePet) {
 		border = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).FillWidth().Height(206).Radius(14).Background(bg).Border(1, border).
+	b := ui.ButtonBase(c).FillWidth().Height(194).Radius(14).Background(bg).Border(1, border).
 		Padding(10).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
 		ui.Column(c).FillWidth().Gap(5).Children(func() {
 			ui.Box(c).FillWidth().Height(82).Children(func() {
