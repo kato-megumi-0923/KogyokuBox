@@ -1,55 +1,45 @@
 # 小玉工具箱（KogyokuBox）
 
-《蓝色星原：旅谣》的 Windows 离线工具箱：管奇波仓库、查全量图鉴、算属性克制，并把家园收益（料理 / 作物 / 行商 / 推荐 / 库存）合并进同一个应用。包名与产物名是 **KogyokuBox**。
+《蓝色星原：旅谣》的 Windows 离线工具箱：管理奇波仓库、查全量图鉴、算属性克制与家园配置，并把烹饪收益、加工配方和物品库存放进同一个应用。
 
-> 独立运行，只读你自己选择的本地 JSON 与截图；**不连接游戏进程，也不读写游戏内存**。除「检查更新」访问 GitHub 外，其余功能离线。
+> 只读你自己选择的本地 `data.json`，不连接游戏进程，也不读写游戏内存。除了「检查更新」会访问 GitHub，其余功能都可以离线使用。
 
-## 当前进度
+## 下载与运行
 
-| 阶段 | 内容 | 状态 |
-| --- | --- | --- |
-| 一 | 基础框架：合并宿主、五个一级入口、1000×680 起窗 | 完成 |
-| 二 | 首个整合版：家园页按设计稿重写（收益 / 作物 / 行商 / 推荐 / 库存） | 完成 |
-| 三 | 派工：按真实个体工种评分比较已拥有奇波 | 完成（加成换算口径待核） |
-| 四 | 矿场与星结卡：静态排版 | 完成（数据未接入） |
+从 [GitHub Releases](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest) 下载 `KogyokuBox.exe`，双击运行。
 
-## 快速开始
+- Windows 10 / 11 x64
+- 需要 WebView2 Runtime；系统一般已经自带，缺失时 Windows 会提示安装
+- 首次启动会创建 `%LOCALAPPDATA%\KogyokuBox`，不会改动旧版目录
 
-1. 跑 `./build.ps1` 生成 `build\KogyokuBox.exe`，双击运行（需要 WebView2 Runtime，Windows 10/11 一般自带）。
-2. 管自己的奇波与家园库存：**我的奇波 → 数据文件** 选择 mod 导出的 `data.json`。这一份文件同时包含奇波、背包、种子仓与田地数量，烹饪 / 加工 / 仓库都读它，不需要再导入第二个 JSON。
-3. 家园：**家园** 页直接读 `settings.json` 里的田地、科技与行情，进来就能看收益榜。
-4. 更新：右上角齿轮 → **设置 → 关于 → 检查更新**。
+## 先导入数据
 
-## 五个一级入口
+**设置 → 数据导入 → 选择文件…**，选择 `home.inventory` 导出的 `data.json`。
 
-- **我的奇波**：按小屋翻页浏览个体，六维、技能、词条、天赋、进化路线；放生助手与星结补漏。
-- **图鉴**：国服公测全量数据，卡片 / 列表两种视图，按元素、阶段、定位、工种、骑乘、牧场产物组合筛选。
-- **属性克制**：按攻击属性速查对决倍率。
-- **家园**：收益榜、作物与种子、行商行情、推荐排产、库存、派工六个子页。
-- **矿场**：矿场产出与星结卡买制对比的静态结构页。
+这一份文件同时包含奇波、背包、种子仓和田地数量，五个入口共用，不需要再导入第二个 JSON。应用启动时也会自动检测本机的 AzurLua 与 `home.inventory` 导出文件；检测不到时点「重新检测」。
 
-## 家园页怎么算
+没有数据文件也能使用图鉴、加工和收益估算；导入后，我的奇波、仓库和烹饪结果才会按你的实际存档计算。
 
-计算逻辑从旧计算器的 `app.js` 里按函数切片生成 `web/home/engine.js`（纯计算、无 DOM 依赖），界面在 `web/home/view.js`，样式按设计规范写在 `web/home/home.css`。
+## 五个入口
 
-```powershell
-python tools/build-engine.py      # 从旧计算器重新生成 engine.js
-node tools/check-engine.mjs       # 用同一份 settings.json 打印前几行对拍
-```
+| 入口 | 能做什么 |
+| --- | --- |
+| **我的奇波** | 按小屋浏览个体，查看六维、技能、词条、天赋和进化路线；支持搜索、筛选、放生助手和星结补漏 |
+| **图鉴** | 奇波一览、属性克制、家园配置；卡片 / 列表两种视图，按元素、阶段、定位、工种、骑乘、牧场产物筛选 |
+| **烹饪** | 按田地、科技、行情和库存计算料理收益；查看配方、加工增值、缺料，生成推荐排产 |
+| **加工** | 按设施浏览加工产物，区分「现在能搓」和「缺料」，查看材料、产物和加工提速 |
+| **仓库** | 汇总背包物品、总件数、用途分类和星结卡；卡片 / 列表查看库存明细 |
 
-- 收益表的「加工增值」是第 7 列：一份料理相对原料直卖的倍率。
-- 推荐页调用 `HomeEngine.recommend()`，沿用逐块排田、购种上限、库存抵扣与辅助料限制。
-- 派工页只读奇波快照里的 `labor_info` 做比较；「个体评分 → 百分比加成」的换算口径未核实，**不会自动写进「奇波与科技」**。
-- 矿场页没有写死任何数值：设计稿里的速率、21 个商店档位与配方都是演示数据，页面上明确标为待接入。
+> 「我的奇波 → 仓库」是奇波个体仓库；顶部的「仓库」是物品库存，两者不是同一个页面。
 
-## 配置与只读迁移
+## 数据与隐私
 
-- 新配置目录：`%LOCALAPPDATA%\KogyokuBox`（`settings.json`、`pets-cache.json`、`update\`）。
-- 首次启动按「新目录 → KiboBox → KiboSelector」顺序**只读**回退读取奇波快照，不删除旧目录。
-- 家园设置按「KogyokuBox → AzurCalc → HomesteadCalc」顺序只读回退，旧的 `settings.json` 原样保留。
-- 窗口尺寸读 `KiboBox\window.json`，旧文件不动。
+- 只读取你手动选择或自动检测到的本地数据文件；开启「实时同步」后每 2 秒检查一次文件是否变化
+- 不需要登录，不上传存档，不读取游戏进程内存
+- 更新检查只请求 GitHub Releases；更新包会在本地校验大小和 SHA-256 后再替换
+- 旧 KiboBox / KiboSelector 的配置只读回退读取，不会删除或改写旧目录
 
-## 构建
+## 从源码构建
 
 需要 Windows、Go 1.27.3+、PowerShell 5.1+：
 
@@ -57,9 +47,39 @@ node tools/check-engine.mjs       # 用同一份 settings.json 打印前几行�
 ./build.ps1
 ```
 
-产物是 `build/KogyokuBox.exe` 与 `build/latest.json`；版本号取 `mygo.json`，构建日期自动拼接。更新日志要在编译前写进本文件，`latest.json` 从这里抽取。
+产物：
 
-> 必须走 `build.ps1`（内部是 `go tool mygo build`）：它才会套用窗口化子系统、写版本信息并嵌入程序图标。直接 `go build` 出来的是控制台程序，双击会多一个黑窗、Explorer 里也是默认图标。
+- `build/KogyokuBox.exe`
+- `build/latest.json`（更新清单，版本、大小、SHA-256、更新说明）
+
+版本号写在 `mygo.json`；`main.go` 的 `loadBuildInfo` 里有一份同版本 fallback，发版时两处一起改。更新日志必须先写进本文件的「更新日志」，再执行构建——`latest.json` 会从这里抽取说明。
+
+> 必须走 `build.ps1`。直接 `go build` 得到的是控制台程序，双击会多一个黑窗，Explorer 里也没有程序图标。
+
+## 目录与实现
+
+```text
+main.go                 Go 宿主、窗口、数据源与更新器
+web/                    前端页面与样式
+web/home/               烹饪收益计算与界面
+web/production.js       加工、仓库数据与渲染
+tools/build-engine.py   从旧计算器重新生成 home/engine.js
+tools/check-engine.mjs  用同一份 settings.json 对拍计算结果
+```
+
+家园收益的计算逻辑保持在 `web/home/engine.js`，纯计算、不依赖 DOM；界面在 `web/home/view.js`，样式在 `web/home/home.css`。
+
+```powershell
+python tools/build-engine.py
+node tools/check-engine.mjs
+```
+
+配置目录：
+
+- `%LOCALAPPDATA%\KogyokuBox`：`settings.json`、`pets-cache.json`、`update\`
+- 奇波配置回退：`KogyokuBox → KiboBox → KiboSelector`
+- 家园设置回退：`KogyokuBox → AzurCalc → HomesteadCalc`
+- 窗口尺寸读取 `KiboBox\window.json`，旧文件保持原样
 
 ## 更新日志
 
