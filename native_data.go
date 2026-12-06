@@ -330,6 +330,7 @@ type nativePetExport struct {
 	TotalPets       int                  `json:"total_pets"`
 	UniqueSpecies   int                  `json:"unique_species"`
 	BoxCount        int                  `json:"box_count"`
+	Boxes           []nativePetBox       `json:"boxes"`
 	PetCatalogCount int                  `json:"pet_catalog_count"`
 	Pets            []nativePet          `json:"pets"`
 	PetCatalog      []nativePetCatalog   `json:"pet_catalog"`
@@ -355,6 +356,11 @@ type nativePetExport struct {
 	HeroNames         map[string]nativePetHero      `json:"hero_names"`
 	ComprehensionRank map[string]string             `json:"comprehension_rank_names"`
 	TalentGradeNames  map[string]nativePetGradeName `json:"talent_grade_names"`
+}
+
+type nativePetBox struct {
+	Index int    `json:"index"`
+	Name  string `json:"name"`
 }
 
 type nativePet struct {

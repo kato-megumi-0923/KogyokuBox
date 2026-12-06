@@ -615,23 +615,7 @@ func (a *nativeApp) petSpeciesName(id int) string {
 
 // petBoxNames 按小屋序号返回所有小屋名（去重）。
 func (a *nativeApp) petBoxNames() []string {
-	if a.pets == nil {
-		return nil
-	}
-	seen := map[string]int{}
-	names := []string{}
-	for _, pet := range a.pets.Pets {
-		name := strings.TrimSpace(pet.BoxName)
-		if name == "" {
-			continue
-		}
-		if _, ok := seen[name]; !ok {
-			seen[name] = pet.BoxIndex
-			names = append(names, name)
-		}
-	}
-	sort.SliceStable(names, func(i, j int) bool { return seen[names[i]] < seen[names[j]] })
-	return names
+	return a.petBoxes()
 }
 
 func (a *nativeApp) petBoxCount(name string) int {

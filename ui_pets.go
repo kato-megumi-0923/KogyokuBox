@@ -678,8 +678,19 @@ func (a *nativeApp) petElementLabels() []string {
 }
 
 func (a *nativeApp) petBoxes() []string {
-	seen := map[string]bool{}
 	boxes := []string{}
+	if a.pets != nil {
+		for _, box := range a.pets.Boxes {
+			name := strings.TrimSpace(box.Name)
+			if name != "" {
+				boxes = append(boxes, name)
+			}
+		}
+		if len(boxes) > 0 {
+			return boxes
+		}
+	}
+	seen := map[string]bool{}
 	if a.pets != nil {
 		for _, pet := range a.pets.Pets {
 			name := fallback(pet.BoxName, "未分小屋")
@@ -715,7 +726,11 @@ func (a *nativeApp) petHouseNav(c *ui.Context) {
 	position := fmt.Sprintf("%d / 20", slot)
 	if a.petsState.box == "" {
 		title = "全部小屋"
-		position = fmt.Sprintf("%d 间小屋", len(boxes))
+		count := len(boxes)
+		if a.pets != nil && a.pets.BoxCount > 0 {
+			count = a.pets.BoxCount
+		}
+		position = fmt.Sprintf("%d 间小屋", count)
 	}
 	ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Children(func() {
 		a.petToolButton(c, "‹", 40, false, func() {
