@@ -790,7 +790,7 @@ func (a *nativeApp) catalogResultBar(found int) {
 
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(14)).Children(func() {
 		ui.Text("奇波一览").Style(s.FontSize(22), s.FontWeight(s.Bold), s.NoWrap(true))
-		ui.Textf("%d / %d 只", found, scopeTotal).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
+		ui.Textf("%d / %d 只", found, scopeTotal).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Width(76), s.NoWrap(true))
 		a.catalogSegmented(scopeIndex, scopeItems, func(i int) {
 			a.catalogState.scope = nativeCatalogScopes[i]
 			a.invalidate()
