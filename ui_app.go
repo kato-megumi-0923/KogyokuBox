@@ -91,8 +91,8 @@ type nativeCatalogState struct {
 	configOpen  *ui.Signal[bool]
 	configDraft []nativeCatalogFacet
 
-	selected        string
-	detailOpen      *ui.Signal[bool]
+	selected   string
+	detailOpen *ui.Signal[bool]
 
 	// 捕捉点位：分组展开状态与大地图弹窗
 	captureExpanded map[string]bool
@@ -166,7 +166,7 @@ type nativeHomeState struct {
 	marketMode     int
 	multiplier     float64
 	multiApplied   float64
-	productionOpen bool
+	productionOpen *ui.Signal[bool]
 	prodLoaded     bool
 	prodFarm       float64
 	prodCraft      float64
@@ -284,11 +284,11 @@ var (
 
 func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 	return &nativeApp{
-		build:       build,
-		pinned:      pinned,
-		assets:      newThumbCache(128 << 20),
-		page:        ui.NewSignal(nativePagePets),
-		settingsTab: settingsPageData,
+		build:        build,
+		pinned:       pinned,
+		assets:       newThumbCache(128 << 20),
+		page:         ui.NewSignal(nativePagePets),
+		settingsTab:  settingsPageData,
 		settingsOpen: ui.NewSignal(false),
 		updateOpen:   ui.NewSignal(false),
 		petsState: nativePetsState{
@@ -308,6 +308,9 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 			open:   ui.NewSignal(false),
 			tab:    "detail",
 			config: defaultReleaseConfig(),
+		},
+		homeState: nativeHomeState{
+			productionOpen: ui.NewSignal(false),
 		},
 		catalogState: nativeCatalogState{
 			filterOpen: ui.NewSignal(false),

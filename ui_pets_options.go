@@ -27,7 +27,7 @@ const (
 type petOptRow struct {
 	label string
 	tip   string
-	build func(c *ui.Context, first bool)
+	build func(first bool)
 }
 
 func optMatch(query string, terms ...string) bool {
@@ -58,23 +58,17 @@ func optRowsVisible(rows []petOptRow, query string, force bool) []petOptRow {
 // petOptionsPage 画整个弹窗。
 func (a *nativeApp) petOptionsPage(panel ui.Element) {
 	st := &a.petsOptions
-	panel.Width(petOptPanelW).Height(petOptPanelH).Padding(18, 20, 14, 20).
-		Background(a.pal.paper).Radius(18).Clip().
-		Shadow(0, 12, 36, 0, s.RGBA(0, 0, 0, 0.32)).Children(func() {
+	panel.Style(s.Width(petOptPanelW), s.Height(petOptPanelH), s.Padding(18, 20, 14, 20),
+		s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip),
+		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
 		ui.Row().Style(s.Width(petOptInnerW), s.Height(28), s.Margin(0, 0, 12, 0), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text("仓库选项").Style(s.FontSize(20), s.FontWeight(s.Bold))
-			closeBtn := ui.ButtonBase().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			closeBtn := ui.ButtonBase().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
 				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("×").Style(s.FontSize(16), s.TextColor(a.pal.muted))
 			})
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if closeBtn.Hovered() {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				closeBtn.Background(s.RGBA(128, 128, 128, 0.18))
-			}
-			// TODO(mygo 1.0): this handler changes st.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			closeBtn.OnClick(func() {
-				st.open = false
+				st.open.Set(false)
 			})
 		})
 
@@ -91,10 +85,14 @@ func (a *nativeApp) petOptionsSidebar() {
 	st := &a.petsOptions
 	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(petOptSidebar), s.Height(514), s.Padding(3, 14, 3, 3), s.Gap(10), s.BorderColor(a.pal.line), s.BorderWidth(0, 1, 0, 0)).Children(func() {
-		// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep st.query in a *ui.Signal and pass it
-		// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.SearchField(&st.query).
+		querySig := ui.NewSignal(st.query)
+		ui.SearchField(querySig).
 			Placeholder("搜索仓库选项").Style(s.Width(155), s.Height(34), s.Radius(8), s.Padding(0, 10), s.Background(a.pal.surface), s.BorderWidth(0), s.FontSize(13))
+		ui.Effect(func() {
+			if v := querySig.Get(); v != st.query {
+				st.query = v
+			}
+		})
 
 		ui.Column().Style(s.Gap(3), s.Padding(3)).Children(func() {
 			for _, tab := range []struct{ key, label string }{
@@ -105,27 +103,21 @@ func (a *nativeApp) petOptionsSidebar() {
 			} {
 				key := tab.key
 				active := st.query == "" && st.tab == key
-				item := ui.ButtonBase().Style(s.Width(145), s.Height(36), s.Padding(4, 10), s.Radius(8), s.Align(s.Center)).Children(func() {
-					text := ui.Text(tab.label).Style(s.FontSize(13))
-					if active {
-						// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
-						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-						text.TextColor(a.pal.accent).Bold()
-					} else {
-						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-						text.TextColor(a.pal.muted)
-					}
-				})
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-				switch {
-				case active:
-					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-					item.Background(a.pal.accentSoft)
-				case item.Hovered():
-					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-					item.Background(a.pal.surface)
+				attrs := []s.Attr{s.Width(145), s.Height(36), s.Padding(4, 10), s.Radius(8), s.Align(s.Center)}
+				if active {
+					attrs = append(attrs, s.Background(a.pal.accentSoft))
+				} else {
+					attrs = append(attrs, s.Hover(s.Background(a.pal.surface)))
 				}
-				// TODO(mygo 1.0): this handler changes st.tab, st.query, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				item := ui.ButtonBase().Style(attrs...).Children(func() {
+					labelAttrs := []s.Attr{s.FontSize(13)}
+					if active {
+						labelAttrs = append(labelAttrs, s.TextColor(a.pal.accent), s.FontWeight(s.Bold))
+					} else {
+						labelAttrs = append(labelAttrs, s.TextColor(a.pal.muted))
+					}
+					ui.Text(tab.label).Style(labelAttrs...)
+				})
 				item.OnClick(func() {
 					st.tab = key
 					st.query = ""
@@ -155,7 +147,7 @@ func (a *nativeApp) petOptionsContent() {
 				return
 			}
 			// 搜索命中多页时按页顺序一起显示，页与页之间留 18。
-			for _, page := range []func(*ui.Context, string, bool) bool{
+			for _, page := range []func(string, bool) bool{
 				a.petOptionsDetailPage,
 				a.petOptionsProtectionPage,
 				a.petOptionsBoxesPage,
@@ -173,29 +165,19 @@ func (a *nativeApp) petOptionsContent() {
 func (a *nativeApp) petOptionsFooter() {
 	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(petOptInnerW), s.Height(46), s.Margin(8, 0, 0, 0), s.Padding(10, 0, 0, 0), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(1, 0, 0, 0)).Children(func() {
-		reset := ui.ButtonBase().Style(s.Height(36), s.Padding(0, 7), s.Radius(8), s.Align(s.Center)).Children(func() {
+		reset := ui.ButtonBase().Style(s.Height(36), s.Padding(0, 7), s.Radius(8), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("恢复默认").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 		})
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		if reset.Hovered() {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			reset.Background(a.pal.hover)
-		}
 		reset.OnClick(func() {
 			a.petOptionsResetDraft()
 		})
 
 		// TODO(mygo 1.0): .Background(a.pal.accentFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		save := ui.ButtonBase().Style(s.Height(36), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		save := ui.ButtonBase().Style(s.Height(36), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.accent))).Children(func() {
 			// TODO(mygo 1.0): .TextColor(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("保存设置").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
 		})
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		if save.Hovered() {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			save.Background(a.pal.accent)
-		}
 		save.OnClick(func() {
 			a.petOptionsSave()
 		})
@@ -206,9 +188,7 @@ func (a *nativeApp) petOptionsFooter() {
 func (a *nativeApp) optRowFrame(first bool, label string, control func()) {
 	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(48), s.Padding(4, 2), s.Gap(10), s.Align(s.Center), s.Justify(s.SpaceBetween))
 	if !first {
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-		row.BorderWidth(1, 0, 0, 0).BorderColor(a.pal.line)
+		row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(a.pal.line))
 	}
 	row.Children(func() {
 		// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
@@ -227,8 +207,7 @@ func (a *nativeApp) optCard(rows []petOptRow, query string, force bool, topMargi
 	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	card := ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface))
 	if topMargin > 0 {
-		// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-		card.Margin(topMargin, 0, 0, 0)
+		card.Style(s.Margin(topMargin, 0, 0, 0))
 	}
 	card.Children(func() {
 		for i, row := range visible {
@@ -241,14 +220,11 @@ func (a *nativeApp) optCard(rows []petOptRow, query string, force bool, topMargi
 // optSwitch 是 44×26 的开关：轨道 13 圆角，滑钮 22，开态用 accentFill。
 func (a *nativeApp) optSwitch(on *bool) {
 	value := *on
-	track := ui.ButtonBase().Style(s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true))
+	trackBG := s.RGBA(120, 120, 128, 0.30)
 	if value {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		track.Background(a.pal.accentFill)
-	} else {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		track.Background(s.RGBA(120, 120, 128, 0.30))
+		trackBG = a.pal.accentFill
 	}
+	track := ui.ButtonBase().Style(s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true), s.Background(trackBG))
 	justify := s.Start
 	if value {
 		justify = s.End
@@ -256,10 +232,9 @@ func (a *nativeApp) optSwitch(on *bool) {
 	track.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(2), s.Align(s.Center), s.Justify(justify)).Children(func() {
 			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Box().Size(22, 22).Style(s.Radius(11), s.Background(a.pal.paper), s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}))
+			ui.Box().Style(s.Width(22), s.Height(22), s.Radius(11), s.Background(a.pal.paper), s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}))
 		})
 	})
-	// TODO(mygo 1.0): this handler changes *on, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	track.OnClick(func() {
 		*on = !value
 	})
@@ -272,24 +247,20 @@ func (a *nativeApp) optSegmented(labels []string, selected *int) {
 		for i, label := range labels {
 			index := i
 			active := *selected == index
-			seg := ui.ButtonBase().Style(s.Height(24), s.Padding(4, 9), s.Radius(12), s.Align(s.Center), s.Justify(s.Center))
+			attrs := []s.Attr{s.Height(24), s.Padding(4, 9), s.Radius(12), s.Align(s.Center), s.Justify(s.Center)}
 			if active {
-				// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(…) in the element's Style, given a signal or a function of the state
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				seg.Background(a.pal.paper).Shadow(0, 1, 4, 0, s.RGBA(0, 0, 0, 0.16))
+				attrs = append(attrs, s.Background(a.pal.paper), s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.16)}))
 			}
+			seg := ui.ButtonBase().Style(attrs...)
 			seg.Children(func() {
-				text := ui.Text(label).Style(s.FontSize(12))
+				labelAttrs := []s.Attr{s.FontSize(12)}
 				if active {
-					// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
-					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-					text.TextColor(a.pal.ink).Bold()
+					labelAttrs = append(labelAttrs, s.TextColor(a.pal.ink), s.FontWeight(s.Bold))
 				} else {
-					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-					text.TextColor(a.pal.muted)
+					labelAttrs = append(labelAttrs, s.TextColor(a.pal.muted))
 				}
+				ui.Text(label).Style(labelAttrs...)
 			})
-			// TODO(mygo 1.0): this handler changes *selected, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			seg.OnClick(func() {
 				*selected = index
 			})
@@ -299,20 +270,22 @@ func (a *nativeApp) optSegmented(labels []string, selected *int) {
 
 // optNumber 是右对齐的小数字框。
 func (a *nativeApp) optNumber(text *string) {
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.TextInput(text).Style(s.Width(74), s.Height(30), s.Padding(3, 6), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.FontSize(13))
+	sig := ui.NewSignal(*text)
+	ui.TextInput(sig).Style(s.Width(74), s.Height(30), s.Padding(3, 6), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.FontSize(13))
+	ui.Effect(func() {
+		if v := sig.Get(); v != *text {
+			*text = v
+		}
+	})
 }
 
 // optPageHeader 画页标题，后面的页在搜索模式下留 18 的上间距。
 func (a *nativeApp) optPageHeader(title string, first bool) {
 	head := ui.Text(title).Style(s.FontSize(21), s.FontWeight(s.Bold))
 	if first {
-		// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-		head.Margin(0, 0, 14, 0)
+		head.Style(s.Margin(0, 0, 14, 0))
 	} else {
-		// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-		head.Margin(18, 0, 14, 0)
+		head.Style(s.Margin(18, 0, 14, 0))
 	}
 }
 
@@ -513,10 +486,14 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface)).Children(func() {
 		a.optRowFrame(true, "添加保护物种", func() {
-			// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep st.speciesQuery in a *ui.Signal and pass it
-			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.SearchField(&st.speciesQuery).
+			speciesSig := ui.NewSignal(st.speciesQuery)
+			ui.SearchField(speciesSig).
 				Placeholder("物种名称或编号").Style(s.Width(230), s.Height(32), s.Radius(8), s.Padding(0, 10), s.Background(a.pal.paper), s.FontSize(13))
+			ui.Effect(func() {
+				if v := speciesSig.Get(); v != st.speciesQuery {
+					st.speciesQuery = v
+				}
+			})
 		})
 
 		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
@@ -537,22 +514,18 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 					} else if note != "" {
 						note = "No. " + note
 					}
-					row := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(32), s.Padding(7, 8), s.Radius(9), s.Align(s.Center)).Children(func() {
+					row := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(32), s.Padding(7, 8), s.Radius(9), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 						ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 							ui.Text(label).Style(s.FontSize(13), s.Grow(1))
 							// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(note).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 						})
 					})
-					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-					if !protected && row.Hovered() {
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-						row.Background(a.pal.hover)
-					}
-					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-					if !protected && row.Clicked() {
-						st.whitelist = append(st.whitelist, id)
-						st.speciesQuery = ""
+					if !protected {
+						row.OnClick(func() {
+							st.whitelist = append(st.whitelist, id)
+							st.speciesQuery = ""
+						})
 					}
 				}
 			})
@@ -574,15 +547,10 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 						// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						chip := ui.Row().Style(s.Height(26), s.Padding(0, 3, 0, 10), s.Radius(13), s.Background(a.pal.paper), s.Align(s.Center)).Children(func() {
 							ui.Text(a.petSpeciesName(species)).Style(s.FontSize(12))
-							remove := ui.ButtonBase().Size(18, 18).Style(s.Radius(9), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+							remove := ui.ButtonBase().Style(s.Width(18), s.Height(18), s.Radius(9), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 								// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 								ui.Text("×").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 							})
-							// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-							if remove.Hovered() {
-								// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-								remove.Background(a.pal.hover)
-							}
 							remove.OnClick(func() {
 								st.removeWhitelist(species)
 							})
@@ -700,7 +668,7 @@ func (a *nativeApp) openPetOptions() {
 	st.laborText = strconv.Itoa(cfg.LaborTopN)
 	st.talentText = strconv.Itoa(cfg.MatchedTalentLaborTopN)
 	st.speedText = trimFloat(cfg.MinMountSpeedCoeff / 100)
-	st.open = true
+	st.open.Set(true)
 }
 
 // petOptionsResetDraft 是「恢复默认」：只改草稿，点保存才落盘。
@@ -798,7 +766,7 @@ func (a *nativeApp) petOptionsSave() {
 	a.recomputeRelease()
 	a.petsState.sections = copyBoolMap(cfg.DetailSections)
 	a.petsState.detailOpen = !cfg.DetailCollapsed
-	st.open = false
+	st.open.Set(false)
 }
 
 func copyBoolMap(src map[string]bool) map[string]bool {
