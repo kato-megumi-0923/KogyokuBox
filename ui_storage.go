@@ -76,7 +76,6 @@ func (a *nativeApp) storagePage() {
 
 	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14, storagePagePad, 48, storagePagePad), s.Gap(16)).Children(func() {
-			a.storageHeader()
 			a.storageSummary()
 			a.storageToolbar()
 			ui.Row().Style(s.Width(s.Fill), s.Gap(storageDetailGap), s.Align(s.Start)).Children(func() {
@@ -96,19 +95,6 @@ func (a *nativeApp) storagePage() {
 					a.storageDetail(rows, detailWidth, detailMaxHeight)
 				}
 			})
-		})
-	})
-}
-
-func (a *nativeApp) storageHeader() {
-	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End), s.Padding(8, 0, 0, 0)).Children(func() {
-		querySig := ui.NewSignal(a.storage.query)
-		ui.SearchField(querySig).Placeholder("搜索库存物品").Style(s.Width(280))
-		ui.Effect(func() {
-			if v := querySig.Get(); v != a.storage.query {
-				a.storage.query = v
-				a.invalidate()
-			}
 		})
 	})
 }
@@ -193,6 +179,7 @@ func (a *nativeApp) storageToolbar() {
 				}
 			})
 		})
+		a.searchBox("搜索库存物品", &a.storage.query)
 		a.storageSegmented()
 	})
 }

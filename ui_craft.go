@@ -170,7 +170,6 @@ func (a *nativeApp) craftPage() {
 
 	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14, craftPagePad, 48, craftPagePad), s.Gap(14)).Children(func() {
-			a.craftHeader()
 			a.craftSummary()
 			a.craftToolbar()
 			ui.Row().Style(s.Width(s.Fill), s.Gap(craftDetailGap), s.Align(s.Start)).Children(func() {
@@ -200,19 +199,6 @@ func (a *nativeApp) craftEmptyNotice(message string) {
 		ui.Text("—").Style(s.FontSize(24), s.TextColor(a.pal.muted))
 		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(message).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
-	})
-}
-
-func (a *nativeApp) craftHeader() {
-	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End), s.Padding(4, 0, 0, 0)).Children(func() {
-		querySig := ui.NewSignal(a.craft.query)
-		ui.SearchField(querySig).Placeholder("搜索产物或材料").Style(s.Width(280))
-		ui.Effect(func() {
-			if v := querySig.Get(); v != a.craft.query {
-				a.craft.query = v
-				a.invalidate()
-			}
-		})
 	})
 }
 
@@ -288,6 +274,7 @@ func (a *nativeApp) craftToolbar() {
 			})
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+			a.searchBox("搜索产物或材料", &a.craft.query)
 			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("品阶").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 			tierSig := ui.NewSignal(a.craft.tier)
