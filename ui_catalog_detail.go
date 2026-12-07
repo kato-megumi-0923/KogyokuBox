@@ -79,7 +79,7 @@ func (a *nativeApp) catalogLink(label, url string, size float32) {
 	if strings.TrimSpace(url) == "" {
 		return
 	}
-	b := motionButton().Style(s.Padding(0), s.Background(s.Transparent)).Children(func() {
+	b := ui.ButtonBase().Style(s.Padding(0), s.Background(s.Transparent)).Children(func() {
 		ui.Text(label).Style(s.FontSize(size), s.TextColor(a.pal.accent), s.Hover(s.TextColor(a.pal.accentFill), s.Underline(true)))
 	})
 	b.Role(ui.RoleLink)
@@ -116,7 +116,7 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 				stage = firstFacet(target, "阶段")
 				art = target
 			}
-			node := motionButton().Style(s.Width(112), s.Padding(0), s.Radius(11), s.Background(bg)).Children(func() {
+			node := ui.ButtonBase().Style(s.Width(112), s.Padding(0), s.Radius(11), s.Background(bg)).Children(func() {
 				ui.Column().Style(s.Width(s.Fill), s.Padding(9, 10), s.Gap(3), s.Align(s.Center)).Children(func() {
 					if art != nil {
 						a.image(nativeCatalogArtPath(*art), 48, 48, nativeInitial(art.Name))

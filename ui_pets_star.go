@@ -213,7 +213,7 @@ func (a *nativeApp) starCheckbox(on *bool) {
 		border = a.pal.accent
 		fill = a.pal.accent
 	}
-	b := motionButton().Style(s.Width(18), s.Height(18), s.Radius(3), s.Padding(0), s.BorderWidth(1.5), s.BorderColor(border), s.Background(fill), s.Hover(s.BorderColor(a.pal.accent)))
+	b := ui.ButtonBase().Style(s.Width(18), s.Height(18), s.Radius(3), s.Padding(0), s.BorderWidth(1.5), s.BorderColor(border), s.Background(fill), s.Hover(s.BorderColor(a.pal.accent)))
 	b.Draw(func(p *ui.Painter, r ui.Rect) {
 		if !value {
 			return
@@ -237,7 +237,7 @@ func (a *nativeApp) starCheckbox(on *bool) {
 func (a *nativeApp) starGroup(bucket nativeStarBucket) {
 	open := a.starState.open[bucket.key]
 	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
-		head := motionButton().Style(s.Width(s.Fill), s.Height(40), s.Padding(11, 14), s.Gap(8), s.Align(s.Center), s.Justify(s.Start), s.Hover(s.Background(a.pal.surface))).Children(func() {
+		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(40), s.Padding(11, 14), s.Gap(8), s.Align(s.Center), s.Justify(s.Start), s.Hover(s.Background(a.pal.surface))).Children(func() {
 			ui.Text(bucket.title).Style(s.FontSize(13), s.FontWeight(s.Bold))
 			ui.Textf("%d 个物种", len(bucket.items)).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
@@ -260,7 +260,7 @@ func (a *nativeApp) starGroup(bucket nativeStarBucket) {
 
 func (a *nativeApp) starRow(gap nativeStarGap) {
 	item := gap.item
-	b := motionButton().Style(s.Width(s.Fill), s.Height(48), s.Padding(7, 14), s.Gap(10), s.Align(s.Center), s.Hover(s.Background(a.pal.surface))).Children(func() {
+	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(48), s.Padding(7, 14), s.Gap(10), s.Align(s.Center), s.Hover(s.Background(a.pal.surface))).Children(func() {
 		a.image(nativeCatalogArtPath(item), 34, 34, nativeInitial(item.Name))
 		ui.Box().Style(s.Width(44), s.NoShrink(true)).Children(func() {
 			ui.Text(item.Number).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
@@ -316,7 +316,7 @@ func (a *nativeApp) starDetailModal() {
 			ui.Row().Style(s.Width(s.Fill), s.Height(49), s.Padding(0, 18, 0, 12), s.Align(s.Center)).Children(func() {
 				ui.Text("#"+item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
-				close := motionButton().Style(s.Width(28), s.Height(28), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+				close := ui.ButtonBase().Style(s.Width(28), s.Height(28), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 					ui.Text("×").Style(s.FontSize(18), s.TextColor(a.pal.muted))
 				})
 				close.OnClick(func() {

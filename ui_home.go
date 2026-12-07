@@ -231,7 +231,7 @@ func (a *nativeApp) homeParams() {
 			ui.Text("良田").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 			a.numberField("fertile", &a.homeState.fertile, 0, 200, 52, 13, 30, 8, 4)
 		})
-		b := motionButton().Style(s.Padding(7, 14), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+		b := ui.ButtonBase().Style(s.Padding(7, 14), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 			ui.Text("奇波与科技").Style(s.FontSize(13), s.TextColor(a.pal.ink))
 		})
 		b.OnClick(func() {
@@ -447,14 +447,11 @@ func (a *nativeApp) cookChip(label string, selected bool, action func()) {
 	border := a.pal.line
 	color := a.pal.muted
 	if selected {
-		background = s.RGBA(0, 0, 0, 0)
-		border = s.RGBA(0, 0, 0, 0)
+		background = a.pal.accentSoft
+		border = a.pal.accent
 		color = a.pal.accent
 	}
-	b := motionButton().Style(s.Padding(3, 10), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Position(s.Relative)).Children(func() {
-		if selected {
-			a.selectionPill("cook-grade", 999, a.pal.accentSoft, s.BorderWidth(1), s.BorderColor(a.pal.accent))
-		}
+	b := ui.ButtonBase().Style(s.Padding(3, 10), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border)).Children(func() {
 		labelAttrs := []s.Attr{s.FontSize(12.5), s.TextColor(color), s.NoWrap(true)}
 		if selected {
 			labelAttrs = append(labelAttrs, s.FontWeight(s.Bold))
@@ -523,7 +520,7 @@ func (a *nativeApp) sortHeader(label string, width float32, right bool, key stri
 	if right {
 		align = s.End
 	}
-	b := motionButton().Style(s.Width(width), s.Padding(10, 14), s.Align(s.Center), s.Justify(align)).Children(func() {
+	b := ui.ButtonBase().Style(s.Width(width), s.Padding(10, 14), s.Align(s.Center), s.Justify(align)).Children(func() {
 		ui.Text(text).Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.muted), s.NoWrap(true), s.Hover(s.TextColor(a.pal.accent)))
 	})
 	if key != "" {
@@ -656,7 +653,7 @@ func (a *nativeApp) dishPanel(row *cookFoodRow, width, maxHeight float32) {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				ui.Text("料理详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
-				b := motionButton().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+				b := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 					ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 				})
 				b.OnClick(func() {
@@ -1124,7 +1121,7 @@ func (a *nativeApp) planHead(plan *cookPlan) {
 				a.numberField("planHours", &a.homeState.planHours, 1, 48, 62, 13, 30, 8, 4)
 			})
 			ui.Text("小时").Style(s.FontSize(13), s.TextColor(a.pal.muted))
-			motionButton().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accentFill), s.Cursor(s.CursorPointer)).
+			ui.ButtonBase().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accentFill), s.Cursor(s.CursorPointer)).
 				Children(func() {
 					ui.Text("重算").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 				})
@@ -1174,13 +1171,13 @@ func (a *nativeApp) marketStrip() {
 		if a.homeState.marketLabel == "手动倍率" {
 			a.numberField("multiplier", &a.homeState.multiplier, 1, 3, 64, 12, 26, 6, 2)
 		}
-		sync := motionButton().Style(s.Padding(4, 10), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+		sync := ui.ButtonBase().Style(s.Padding(4, 10), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 			ui.Text("同步").Style(s.FontSize(12), s.TextColor(a.pal.ink))
 		})
 		sync.OnClick(func() {
 			a.syncMarket()
 		})
-		clear := motionButton().Style(s.Padding(4, 10), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(s.Transparent), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+		clear := ui.ButtonBase().Style(s.Padding(4, 10), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(s.Transparent), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 			ui.Text("清空").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
 		clear.OnClick(func() {
@@ -1444,7 +1441,7 @@ func (a *nativeApp) productionDialog() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(14, 18), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				ui.Text("奇波与科技").Style(s.FontSize(20), s.FontWeight(s.Bold))
 				ui.Box().Style(s.Grow(1))
-				close := motionButton().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+				close := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 					ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 				})
 				close.OnClick(func() {
@@ -1488,7 +1485,7 @@ func (a *nativeApp) productionDialog() {
 				})
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Margin(4, 0, 0, 0)).Children(func() {
 					ui.Text("这些加成同样作用于作物与推荐。").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Grow(1))
-					done := motionButton().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accent), s.Hover(s.Background(a.pal.accentFill))).Children(func() {
+					done := ui.ButtonBase().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accent), s.Hover(s.Background(a.pal.accentFill))).Children(func() {
 						ui.Text("完成").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 					})
 					done.OnClick(func() {

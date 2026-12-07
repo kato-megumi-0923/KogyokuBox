@@ -20,23 +20,6 @@ const (
 	nativePageStorage
 )
 
-// 顶部一级页面对应 Router 的路由。页面切换动效交给 Router，
-// 内容重建仍然由各页自己的 rev Dynamic 负责。
-func nativePageRoute(page nativePage) string {
-	switch page {
-	case nativePageCatalog:
-		return "/catalog"
-	case nativePageHome:
-		return "/home"
-	case nativePageCraft:
-		return "/craft"
-	case nativePageStorage:
-		return "/storage"
-	default:
-		return "/pets"
-	}
-}
-
 type nativePalette struct {
 	canvas     s.Color
 	paper      s.Color
@@ -204,7 +187,6 @@ type nativeApp struct {
 	viewportHeight float32
 
 	page                *ui.Signal[nativePage]
-	router              *ui.Router
 	rev                 *ui.Signal[int]
 	searchRefocus       string
 	settingsOpen        *ui.Signal[bool]
@@ -301,7 +283,6 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		pinned:       pinned,
 		assets:       newThumbCache(128 << 20),
 		page:         ui.NewSignal(nativePagePets),
-		router:       ui.NewRouter(nativePageRoute(nativePagePets)),
 		rev:          ui.NewSignal(0),
 		settingsTab:  settingsPageData,
 		settingsOpen: ui.NewSignal(false),
@@ -417,36 +398,6 @@ func (a *nativeApp) view() {
 		a.startLiveWatcher()
 	}
 
-	// 外壳只建一次：顶部栏按 rev 重建，页面交给 Router。
-	// 这样切页时是 Router 自己的过渡，筛选/搜索只重建页内内容，不会重播页面动画。
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
-		ui.Dynamic(func() {
-			_ = a.page.Get()
-			a.topBar()
-		})
-		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-			a.router.View(func(r *ui.Route) {
-				switch {
-				case r.Match("/catalog"):
-					r.Title("图鉴")
-					a.routePage(nativePageCatalog)
-				case r.Match("/home"):
-					r.Title("烹饪")
-					a.routePage(nativePageHome)
-				case r.Match("/craft"):
-					r.Title("加工")
-					a.routePage(nativePageCraft)
-				case r.Match("/storage"):
-					r.Title("仓库")
-					a.routePage(nativePageStorage)
-				default:
-					r.Title("我的奇波")
-					a.routePage(nativePagePets)
-				}
-			})
-		})
-	})
-
 	ui.Dynamic(func() {
 		_ = a.rev.Get()
 
@@ -475,29 +426,28 @@ func (a *nativeApp) view() {
 			a.petOptionsPage(panel)
 		})
 
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
+			ui.DynamicOn(a.page.Get, func(_ nativePage) { a.topBar() })
+			ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
+				ui.DynamicOn(func() [2]int { return [2]int{int(a.page.Get()), a.rev.Get()} }, func(key [2]int) {
+					switch nativePage(key[0]) {
+					case nativePagePets:
+						a.petsPage()
+					case nativePageCatalog:
+						a.catalogPage()
+					case nativePageHome:
+						a.homePage()
+					case nativePageCraft:
+						a.craftPage()
+					case nativePageStorage:
+						a.storagePage()
+					}
+				})
+			})
+		})
 		a.settingsModal()
 		a.updateModal()
 		a.starDetailModal()
-	})
-}
-
-// routePage 是 Router 页面里的内容层：页面本身由 Router 保留，
-// 页内数据仍按 rev 重建，筛选和搜索不会触发页面级过渡。
-func (a *nativeApp) routePage(page nativePage) {
-	ui.Dynamic(func() {
-		_ = a.rev.Get()
-		switch page {
-		case nativePagePets:
-			a.petsPage()
-		case nativePageCatalog:
-			a.catalogPage()
-		case nativePageHome:
-			a.homePage()
-		case nativePageCraft:
-			a.craftPage()
-		case nativePageStorage:
-			a.storagePage()
-		}
 	})
 }
 
@@ -518,9 +468,8 @@ func (a *nativeApp) invalidateSearch(key string) {
 func (a *nativeApp) setPage(page nativePage) {
 	if a.page.Peek() != page {
 		a.searchRefocus = ""
-		a.page.Set(page)
-		a.router.Replace(nativePageRoute(page))
 	}
+	a.page.Set(page)
 	// 旧版只在「我的奇波 / 图鉴」页挂着实时轮询，离开就停。
 	if a.petsState.live {
 		if page == nativePagePets || page == nativePageCatalog {
@@ -532,7 +481,7 @@ func (a *nativeApp) setPage(page nativePage) {
 }
 
 func (a *nativeApp) detailCloseButton(action func()) {
-	b := motionButton().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+	b := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 		ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 	})
 	b.OnClick(func() {
@@ -607,7 +556,7 @@ func (a *nativeApp) topTab(label string, page nativePage) {
 	if selected {
 		style = append(style, s.Shadow(shadow))
 	}
-	b := motionButton().Style(style...).Children(func() {
+	b := ui.ButtonBase().Style(style...).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(text))
 	})
 	b.OnClick(func() {
@@ -620,7 +569,7 @@ func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action f
 	if active {
 		color = a.pal.accent
 	}
-	b := motionButton().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := ui.ButtonBase().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Icon(icon).Style(s.Width(17), s.Height(17), s.TextColor(color))
 	})
 	b.Label(label)

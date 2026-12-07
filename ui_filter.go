@@ -200,7 +200,7 @@ func (a *nativeApp) filterChip(group filterGroup, state *filterState) {
 		bg = a.pal.accentSoft
 		color = a.pal.accent
 	}
-	b := motionButton().Style(style.Padding(6, 10), style.Radius(8), style.Background(bg), style.Hover(style.Background(a.pal.hover))).Children(func() {
+	b := ui.ButtonBase().Style(style.Padding(6, 10), style.Radius(8), style.Background(bg), style.Hover(style.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(style.FontSize(12), style.TextColor(color))
 	})
 	b.OnClick(func() {

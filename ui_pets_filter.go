@@ -273,7 +273,7 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 	panel.Style(s.Width(560), s.Height(800), s.Padding(19), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
 		ui.Row().Style(s.Width(522), s.Height(32), s.Margin(0, 0, 13, 0), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text("个体筛选").Style(s.FontSize(20), s.FontWeight(s.Bold))
-			closeBtn := motionButton().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
+			closeBtn := ui.ButtonBase().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
 				ui.Text("×").Style(s.FontSize(16), s.TextColor(a.pal.muted))
 			})
 			closeBtn.OnClick(func() {
@@ -391,7 +391,7 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 
 		ui.Box().Style(s.Width(scrollW), s.Height(1), s.Margin(8, 0, 0, 0), s.Background(a.pal.line))
 		ui.Row().Style(s.Width(scrollW), s.Height(51), s.Padding(10, 0, 0, 0), s.Align(s.Start), s.Justify(s.SpaceBetween)).Children(func() {
-			clear := motionButton().Style(s.Height(38), s.Padding(11, 0), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			clear := ui.ButtonBase().Style(s.Height(38), s.Padding(11, 0), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				ui.Text("清空条件").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 			})
 			clear.OnClick(func() {
@@ -399,7 +399,7 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 				a.invalidate()
 			})
 
-			apply := motionButton().Style(s.Width(108), s.Height(38), s.Padding(15, 0), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			apply := ui.ButtonBase().Style(s.Width(108), s.Height(38), s.Padding(15, 0), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				ui.Text("应用筛选").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
 			})
 			apply.OnClick(func() {
@@ -433,7 +433,7 @@ func (a *nativeApp) petChevron(open bool) {
 func (a *nativeApp) petFilterMenu(key string, width, height float32, summary string, mutedSummary bool, rows func()) {
 	open := a.petsState.filterDraft.Open == key
 	poppedSig := ui.NewSignal(open)
-	trigger := motionButton().Style(s.Width(width), s.Height(38), s.Padding(0, 14), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	trigger := ui.ButtonBase().Style(s.Width(width), s.Height(38), s.Padding(0, 14), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		color := a.pal.ink
 		if mutedSummary {
 			color = a.pal.muted
@@ -470,7 +470,7 @@ func (a *nativeApp) petFilterOptionRow(width float32, label string, checked, rad
 	if checked {
 		background = a.pal.accentSoft
 	}
-	row := motionButton().Style(s.Width(width), s.MinHeight(32), s.Padding(7, 12), s.Radius(9), s.Gap(8), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Background(background), s.Hover(s.Background(a.pal.hover))).Unselectable()
+	row := ui.ButtonBase().Style(s.Width(width), s.MinHeight(32), s.Padding(7, 12), s.Radius(9), s.Gap(8), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Background(background), s.Hover(s.Background(a.pal.hover))).Unselectable()
 	row.Children(func() {
 		border := s.RGBA(200, 200, 206, 1)
 		fill := s.RGBA(255, 255, 255, 1)
@@ -541,7 +541,7 @@ func (a *nativeApp) petFilterMulti(key, emptyLabel string, options []string, wid
 			})
 		}
 		if len(selected) > 0 {
-			clear := motionButton().Style(s.Width(width-10), s.Height(30), s.Padding(8, 0), s.Margin(2, 0, 0, 0), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			clear := ui.ButtonBase().Style(s.Width(width-10), s.Height(30), s.Padding(8, 0), s.Margin(2, 0, 0, 0), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				ui.Text("清空选择").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
 			clear.OnClick(func() {

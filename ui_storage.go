@@ -185,15 +185,12 @@ func (a *nativeApp) storageChip(label string, selected bool, action func()) {
 	color := a.pal.muted
 	bold := false
 	if selected {
-		background = s.RGBA(0, 0, 0, 0)
-		border = s.RGBA(0, 0, 0, 0)
+		background = a.pal.accentSoft
+		border = a.pal.accent
 		color = a.pal.accent
 		bold = true
 	}
-	b := motionButton().Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent)), s.Position(s.Relative)).Children(func() {
-		if selected {
-			a.selectionPill("storage-group", 999, a.pal.accentSoft, s.BorderWidth(1), s.BorderColor(a.pal.accent))
-		}
+	b := ui.ButtonBase().Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent))).Children(func() {
 		attrs := []s.Attr{s.FontSize(12.5), s.TextColor(color), s.NoWrap(true)}
 		if bold {
 			attrs = append(attrs, s.FontWeight(s.Bold))
@@ -211,7 +208,6 @@ func (a *nativeApp) storageSegmented() {
 
 // homeSegmented 是加工 / 仓库共用的「卡片 / 列表」分段控件。
 func (a *nativeApp) homeSegmented(mode *int, labels []string) {
-	group := "home-seg:" + nativePageRoute(a.page.Peek()) + ":" + strings.Join(labels, "|")
 	ui.Row().Style(s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12), s.Padding(3), s.Gap(2), s.Align(s.Center), s.AlignSelf(s.Start)).Children(func() {
 		for i, label := range labels {
 			index := i
@@ -220,12 +216,9 @@ func (a *nativeApp) homeSegmented(mode *int, labels []string) {
 			background := s.Transparent
 			if selected {
 				textColor = a.pal.accent
-				background = s.RGBA(0, 0, 0, 0)
+				background = a.pal.accentSoft
 			}
-			b := motionButton().Style(s.Padding(10, 14), s.Radius(9), s.Background(background), s.Hover(s.Background(a.pal.surface)), s.Position(s.Relative)).Children(func() {
-				if selected {
-					a.selectionPill(group, 9, a.pal.accentSoft)
-				}
+			b := ui.ButtonBase().Style(s.Padding(10, 14), s.Radius(9), s.Background(background), s.Hover(s.Background(a.pal.surface))).Children(func() {
 				attrs := []s.Attr{s.FontSize(13), s.TextColor(textColor), s.NoWrap(true)}
 				if selected {
 					attrs = append(attrs, s.FontWeight(s.Bold))
@@ -555,7 +548,7 @@ func (a *nativeApp) storageMaterialRow(material nativeMaterial, rows []nativeSto
 	} else {
 		attrs = append(attrs, s.Cursor(s.CursorDefault))
 	}
-	container := motionButton().Style(attrs...).Children(func() {
+	container := ui.ButtonBase().Style(attrs...).Children(func() {
 		a.image(a.storageImageByName(material.Name), 28, 28, nativeInitial(material.Name))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 			ui.Text(material.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -634,7 +627,7 @@ func (a *nativeApp) storageDetailDownstream(row *nativeStorageRow, rows []native
 				}
 			}
 			craftUse := use
-			b := motionButton().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				a.image(nativeDataImagePath(craftUse.Image), 28, 28, nativeInitial(craftUse.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(craftUse.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -649,7 +642,7 @@ func (a *nativeApp) storageDetailDownstream(row *nativeStorageRow, rows []native
 		}
 		for _, use := range cookUses {
 			cook := use
-			c := motionButton().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			c := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				a.image(nativeDataImagePath(cook.Food.Image), 28, 28, nativeInitial(cook.Food.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(cook.Food.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))

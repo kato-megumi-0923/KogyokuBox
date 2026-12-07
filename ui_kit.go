@@ -5,39 +5,10 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
-
-// 按钮按下去时用 MyGo 的弹簧回到原位。所有普通按钮都走这里，
-// 卡片容器不套这层，避免整张卡片跟着缩放。
-var buttonPressMotion = &ui.Transition{
-	Animation: ui.Animation{Spring: ui.SpringOptions{Duration: 180 * time.Millisecond, Bounce: 0.08}},
-	Pose:      true,
-	Colors:    true,
-}
-
-func motionButton() ui.Element {
-	return ui.ButtonBase().Style(ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.97)))
-}
-
-// selectionPillKey 让同一组筛选按钮的选中底色共享一个身份：
-// 选中项变化时，底色从旧按钮飞到新按钮，而不是原地闪一下。
-type selectionPillKey string
-
-var selectionPillMotion = ui.Animation{Spring: ui.SpringOptions{Duration: 260 * time.Millisecond, Bounce: 0.12}}
-
-func (a *nativeApp) selectionPill(key string, radius float32, color s.Color, extra ...s.Attr) ui.Element {
-	attrs := []s.Attr{
-		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-		s.Background(color), s.Radius(radius),
-		ui.Animate(&ui.Transition{Animation: selectionPillMotion, Match: selectionPillKey(key), ScaleContent: true}),
-	}
-	attrs = append(attrs, extra...)
-	return ui.Box().Style(attrs...)
-}
 
 // searchField 给任何搜索框套上重建后的焦点恢复。root view 会整树重建，
 // 没有这层时每输入一个字焦点都会丢，第二次按键就进不来。
@@ -125,7 +96,7 @@ func (a *nativeApp) chip(label string, selected bool, extra string, action func(
 		bg = a.pal.accentSoft
 		text = a.pal.accent
 	}
-	b := motionButton().Style(s.Padding(6, 11), s.Radius(8), s.Background(bg), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := ui.ButtonBase().Style(s.Padding(6, 11), s.Radius(8), s.Background(bg), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(12), s.TextColor(text))
 	})
 	b.OnClick(func() {
