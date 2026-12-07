@@ -428,37 +428,48 @@ func (a *nativeApp) catalogVisibleItems() []nativeCatalogItem {
 func (a *nativeApp) catalogPage() {
 	a.catalogInit()
 	items := a.catalogVisibleItems()
+	subSig := ui.NewSignal(a.catalogState.subview)
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 36, 0, 36), s.Gap(14)).Children(func() {
-		a.catalogHero()
-		switch a.catalogState.subview {
-		case 1:
-			a.catalogCounterPanel()
-		case 2:
-			a.catalogGuidePanel()
-		default:
-			a.catalogFilterCard()
-			a.catalogResultBar(len(items))
-			if len(items) == 0 {
-				a.emptyState("没有匹配的奇波，试试放宽筛选条件。")
-				return
+		ui.Dynamic(func() {
+			_ = subSig.Get()
+			a.catalogHero(subSig)
+		})
+		a.innerSwap(subSig, true, 14, func(subview int) {
+			switch subview {
+			case 1:
+				a.catalogCounterPanel()
+			case 2:
+				a.catalogGuidePanel()
+			default:
+				a.catalogFilterCard()
+				a.catalogResultBar(len(items))
+				if len(items) == 0 {
+					a.emptyState("没有匹配的奇波，试试放宽筛选条件。")
+					return
+				}
+				if a.catalogState.view == 1 {
+					a.catalogTable(items)
+				} else {
+					a.catalogGrid(items)
+				}
 			}
-			if a.catalogState.view == 1 {
-				a.catalogTable(items)
-			} else {
-				a.catalogGrid(items)
-			}
-		}
+		})
 	})
 }
 
 // catalogHero 是图鉴首行：三个分区 tab，右侧是资料版本号。旧版没有大标题。
-func (a *nativeApp) catalogHero() {
+func (a *nativeApp) catalogHero(subSig *ui.Signal[int]) {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
 		a.catalogSegmented(a.catalogState.subview, []catalogSegment{
 			{Label: "奇波一览"}, {Label: "属性克制"}, {Label: "家园配置"},
 		}, func(i int) {
+			if i > a.catalogState.subview {
+				a.innerDirection = -1
+			} else if i < a.catalogState.subview {
+				a.innerDirection = 1
+			}
 			a.catalogState.subview = i
-			a.invalidate()
+			subSig.Set(i)
 		})
 		ui.Box().Style(s.Grow(1))
 		version := "图鉴数据 · web/data/catalog.json"

@@ -31,6 +31,63 @@ var pageSwapMotion = &ui.Transition{
 	ExitEase:     ui.CubicBezier(.22, .61, .36, 1),
 }
 
+// 二级面板照 main 的 inner-page：新面板 360ms 盖入，旧面板留 240ms
+// 反向滑出淡出，方向和一级页一致。
+var innerSwapMotion = &ui.Transition{
+	Animation:    ui.Animation{Duration: 360 * time.Millisecond, Ease: ui.CubicBezier(.22, .61, .36, 1)},
+	Pose:         true,
+	Opacity:      true,
+	Shadow:       true,
+	ExitDuration: 240 * time.Millisecond,
+	ExitEase:     ui.CubicBezier(.22, .61, .36, 1),
+}
+
+// innerSwap 是二级 tab 的面板转场壳：tab 自己只改信号，不重建整页。
+func (a *nativeApp) innerSwap(key *ui.Signal[int], grow bool, gap float32, render func(int)) {
+	host := []s.Attr{s.Width(s.Fill), s.Overflow(s.Clip)}
+	if grow {
+		host = append(host, s.Grow(1), s.MinHeight(0))
+	}
+	first := true
+	ui.Box().Style(host...).ChildExit(s.Dynamic(func() s.Attr {
+		dir := a.innerDirection
+		if dir == 0 {
+			return s.Of()
+		}
+		return s.Of(s.TranslatePercent(float32(-dir)*10, 0), s.Opacity(0), s.ZIndex(3))
+	})).Children(func() {
+		ui.DynamicOn(key.Get, func(value int) {
+			dir := a.innerDirection
+			// 首次建壳（含切页后重建、筛选项重建）不再补一次入场；
+			// 只有 tab 真的换了才滑入。
+			if first {
+				dir = 0
+				first = false
+			}
+			attrs := []s.Attr{s.Width(s.Fill), ui.Animate(innerSwapMotion), s.Overflow(s.Clip)}
+			if grow {
+				attrs = append(attrs, s.Height(s.Fill))
+			}
+			if gap > 0 {
+				attrs = append(attrs, s.Gap(gap))
+			}
+			if dir != 0 {
+				attrs = append(attrs, s.Enter(
+					s.TranslatePercent(float32(dir)*10, 0),
+					s.Shadow(s.BoxShadow{X: float32(dir) * 18, Y: 0, Blur: 32, Color: s.RGBA(0, 0, 0, 0.12)}),
+				))
+			}
+			attrs = append(attrs, s.Exit(
+				s.TranslatePercent(float32(-dir)*10, 0),
+				s.Opacity(0),
+			))
+			ui.Column().Style(attrs...).Children(func() {
+				render(value)
+			})
+		})
+	})
+}
+
 type nativePalette struct {
 	canvas     s.Color
 	paper      s.Color
@@ -199,6 +256,7 @@ type nativeApp struct {
 
 	page                *ui.Signal[nativePage]
 	pageDirection       int
+	innerDirection      int
 	rev                 *ui.Signal[int]
 	searchRefocus       string
 	settingsOpen        *ui.Signal[bool]
@@ -524,6 +582,7 @@ func (a *nativeApp) setPage(page nativePage) {
 		} else {
 			a.pageDirection = 1
 		}
+		a.innerDirection = 0
 		a.searchRefocus = ""
 		a.page.Set(page)
 	}

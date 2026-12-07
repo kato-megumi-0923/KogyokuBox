@@ -206,40 +206,49 @@ func (a *nativeApp) petsPage() {
 	detailMaxHeight := a.detailPanelMaxHeight()
 	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(28, 36, 48, 36)).Children(func() {
+			tabSig := ui.NewSignal(a.petsState.tab)
 			ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Align(s.Center), s.Gap(12)).Children(func() {
-				tabSig := ui.NewSignal(a.petsState.tab)
 				ui.Tabs(tabSig, "仓库", "星结补漏").Style(s.Width(190))
 				ui.Effect(func() {
 					if v := tabSig.Get(); v != a.petsState.tab {
+						if v > a.petsState.tab {
+							a.innerDirection = -1
+						} else {
+							a.innerDirection = 1
+						}
 						a.petsState.tab = v
-						a.invalidate()
 					}
 				})
 				// 旧版切到星结补漏后会藏掉整条工具栏和计数，只留分段控件。
-				if a.petsState.tab == 1 {
-					return
-				}
-				ui.Box().Style(s.Grow(1))
-				if a.pets != nil {
-					unique := map[int]bool{}
-					for _, pet := range pets {
-						unique[pet.PetID] = true
+				ui.Dynamic(func() {
+					if tabSig.Get() == 1 {
+						return
 					}
-					ui.Textf("%d只 · %d种", len(pets), len(unique)).Style(s.FontSize(12), s.TextColor(a.pal.muted))
-				}
+					ui.Box().Style(s.Grow(1))
+					if a.pets != nil {
+						unique := map[int]bool{}
+						for _, pet := range pets {
+							unique[pet.PetID] = true
+						}
+						ui.Textf("%d只 · %d种", len(pets), len(unique)).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+					}
+				})
 			})
 			if a.pets == nil {
 				a.notice("奇波数据没有载入。" + a.errorSuffix(a.petsErr))
 				return
 			}
-			if a.petsState.tab == 1 {
-				a.starPage()
-				return
-			}
-			ui.Box().Style(s.Height(22))
-			a.petsToolbar()
-			ui.Box().Style(s.Height(8))
-			a.petsContent(pets, detailMaxHeight)
+			a.innerSwap(tabSig, false, 0, func(tab int) {
+				a.petsState.tab = tab
+				if tab == 1 {
+					a.starPage()
+					return
+				}
+				ui.Box().Style(s.Height(22))
+				a.petsToolbar()
+				ui.Box().Style(s.Height(8))
+				a.petsContent(pets, detailMaxHeight)
+			})
 		})
 	})
 }
