@@ -261,6 +261,11 @@ type nativeApp struct {
 	innerDirection      int
 	petsHouseSlide      *ui.Animated
 	pinTilt             *ui.Animated
+	petDetailIn         *ui.Animated
+	petDetailEnterX     float32
+	petDetailEnterY     float32
+	petDetailEnterAlpha float32
+	petCardsIn          *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
 	rev                 *ui.Signal[int]
@@ -475,6 +480,13 @@ func (a *nativeApp) view() {
 	// 小屋卡片切换的动画值挂在根视图上创建，避免随页面 Dynamic 重建被回收。
 	if a.petsHouseSlide == nil {
 		a.petsHouseSlide = ui.NewAnimated(1, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
+	}
+	if a.petDetailIn == nil {
+		a.petDetailIn = ui.NewAnimated(1, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
+		a.petDetailEnterAlpha = 1
+	}
+	if a.petCardsIn == nil {
+		a.petCardsIn = ui.NewAnimated(1, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
 	}
 	if a.pinTilt == nil {
 		tilt := float32(-45)

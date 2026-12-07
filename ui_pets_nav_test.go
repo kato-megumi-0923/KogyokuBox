@@ -157,6 +157,78 @@ func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 	}
 }
 
+// 展开状态下换奇波，详情卡照 main 从 y=6 / opacity .75 弹入；
+// 同一只不重播，收起详情时卡片区淡入。
+func TestPetDetailEntranceMatchesMain(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.loadLocalData()
+	pets := app.filteredPets()
+	if len(pets) < 2 {
+		t.Skip("need two pets")
+	}
+	var other nativePet
+	for _, pet := range pets[1:] {
+		if pet.Name != pets[0].Name {
+			other = pet
+			break
+		}
+	}
+	if other.GUID == "" {
+		t.Skip("need a second named pet")
+	}
+	app.petsState.selected = pets[0].GUID
+	app.petsState.detailOpen = true
+	app.invalidate()
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+
+	if err := tt.Click(other.Name); err != nil {
+		t.Fatalf("click another pet: %v", err)
+	}
+	tt.Frame()
+	if app.petsState.detailOpen != true || app.petsState.selected != other.GUID {
+		t.Fatalf("selected=%q detail=%v", app.petsState.selected, app.petsState.detailOpen)
+	}
+	if got := app.petDetailIn.Get(); got >= 1 {
+		t.Fatalf("detail entrance did not restart, value=%v", got)
+	}
+	tt.Advance(100 * time.Millisecond)
+	if got := app.petDetailIn.Get(); got <= 0 || got >= 1 {
+		t.Fatalf("detail entrance is not in flight halfway, value=%v", got)
+	}
+	tt.Advance(200 * time.Millisecond)
+	if got := app.petDetailIn.Get(); got != 1 {
+		t.Fatalf("detail entrance did not settle, value=%v", got)
+	}
+
+	if err := tt.Click(other.Name); err != nil {
+		t.Fatalf("click same pet: %v", err)
+	}
+	tt.Frame()
+	if got := app.petDetailIn.Get(); got != 1 {
+		t.Fatalf("clicking the same pet replayed the entrance, value=%v", got)
+	}
+
+	if err := tt.Click("收起详情"); err != nil {
+		t.Fatalf("collapse detail: %v", err)
+	}
+	tt.Frame()
+	if got := app.petCardsIn.Get(); got >= 1 {
+		t.Fatalf("card fade did not start, value=%v", got)
+	}
+	tt.Advance(260 * time.Millisecond)
+	if got := app.petCardsIn.Get(); got != 1 {
+		t.Fatalf("card fade did not settle, value=%v", got)
+	}
+	if err := tt.Click("展开详情"); err != nil {
+		t.Fatalf("expand detail: %v", err)
+	}
+	tt.Frame()
+	if got := app.petDetailIn.Get(); got >= 1 {
+		t.Fatalf("expanding detail did not play the entrance, value=%v", got)
+	}
+}
+
 // 小屋左右箭头必须真的切屋并重建，不能只改状态。
 func TestPetHouseArrowsSwitchBox(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)

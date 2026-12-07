@@ -413,6 +413,11 @@ func (a *nativeApp) petsToolbar() {
 					}
 					a.petToolButton(detailLabel, false, func() {
 						a.petsState.detailOpen = !a.petsState.detailOpen
+						if a.petsState.detailOpen {
+							a.playPetDetailEnter(10, 0, 0.55)
+						} else {
+							a.playPetCardsFade()
+						}
 						a.invalidate()
 					})
 				}
@@ -1540,14 +1545,59 @@ func (a *nativeApp) playPetHouseSwap(dir int) {
 	})
 }
 
+// playPetDetailEnter 照 main 的 enterView(pets-detail)：换奇波时 y=6、
+// opacity .75；工具栏展开时 x=10、opacity .55。都是 190ms motionEase。
+func (a *nativeApp) playPetDetailEnter(x, y, opacity float32) {
+	if a.petDetailIn == nil {
+		return
+	}
+	a.petDetailEnterX = x
+	a.petDetailEnterY = y
+	a.petDetailEnterAlpha = opacity
+	a.petDetailIn.Jump(0)
+	a.petDetailIn.Play([]ui.Keyframe{
+		{At: 0, Value: 0},
+		{At: 190 * time.Millisecond, Value: 1, Ease: ui.CubicBezier(.22, 1, .36, 1)},
+	})
+}
+
+// playPetCardsFade 照 main 收起详情时的 enterView(pets-cards, {opacity: .8})。
+func (a *nativeApp) playPetCardsFade() {
+	if a.petCardsIn == nil {
+		return
+	}
+	a.petCardsIn.Jump(0)
+	a.petCardsIn.Play([]ui.Keyframe{
+		{At: 0, Value: 0},
+		{At: 190 * time.Millisecond, Value: 1, Ease: ui.CubicBezier(.22, 1, .36, 1)},
+	})
+}
+
+func (a *nativeApp) petDetailEnterStyle() s.Attr {
+	return s.Dynamic(func() s.Attr {
+		if a.petDetailIn == nil {
+			return s.Opacity(1)
+		}
+		out := 1 - a.petDetailIn.Get()
+		return s.Of(
+			s.Translate(a.petDetailEnterX*out, a.petDetailEnterY*out),
+			s.Opacity(1-(1-a.petDetailEnterAlpha)*out),
+		)
+	})
+}
+
 func (a *nativeApp) petHouseGrid(available float32) {
 	ui.Column().Style(
 		s.Width(s.Fill),
 		s.Dynamic(func() s.Attr {
 			out := 1 - a.petsHouseSlide.Get()
+			cardsOut := float32(0)
+			if a.petCardsIn != nil {
+				cardsOut = 1 - a.petCardsIn.Get()
+			}
 			return s.Of(
 				s.Translate(float32(a.petsHouseDirNow)*18*out, 0),
-				s.Opacity(1-0.62*out),
+				s.Opacity((1-0.62*out)*(1-0.2*cardsOut)),
 			)
 		}),
 	).Children(func() {
@@ -1581,7 +1631,7 @@ func (a *nativeApp) petsSidePane(selected *nativePet, maxHeight float32) {
 	if selected != nil {
 		detailKey = "pets-detail:" + selected.GUID
 	}
-	ui.Column().Style(s.Width(282), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(20), s.Overflow(s.Clip), s.Padding(14)).Label("pets-detail-panel").Children(func() {
+	ui.Column().Style(s.Width(282), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(20), s.Overflow(s.Clip), s.Padding(14), a.petDetailEnterStyle()).Label("pets-detail-panel").Children(func() {
 		if selected == nil {
 			ui.Text("奇波详情").Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
 			ui.Text("选择一只奇波").Style(s.FontSize(20), s.FontWeight(s.Bold))
@@ -1648,7 +1698,11 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32) {
 		})
 	})
 	b.OnClick(func() {
+		changed := a.petsState.detailOpen && a.petsState.selected != pet.GUID
 		a.petsState.selected = pet.GUID
+		if changed {
+			a.playPetDetailEnter(0, 6, 0.75)
+		}
 		a.invalidate()
 	})
 }
@@ -1787,7 +1841,11 @@ func (a *nativeApp) petListRow(pet *nativePet) {
 		})
 	})
 	b.OnClick(func() {
+		changed := a.petsState.detailOpen && a.petsState.selected != pet.GUID
 		a.petsState.selected = pet.GUID
+		if changed {
+			a.playPetDetailEnter(0, 6, 0.75)
+		}
 		a.invalidate()
 	})
 }
