@@ -143,12 +143,12 @@ func (a *nativeApp) craftPage() {
 		}
 		if !visible {
 			a.craft.selected = ""
-			a.craft.detailOpen = false
+			a.craft.detailOpen.Set(false)
 		}
 	}
 
 	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	width, _ := c.Size()
+	width := c.Size().Get().Width
 	detailMaxHeight := a.detailPanelMaxHeight()
 	avail := width - craftPagePad*2
 	detailWidth := width * 0.30
@@ -159,7 +159,7 @@ func (a *nativeApp) craftPage() {
 		detailWidth = craftDetailMax
 	}
 	leftWidth := avail
-	if a.craft.detailOpen {
+	if a.craft.detailOpen.Get() {
 		leftWidth = avail - detailWidth - craftDetailGap
 	}
 	columns := int((leftWidth + craftCardGap) / (craftCardMin + craftCardGap))
@@ -186,7 +186,7 @@ func (a *nativeApp) craftPage() {
 						a.craftCardGrid(items, columns, cardWidth)
 					}
 				})
-				if a.craft.detailOpen {
+				if a.craft.detailOpen.Get() {
 					a.craftDetail(items, detailWidth, detailMaxHeight)
 				}
 			})
@@ -205,8 +205,13 @@ func (a *nativeApp) craftEmptyNotice(message string) {
 
 func (a *nativeApp) craftHeader() {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End), s.Padding(4, 0, 0, 0)).Children(func() {
-		// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep a.craft.query in a *ui.Signal and pass it
-		ui.SearchField(&a.craft.query).Placeholder("搜索产物或材料").Style(s.Width(280))
+		querySig := ui.NewSignal(a.craft.query)
+		ui.SearchField(querySig).Placeholder("搜索产物或材料").Style(s.Width(280))
+		ui.Effect(func() {
+			if v := querySig.Get(); v != a.craft.query {
+				a.craft.query = v
+			}
+		})
 	})
 }
 
@@ -252,11 +257,11 @@ func (a *nativeApp) craftSummary() {
 
 func (a *nativeApp) craftStat(value, label string, accent bool) {
 	ui.Row().Style(s.Align(s.Baseline), s.Gap(6)).Children(func() {
-		text := ui.Text(value).Style(s.FontSize(15), s.FontWeight(s.Bold))
+		attrs := []s.Attr{s.FontSize(15), s.FontWeight(s.Bold)}
 		if accent {
-			// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-			text.TextColor(a.pal.accent)
+			attrs = append(attrs, s.TextColor(a.pal.accent))
 		}
+		ui.Text(value).Style(attrs...)
 		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 	})
@@ -282,8 +287,13 @@ func (a *nativeApp) craftToolbar() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
 			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("品阶").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true))
-			// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep a.craft.tier in a *ui.Signal and pass it
-			ui.Select(&a.craft.tier, []string{"全部", "1星", "2星", "3星", "4星", "5星"}).Style(s.FontSize(12.5))
+			tierSig := ui.NewSignal(a.craft.tier)
+			ui.Select(tierSig, []string{"全部", "1星", "2星", "3星", "4星", "5星"}).Style(s.FontSize(12.5))
+			ui.Effect(func() {
+				if v := tierSig.Get(); v != a.craft.tier {
+					a.craft.tier = v
+				}
+			})
 		})
 		a.homeSegmented(&a.craft.mode, []string{"卡片", "列表"})
 	})
@@ -310,20 +320,14 @@ func (a *nativeApp) craftChip(label string, selected bool, action func()) {
 	}
 	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := ui.ButtonBase().Style(s.Padding(5, 9), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border)).Children(func() {
+	b := ui.ButtonBase().Style(s.Padding(5, 9), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent))).Children(func() {
 		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		text := ui.Text(label).Style(s.FontSize(12), s.TextColor(color), s.NoWrap(true))
+		attrs := []s.Attr{s.FontSize(12), s.TextColor(color), s.NoWrap(true)}
 		if bold {
-			// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
-			text.Bold()
+			attrs = append(attrs, s.FontWeight(s.Bold))
 		}
+		ui.Text(label).Style(attrs...)
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() && !selected {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		b.BorderColor(a.pal.accent).Background(a.pal.surface)
-	}
 	b.OnClick(func() {
 		action()
 	})
@@ -354,7 +358,7 @@ func (a *nativeApp) craftCard(item *nativeCraftItem, width float32) {
 	time := a.craftTimeInfo(item)
 	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := ui.ButtonBase().Style(s.Width(width), s.Height(craftCardHeight), s.Radius(12), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Padding(12), s.Align(s.Stretch), s.Justify(s.Start)).Children(func() {
+	b := ui.ButtonBase().Style(s.Width(width), s.Height(craftCardHeight), s.Radius(12), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Padding(12), s.Align(s.Stretch), s.Justify(s.Start), s.Hover(s.BorderColor(mixColor(a.pal.muted, a.pal.line, 0.35)))).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
 				a.image(nativeDataImagePath(item.Image), 38, 38, nativeInitial(item.Name))
@@ -377,15 +381,9 @@ func (a *nativeApp) craftCard(item *nativeCraftItem, width float32) {
 			})
 		})
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() && !selected {
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		b.BorderColor(mixColor(a.pal.muted, a.pal.line, 0.35))
-	}
-	// TODO(mygo 1.0): this handler changes a.craft.selected, a.craft.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	b.OnClick(func() {
 		a.craft.selected = item.ID
-		a.craft.detailOpen = true
+		a.craft.detailOpen.Set(true)
 	})
 }
 
@@ -433,11 +431,11 @@ func (a *nativeApp) craftTable(items []*nativeCraftItem, width float32) {
 func (a *nativeApp) craftHeaderCell(label string, width float32, right bool) {
 	ui.Box().Style(s.Width(width), s.Padding(0, 14)).Children(func() {
 		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		text := ui.Text(label).Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.muted), s.NoWrap(true))
+		attrs := []s.Attr{s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.muted), s.NoWrap(true)}
 		if right {
-			// TODO(mygo 1.0): .TextAlign is an attribute now: put s.TextAlign(…) in the element's Style, given a signal or a function of the state
-			text.TextAlign(s.End)
+			attrs = append(attrs, s.TextAlign(s.End))
 		}
+		ui.Text(label).Style(attrs...)
 	})
 }
 
@@ -451,7 +449,7 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 	time := a.craftTimeInfo(item)
 	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Box().Style(s.Width(nameWidth), s.Padding(11, 14), s.Overflow(s.Clip)).Children(func() {
 			ui.Row().Style(s.Gap(9), s.Align(s.Center)).Children(func() {
 				a.image(nativeDataImagePath(item.Image), 26, 26, nativeInitial(item.Name))
@@ -476,11 +474,11 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 			ui.Text(fallback(facility, "—")).Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(fallback(facility, "—")), s.MaxWidth(facilityWidth-28))
 		})
 		ui.Box().Style(s.Width(roundsWidth), s.Padding(11, 14)).Children(func() {
-			text := ui.Text(craftRoundsText(info)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
+			attrs := []s.Attr{s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true)}
 			if info.HasInfo && info.Rounds == 0 {
-				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-				text.TextColor(a.pal.accent)
+				attrs = append(attrs, s.TextColor(a.pal.accent))
 			}
+			ui.Text(craftRoundsText(info)).Style(attrs...)
 		})
 		ui.Box().Style(s.Width(durationWidth), s.Padding(11, 14)).Children(func() {
 			ui.Text(fmtDuration(time.Current)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
@@ -489,15 +487,9 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 			ui.Text(priceText(item.SellPrice)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
 		})
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() && !selected {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(a.pal.hover)
-	}
-	// TODO(mygo 1.0): this handler changes a.craft.selected, a.craft.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	b.OnClick(func() {
 		a.craft.selected = item.ID
-		a.craft.detailOpen = true
+		a.craft.detailOpen.Set(true)
 	})
 }
 
@@ -520,7 +512,7 @@ func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float
 				ui.Box().Style(s.Grow(1))
 				a.detailCloseButton(func() {
 					a.craft.selected = ""
-					a.craft.detailOpen = false
+					a.craft.detailOpen.Set(false)
 				})
 			})
 			if item == nil {
@@ -613,11 +605,11 @@ func (a *nativeApp) craftDetailStat(label, value string, accent bool) {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 9), s.Gap(3), s.Background(a.pal.surface), s.Radius(10)).Children(func() {
 			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(label).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.NoWrap(true))
-			text := ui.Text(value).Style(s.FontSize(14), s.FontWeight(s.Bold), s.LineHeight(1.35))
+			attrs := []s.Attr{s.FontSize(14), s.FontWeight(s.Bold), s.LineHeight(1.35)}
 			if accent {
-				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-				text.TextColor(a.pal.accent)
+				attrs = append(attrs, s.TextColor(a.pal.accent))
 			}
+			ui.Text(value).Style(attrs...)
 		})
 	})
 }
@@ -674,7 +666,7 @@ func (a *nativeApp) craftMaterialRow(material nativeMaterial, last bool, items [
 		borderWidth = float32(0)
 	}
 	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0)).Children(func() {
+	row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorDefault), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		a.image(a.storageImageByName(material.Name), 28, 28, nativeInitial(material.Name))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 			ui.Text(material.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -693,14 +685,7 @@ func (a *nativeApp) craftMaterialRow(material nativeMaterial, last bool, items [
 		})
 	})
 	if recipe == nil {
-		// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
-		row.Cursor(s.CursorDefault)
 		return
-	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if row.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))
 	}
 	row.OnClick(func() {
 		a.jumpCraftTarget(recipe.ID, items)
@@ -772,7 +757,7 @@ func (a *nativeApp) craftDetailUses(item *nativeCraftItem, items []*nativeCraftI
 			}
 			info := a.craftInfo(recipe)
 			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0)).Children(func() {
+			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorDefault), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				a.image(nativeDataImagePath(recipe.Image), 28, 28, nativeInitial(recipe.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(recipe.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -788,11 +773,6 @@ func (a *nativeApp) craftDetailUses(item *nativeCraftItem, items []*nativeCraftI
 				// TODO(mygo 1.0): .TextColor(stateColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(craftStateText(info)).Style(s.FontSize(11), s.TextColor(stateColor), s.Width(34), s.TextAlign(s.End))
 			})
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if row.Hovered() {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				row.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))
-			}
 			row.OnClick(func() {
 				a.jumpCraftTarget(recipe.ID, items)
 			})
@@ -805,7 +785,7 @@ func (a *nativeApp) craftDetailUses(item *nativeCraftItem, items []*nativeCraftI
 				borderWidth = float32(0)
 			}
 			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0)).Children(func() {
+			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorDefault), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				a.image(nativeDataImagePath(cook.Food.Image), 28, 28, nativeInitial(cook.Food.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(cook.Food.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -818,11 +798,6 @@ func (a *nativeApp) craftDetailUses(item *nativeCraftItem, items []*nativeCraftI
 				// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("料理").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true), s.Padding(2, 7), s.Radius(999), s.Background(a.pal.surface))
 			})
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if row.Hovered() {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				row.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))
-			}
 			row.OnClick(func() {
 				a.openDishByID(cook.Food.ID)
 			})
