@@ -204,40 +204,20 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 	pets := a.filteredPets()
 	detailMaxHeight := a.detailPanelMaxHeight()
 	ui.Scroll(c).Fill().Children(func() {
-		ui.Column(c).FillWidth().Padding(8, 36, 48, 36).Gap(2).Children(func() {
-			ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Gap(10).Children(func() {
+		ui.Column(c).FillWidth().Padding(28, 36, 48, 36).Children(func() {
+			ui.Row(c).FillWidth().Height(34).AlignItems(ui.Center).Gap(12).Children(func() {
 				ui.Tabs(c, &a.petsState.tab, "仓库", "星结补漏").Width(190)
 				// 旧版切到星结补漏后会藏掉整条工具栏和计数，只留分段控件。
 				if a.petsState.tab == 1 {
 					return
 				}
 				ui.Box(c).Grow(1)
-				a.petToolButton(c, "重置", 42, false, func() {
-					a.petsState.query = ""
-					a.petsState.filter.clear()
-					a.petsState.release = ""
-					a.petsState.assignment = ""
-					a.petsState.sort = "box"
-					if boxes := a.petBoxes(); len(boxes) > 0 {
-						a.petsState.box = boxes[0]
-					}
-				})
-				detailLabel := "展开详情"
-				if a.petsState.detailOpen {
-					detailLabel = "收起详情"
-				}
-				a.petToolButton(c, detailLabel, 64, a.petsState.detailOpen, func() {
-					a.petsState.detailOpen = !a.petsState.detailOpen
-				})
-				a.petLiveButton(c)
-				a.petToolButton(c, "刷新", 42, false, func() { a.loadLocalData() })
-				a.petToolButton(c, "仓库选项", 70, false, func() { a.openPetOptions() })
 				if a.pets != nil {
 					unique := map[int]bool{}
 					for _, pet := range pets {
 						unique[pet.PetID] = true
 					}
-					ui.Text(c, fmt.Sprintf("%d只 · %d种", len(pets), len(unique))).FontSize(11).TextColor(a.pal.muted)
+					ui.Text(c, fmt.Sprintf("%d只 · %d种", len(pets), len(unique))).FontSize(12).TextColor(a.pal.muted)
 				}
 			})
 			if a.pets == nil {
@@ -248,7 +228,9 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 				a.starPage(c)
 				return
 			}
+			ui.Box(c).Height(22)
 			a.petsToolbar(c)
+			ui.Box(c).Height(8)
 			a.petsContent(c, pets, detailMaxHeight)
 		})
 	})
@@ -266,132 +248,156 @@ func (a *nativeApp) petSourceLine(c *ui.Context) {
 	if a.pets != nil {
 		extra = fmt.Sprintf(" · %d 间小屋（每间上限 30）", a.pets.BoxCount)
 	}
-	ui.Text(c, "数据文件："+source+extra).FontSize(10.5).TextColor(a.pal.muted).Ellipsis(source)
+	ui.Text(c, "数据文件："+source+extra).FontSize(12).TextColor(a.pal.muted).Ellipsis(source)
 }
 
 func (a *nativeApp) petsToolbar(c *ui.Context) {
-	ui.Row(c).FillWidth().Height(34).Gap(6).AlignItems(ui.Center).Children(func() {
-		ui.SearchField(c, &a.petsState.query).Width(200).Placeholder("搜索名称、编号或词条")
+	ui.Column(c).FillWidth().Gap(8).Children(func() {
+		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
+			ui.SearchField(c, &a.petsState.query).Width(252).Height(44).FontSize(14).Placeholder("搜索名称、编号或词条")
 
-		elements := a.petElementLabels()
-		elementLabel := "全部元素"
-		if values := a.petsState.filter.Values["元素"]; len(values) == 1 {
-			for value := range values {
-				elementLabel = value
+			elements := a.petElementLabels()
+			elementLabel := "全部元素"
+			if values := a.petsState.filter.Values["元素"]; len(values) == 1 {
+				for value := range values {
+					elementLabel = value
+				}
 			}
-		}
-		before := elementLabel
-		ui.Select(c, &elementLabel, elements).MinWidth(0)
-		if elementLabel != before {
-			a.petsState.filter.clearGroup("元素")
-			if elementLabel != "全部元素" {
-				a.petsState.filter.toggle("元素", elementLabel, true)
+			before := elementLabel
+			ui.Select(c, &elementLabel, elements).Width(140).Height(44).FontSize(14).MinWidth(0)
+			if elementLabel != before {
+				a.petsState.filter.clearGroup("元素")
+				if elementLabel != "全部元素" {
+					a.petsState.filter.toggle("元素", elementLabel, true)
+				}
 			}
-		}
 
-		if boxes := a.petBoxes(); len(boxes) > 0 {
-			houseLabels := make([]string, 0, len(boxes)+1)
-			allLabel := fmt.Sprintf("全部小屋 · %d只", len(a.pets.Pets))
-			houseLabels = append(houseLabels, allLabel)
-			mainLabel := ""
-			if a.petsState.box == "" {
-				mainLabel = allLabel
-			}
-			for _, box := range boxes {
-				count := 0
-				if a.pets != nil {
-					for _, pet := range a.pets.Pets {
-						if pet.BoxName == box {
-							count++
+			if boxes := a.petBoxes(); len(boxes) > 0 {
+				houseLabels := make([]string, 0, len(boxes)+1)
+				allLabel := fmt.Sprintf("全部小屋 · %d只", len(a.pets.Pets))
+				houseLabels = append(houseLabels, allLabel)
+				mainLabel := ""
+				if a.petsState.box == "" {
+					mainLabel = allLabel
+				}
+				for _, box := range boxes {
+					count := 0
+					if a.pets != nil {
+						for _, pet := range a.pets.Pets {
+							if pet.BoxName == box {
+								count++
+							}
 						}
 					}
+					label := fmt.Sprintf("%s · %d/30", box, count)
+					houseLabels = append(houseLabels, label)
+					if box == a.petsState.box {
+						mainLabel = label
+					}
 				}
-				label := fmt.Sprintf("%s · %d/30", box, count)
-				houseLabels = append(houseLabels, label)
-				if box == a.petsState.box {
-					mainLabel = label
+				if mainLabel == "" {
+					mainLabel = houseLabels[1]
+				}
+				beforeMain := mainLabel
+				ui.Select(c, &mainLabel, houseLabels).Width(130).Height(44).FontSize(14).MinWidth(0)
+				if mainLabel != beforeMain {
+					if mainLabel == allLabel {
+						a.petsState.box = ""
+					} else {
+						a.petsState.box = strings.SplitN(mainLabel, " · ", 2)[0]
+					}
+					a.petsState.collection.lastN = -1
 				}
 			}
-			if mainLabel == "" {
-				mainLabel = houseLabels[1]
-			}
-			beforeMain := mainLabel
-			ui.Select(c, &mainLabel, houseLabels).MinWidth(0)
-			if mainLabel != beforeMain {
-				if mainLabel == allLabel {
-					a.petsState.box = ""
-				} else {
-					a.petsState.box = strings.SplitN(mainLabel, " · ", 2)[0]
-				}
-				a.petsState.collection.lastN = -1
-			}
-		}
 
-		releaseLabels := []string{"放生评估", "硬保护", "建议保留", "狗粮备选", "放心放生"}
-		releaseCurrent := releaseLabels[0]
-		for i, value := range []string{"", "hard_protect", "value_protect", "fodder_optional", "safe_release"} {
-			if a.petsState.release == value {
-				releaseCurrent = releaseLabels[i]
-				break
-			}
-		}
-		beforeRelease := releaseCurrent
-		ui.Select(c, &releaseCurrent, releaseLabels).MinWidth(0)
-		if releaseCurrent != beforeRelease {
-			for i, label := range releaseLabels {
-				if label == releaseCurrent {
-					a.petsState.release = []string{"", "hard_protect", "value_protect", "fodder_optional", "safe_release"}[i]
+			releaseLabels := []string{"放生评估", "硬保护", "建议保留", "狗粮备选", "放心放生"}
+			releaseCurrent := releaseLabels[0]
+			for i, value := range []string{"", "hard_protect", "value_protect", "fodder_optional", "safe_release"} {
+				if a.petsState.release == value {
+					releaseCurrent = releaseLabels[i]
+					break
 				}
 			}
-		}
-
-		assignLabels := []string{"全部派驻状态", "劳作", "劳作·无业", "牧场", "未派驻"}
-		assignCurrent := assignLabels[0]
-		for i, value := range []string{"", "home", "home-idle", "ranch", "unassigned"} {
-			if a.petsState.assignment == value {
-				assignCurrent = assignLabels[i]
-				break
-			}
-		}
-		beforeAssign := assignCurrent
-		ui.Select(c, &assignCurrent, assignLabels).MinWidth(0)
-		if assignCurrent != beforeAssign {
-			for i, label := range assignLabels {
-				if label == assignCurrent {
-					a.petsState.assignment = []string{"", "home", "home-idle", "ranch", "unassigned"}[i]
+			beforeRelease := releaseCurrent
+			ui.Select(c, &releaseCurrent, releaseLabels).Width(113).Height(44).FontSize(14).MinWidth(0)
+			if releaseCurrent != beforeRelease {
+				for i, label := range releaseLabels {
+					if label == releaseCurrent {
+						a.petsState.release = []string{"", "hard_protect", "value_protect", "fodder_optional", "safe_release"}[i]
+					}
 				}
 			}
-		}
 
-		sortLabels := []string{"小屋顺序", "总评降序", "等级降序", "图鉴编号", "好感等级降序", "骑乘速度降序"}
-		sortValues := []string{"box", "grade", "level", "number", "favor", "speed"}
-		sortCurrent := sortLabels[0]
-		for i, value := range sortValues {
-			if a.petsState.sort == value {
-				sortCurrent = sortLabels[i]
-				break
-			}
-		}
-		beforeSort := sortCurrent
-		ui.Select(c, &sortCurrent, sortLabels).MinWidth(0)
-		if sortCurrent != beforeSort {
-			for i, label := range sortLabels {
-				if label == sortCurrent {
-					a.petsState.sort = sortValues[i]
+			assignLabels := []string{"全部派驻状态", "劳作", "劳作·无业", "牧场", "未派驻"}
+			assignCurrent := assignLabels[0]
+			for i, value := range []string{"", "home", "home-idle", "ranch", "unassigned"} {
+				if a.petsState.assignment == value {
+					assignCurrent = assignLabels[i]
+					break
 				}
 			}
-		}
+			beforeAssign := assignCurrent
+			ui.Select(c, &assignCurrent, assignLabels).Width(157).Height(44).FontSize(14).MinWidth(0)
+			if assignCurrent != beforeAssign {
+				for i, label := range assignLabels {
+					if label == assignCurrent {
+						a.petsState.assignment = []string{"", "home", "home-idle", "ranch", "unassigned"}[i]
+					}
+				}
+			}
 
-		filterCount := a.petsState.filter.activeCount()
-		filterLabel := "筛选"
-		filterWidth := float32(44)
-		if filterCount > 0 {
-			filterLabel = fmt.Sprintf("筛选 (%d)", filterCount)
-			filterWidth = 62
-		}
-		a.petToolButton(c, filterLabel, filterWidth, filterCount > 0, func() {
-			a.petsState.filterDraft = a.petsState.filter.clone()
-			a.petsState.filterOpen = true
+			sortLabels := []string{"小屋顺序", "总评降序", "等级降序", "图鉴编号", "好感等级降序", "骑乘速度降序"}
+			sortValues := []string{"box", "grade", "level", "number", "favor", "speed"}
+			sortCurrent := sortLabels[0]
+			for i, value := range sortValues {
+				if a.petsState.sort == value {
+					sortCurrent = sortLabels[i]
+					break
+				}
+			}
+			beforeSort := sortCurrent
+			ui.Select(c, &sortCurrent, sortLabels).Width(130).Height(44).FontSize(14).MinWidth(0)
+			if sortCurrent != beforeSort {
+				for i, label := range sortLabels {
+					if label == sortCurrent {
+						a.petsState.sort = sortValues[i]
+					}
+				}
+			}
+
+			filterCount := a.petsState.filter.activeCount()
+			filterLabel := "筛选"
+			filterWidth := float32(63)
+			if filterCount > 0 {
+				filterLabel = fmt.Sprintf("筛选 (%d)", filterCount)
+				filterWidth = 81
+			}
+			a.petToolButton(c, filterLabel, filterWidth, filterCount > 0, func() {
+				a.petsState.filterDraft = a.petsState.filter.clone()
+				a.petsState.filterOpen = true
+			})
+			a.petQuietButton(c, "重置", 52, func() {
+				a.petsState.query = ""
+				a.petsState.filter.clear()
+				a.petsState.release = ""
+				a.petsState.assignment = ""
+				a.petsState.sort = "box"
+				if boxes := a.petBoxes(); len(boxes) > 0 {
+					a.petsState.box = boxes[0]
+				}
+			})
+			detailLabel := "展开详情"
+			if a.petsState.detailOpen {
+				detailLabel = "收起详情"
+			}
+			a.petToolButton(c, detailLabel, 82, a.petsState.detailOpen, func() {
+				a.petsState.detailOpen = !a.petsState.detailOpen
+			})
+		})
+		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+			a.petLiveButton(c)
+			a.petToolButton(c, "刷新", 55, false, func() { a.loadLocalData() })
+			a.petQuietButton(c, "仓库选项", 90, func() { a.openPetOptions() })
 		})
 	})
 }
@@ -405,9 +411,35 @@ func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, ac
 		border = a.pal.accent
 		textColor = a.pal.accent
 	}
-	b := ui.ButtonBase(c).Width(width).Height(32).Padding(4, 9).Radius(9).Background(bg).Border(1, border).
+	b := ui.ButtonBase(c).Width(width).Height(44).Padding(4, 9).Radius(9).Background(bg).Border(1, border).
 		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(11).TextColor(textColor).Ellipsis(label)
+		ui.Text(c, label).FontSize(14).TextColor(textColor).Ellipsis(label)
+	})
+	if b.Hovered() {
+		b.Background(a.pal.hover)
+	}
+	if b.Clicked() {
+		action()
+	}
+}
+
+func (a *nativeApp) petQuietButton(c *ui.Context, label string, width float32, action func()) {
+	b := ui.ButtonBase(c).Width(width).Height(44).Radius(9).Background(ui.RGBA(0, 0, 0, 0)).
+		Border(1, ui.RGBA(0, 0, 0, 0)).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+		ui.Text(c, label).FontSize(14).TextColor(a.pal.muted).Ellipsis(label)
+	})
+	if b.Hovered() {
+		b.Background(a.pal.hover)
+	}
+	if b.Clicked() {
+		action()
+	}
+}
+
+func (a *nativeApp) petHouseButton(c *ui.Context, label string, action func()) {
+	b := ui.ButtonBase(c).Width(42).Height(40).Radius(9).Background(a.pal.paper).Border(1, a.pal.line).
+		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+		ui.Text(c, label).FontSize(24).TextColor(a.pal.ink)
 	})
 	if b.Hovered() {
 		b.Background(a.pal.hover)
@@ -427,12 +459,12 @@ func (a *nativeApp) petLiveButton(c *ui.Context) {
 		text = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).Height(38).Radius(8).Padding(8, 6).
+	b := ui.ButtonBase(c).Width(68).Height(44).Radius(8).Padding(8, 6).
 		Background(bg).Border(1, ui.RGBA(0, 0, 0, 0)).
 		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			a.petLiveDot(c, on)
-			ui.Text(c, "实时").FontSize(11).TextColor(text).NoWrap()
+			ui.Text(c, "实时").FontSize(14).TextColor(text).NoWrap()
 		})
 	})
 	// .quiet:hover 只在关闭态露出来；开启态的 accent-soft 底优先级更高。
@@ -731,8 +763,8 @@ func (a *nativeApp) petHouseNav(c *ui.Context) {
 		}
 		position = fmt.Sprintf("%d 间小屋", count)
 	}
-	ui.Row(c).FillWidth().Height(38).AlignItems(ui.Center).Children(func() {
-		a.petToolButton(c, "‹", 40, false, func() {
+	ui.Row(c).FillWidth().Height(40).AlignItems(ui.Center).Children(func() {
+		a.petHouseButton(c, "‹", func() {
 			if len(boxes) > 0 {
 				prev := len(boxes) - 1
 				if index >= 0 {
@@ -748,7 +780,7 @@ func (a *nativeApp) petHouseNav(c *ui.Context) {
 				ui.Text(c, position).FontSize(10.5).TextColor(a.pal.muted)
 			})
 		})
-		a.petToolButton(c, "›", 40, false, func() {
+		a.petHouseButton(c, "›", func() {
 			if len(boxes) > 0 {
 				next := 0
 				if index >= 0 {
@@ -783,8 +815,10 @@ func (a *nativeApp) petsContent(c *ui.Context, pets []nativePet, detailMaxHeight
 	if available < 300 {
 		available = 300
 	}
-	ui.Column(c).FillWidth().Gap(4).Children(func() {
-		a.petSourceLine(c)
+	ui.Column(c).FillWidth().Children(func() {
+		ui.Box(c).FillWidth().Padding(0, 0, 14, 0).Children(func() {
+			a.petSourceLine(c)
+		})
 		ui.Row(c).FillWidth().Gap(gap).AlignItems(ui.Start).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 				a.petHouseNav(c)
