@@ -393,6 +393,26 @@ func TestPreview(t *testing.T) {
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
+	case "storage-chip-click":
+		app.setPage(nativePageStorage)
+		tt.Frame()
+		label := "种子 " + app.fmtCount(app.storageGroups["种子"])
+		if err := tt.Click(label); err != nil {
+			t.Fatalf("click %s: %v", label, err)
+		}
+		tt.Frame()
+		if app.storage.group != "种子" {
+			t.Fatalf("点种子后 group = %q, want 种子", app.storage.group)
+		}
+		rows := app.filteredStorageRows()
+		if len(rows) == 0 {
+			t.Fatal("种子分组没有物品")
+		}
+		for _, row := range rows {
+			if row.Group != "种子" {
+				t.Fatalf("种子分组混入 %q: %s", row.Group, row.Item.Name)
+			}
+		}
 	case "home":
 		app.setPage(nativePageHome)
 		tt.Frame()
@@ -403,6 +423,17 @@ func TestPreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
+	case "home-row-click":
+		app.setPage(nativePageHome)
+		tt.Frame()
+		before := app.homeState.selected
+		if err := tt.Click("完美暖洋洋炖菜"); err != nil {
+			t.Fatalf("click 完美暖洋洋炖菜: %v", err)
+		}
+		tt.Frame()
+		if app.homeState.selected == before {
+			t.Fatalf("点料理行后选中没有变化，仍是 %q", before)
+		}
 	case "home-tier-picked":
 		app.setPage(nativePageHome)
 		tt.Frame()
@@ -418,6 +449,15 @@ func TestPreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
+		rows := app.filteredCookingFoods()
+		if len(rows) == 0 {
+			t.Fatal("选优质 · 2星后没有料理")
+		}
+		for _, row := range rows {
+			if row.Food.TierLevel != 2 {
+				t.Fatalf("筛选后仍混入 %d 星料理: %s", row.Food.TierLevel, row.Food.Name)
+			}
+		}
 	case "home-detail":
 		app.setPage(nativePageHome)
 		app.homeState.selected = "9000101"
@@ -518,6 +558,12 @@ func TestPreview(t *testing.T) {
 		if app.settings.Theme != "dark" {
 			t.Fatalf("点深色后 theme = %q, want dark", app.settings.Theme)
 		}
+		// 预览跑的是真实配置目录，验完把主题改回去，别把开发机的偏好留在深色。
+		app.settings.Theme = "light"
+		_ = (SettingsService{}).Save(app.settings)
+		app.applyThemeSetting()
+		app.invalidate()
+		tt.Frame()
 	case "craft":
 		app.setPage(nativePageCraft)
 		tt.Frame()
@@ -529,6 +575,19 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageCraft)
 		app.craft.facility = "熔炼铺"
 		tt.Frame()
+	case "craft-chip-click":
+		app.setPage(nativePageCraft)
+		tt.Frame()
+		if err := tt.Click("熔炉 4"); err != nil {
+			t.Fatalf("click 熔炉: %v", err)
+		}
+		tt.Frame()
+		if app.craft.facility != "熔炉" {
+			t.Fatalf("点熔炉后 facility = %q, want 熔炉", app.craft.facility)
+		}
+		if got := len(app.filteredCraftItems()); got != 4 {
+			t.Fatalf("熔炉筛选后产物 = %d, want 4", got)
+		}
 	case "craft-tier":
 		app.setPage(nativePageCraft)
 		app.craft.tier = "3星"
@@ -583,6 +642,57 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageCatalog)
 		app.catalogState.subview = 1
 		tt.Frame()
+	case "catalog-scope-click":
+		app.setPage(nativePageCatalog)
+		tt.Frame()
+		if err := tt.Click("已开"); err != nil {
+			t.Fatalf("click 已开: %v", err)
+		}
+		tt.Frame()
+		if app.catalogState.scope != "已开" {
+			t.Fatalf("点已开后 scope = %q, want 已开", app.catalogState.scope)
+		}
+	case "catalog-more-click":
+		app.setPage(nativePageCatalog)
+		tt.Frame()
+		if err := tt.Click("更多筛选"); err != nil {
+			t.Fatalf("click 更多筛选: %v", err)
+		}
+		tt.Frame()
+		if !app.catalogState.showMore {
+			t.Fatal("点更多筛选后没有展开")
+		}
+	case "catalog-reset-click":
+		app.setPage(nativePageCatalog)
+		app.catalogState.query = "不存在"
+		app.catalogState.scope = "未开"
+		app.catalogState.descending = true
+		tt.Frame()
+		if err := tt.Click("重置"); err != nil {
+			t.Fatalf("click 重置: %v", err)
+		}
+		tt.Frame()
+		if app.catalogState.query != "" || app.catalogState.scope != "全部" || app.catalogState.descending {
+			t.Fatalf("重置后状态没清: query=%q scope=%q desc=%v", app.catalogState.query, app.catalogState.scope, app.catalogState.descending)
+		}
+	case "catalog-filter-pick":
+		app.setPage(nativePageCatalog)
+		app.catalogOpenFilter("元素")
+		tt.Frame()
+		if err := tt.Click("水"); err != nil {
+			t.Fatalf("click 水: %v", err)
+		}
+		tt.Frame()
+		if !app.catalogState.filterDraft["水"] {
+			t.Fatalf("点水后草稿没有选中: %#v", app.catalogState.filterDraft)
+		}
+		if err := tt.Click("应用筛选"); err != nil {
+			t.Fatalf("click 应用筛选: %v", err)
+		}
+		tt.Frame()
+		if !app.catalogState.selection["元素"]["水"] {
+			t.Fatalf("应用后筛选没有生效: %#v", app.catalogState.selection["元素"])
+		}
 	case "catalog-counter-hover":
 		app.setPage(nativePageCatalog)
 		app.catalogState.subview = 1
@@ -643,6 +753,16 @@ func TestPreview(t *testing.T) {
 	case "options":
 		app.openPetOptions()
 		tt.Frame()
+	case "options-click-protection":
+		app.openPetOptions()
+		tt.Frame()
+		if err := tt.Click("放生助手"); err != nil {
+			t.Fatalf("click 放生助手: %v", err)
+		}
+		tt.Frame()
+		if app.petsOptions.tab != "protection" {
+			t.Fatalf("点放生助手后 tab = %q, want protection", app.petsOptions.tab)
+		}
 	case "options-protection":
 		app.openPetOptions()
 		app.petsOptions.tab = "protection"
