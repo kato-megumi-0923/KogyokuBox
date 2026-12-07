@@ -99,7 +99,6 @@ type nativePalette struct {
 	accent     s.Color
 	accentFill s.Color
 	accentSoft s.Color
-	petHero    s.Color
 }
 
 type nativeStorageState struct {
@@ -114,6 +113,7 @@ type nativeCraftState struct {
 	query      string
 	facility   string
 	tier       string
+	tierOpen   bool
 	mode       int
 	selected   string
 	detailOpen *ui.Signal[bool]
@@ -178,7 +178,7 @@ type nativePetsState struct {
 	box         string
 	boxReady    bool
 	release     string
-	assignment  string
+	assignments map[string]bool
 	live        bool
 	filterOpen  *ui.Signal[bool]
 	detailOpen  bool
@@ -365,10 +365,11 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		settingsOpen: ui.NewSignal(false),
 		updateOpen:   ui.NewSignal(false),
 		petsState: nativePetsState{
-			filter:     newFilterState(),
-			sort:       "box",
-			filterOpen: ui.NewSignal(false),
-			detailOpen: true,
+			filter:      newFilterState(),
+			sort:        "box",
+			assignments: map[string]bool{},
+			filterOpen:  ui.NewSignal(false),
+			detailOpen:  true,
 			sections: map[string]bool{
 				"skills":  true,
 				"six":     false,
@@ -411,7 +412,6 @@ func nativePaletteFor(dark bool) nativePalette {
 			accent:     s.Hex("#f27b8e"),
 			accentFill: s.Hex("#ae2e43"),
 			accentSoft: s.Hex("#3b242d"),
-			petHero:    s.Hex("#20282c"),
 		}
 	}
 	return nativePalette{
@@ -425,7 +425,6 @@ func nativePaletteFor(dark bool) nativePalette {
 		accent:     s.Hex("#bd354b"),
 		accentFill: s.Hex("#ae2e43"),
 		accentSoft: s.Hex("#fbeaf0"),
-		petHero:    s.Hex("#edf5f8"),
 	}
 }
 
@@ -612,6 +611,9 @@ func (a *nativeApp) setPage(page nativePage) {
 		a.innerDirection = 0
 		a.searchRefocus = ""
 		a.page.Set(page)
+	}
+	if page != nativePageCraft {
+		a.craft.tierOpen = false
 	}
 	// 旧版只在「我的奇波 / 图鉴」页挂着实时轮询，离开就停。
 	if a.petsState.live {

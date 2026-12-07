@@ -905,7 +905,7 @@ func (a *nativeApp) jumpToPetGUID(guid string) {
 	}
 	a.petsState.tab = 0
 	a.petsState.query = ""
-	a.petsState.assignment = ""
+	a.petsState.assignments = map[string]bool{}
 	a.petsState.release = ""
 	a.petsState.box = ""
 	a.petsState.filter = newFilterState()

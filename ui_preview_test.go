@@ -70,15 +70,88 @@ func TestPreview(t *testing.T) {
 		}
 		tt.Advance(40 * time.Millisecond)
 		tt.Frame()
+	case "pets-filter-chips":
+		app.petsState.filter.High = "2"
+		app.petsState.filter.Favor = "3"
+		app.petsState.filter.Six["生命"] = map[string]bool{"S": true, "SS": true}
+		app.petsState.filter.Values["工种"] = map[string]bool{"伐木": true}
+		app.petsState.filter.LaborScore = "50"
+		app.petsState.filter.Values["特殊"] = map[string]bool{"星彩": true, "异色": true, "闪光": true}
+		app.petsState.filter.SpecialAll = true
+		app.invalidate()
+		tt.Frame()
+	case "pets-release-selected":
+		tt.Frame()
+		if err := tt.Click("放生评估"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if err := tt.Click("放心放生"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if app.petsState.release != "safe_release" || app.petsState.box != "" {
+			t.Fatalf("release=%q box=%q, want safe_release/all", app.petsState.release, app.petsState.box)
+		}
+	case "pets-element-picked":
+		tt.Frame()
+		if err := tt.Click("全部元素"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if err := tt.Click("火"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !app.petsState.filter.has("元素", "火") {
+			t.Fatal("element 火 not selected")
+		}
+	case "pets-assignment-picked":
+		tt.Frame()
+		if err := tt.Click("全部派驻状态"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if err := tt.Click("劳作"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !app.petsState.assignments["home"] {
+			t.Fatal("assignment home not selected")
+		}
 	case "pets-house-menu":
 		tt.Frame()
-		if err := tt.Click("主力 · 19/30"); err != nil {
+		if err := tt.Click("主力 · 20/30"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	case "pets-release-menu":
+		tt.Frame()
+		if err := tt.Click("放生评估"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	case "pets-element-menu":
+		tt.Frame()
+		if err := tt.Click("全部元素"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	case "pets-assignment-menu":
+		tt.Frame()
+		if err := tt.Click("全部派驻状态"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	case "pets-sort-menu":
+		tt.Frame()
+		if err := tt.Click("小屋顺序"); err != nil {
 			t.Fatal(err)
 		}
 		tt.Frame()
 	case "pets-house-all":
 		tt.Frame()
-		if err := tt.Click("主力 · 19/30"); err != nil {
+		if err := tt.Click("主力 · 20/30"); err != nil {
 			t.Fatal(err)
 		}
 		tt.Frame()
@@ -89,8 +162,8 @@ func TestPreview(t *testing.T) {
 		if app.petsState.box != "" {
 			t.Fatalf("切到全部小屋后 box = %q, want empty", app.petsState.box)
 		}
-		if got := len(app.filteredPets()); got != 473 {
-			t.Fatalf("全部小屋数量 = %d, want 473", got)
+		if got := len(app.filteredPets()); got != 474 {
+			t.Fatalf("全部小屋数量 = %d, want 474", got)
 		}
 	case "pets-live":
 		app.petsState.live = true

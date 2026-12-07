@@ -6,6 +6,45 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// 没点过任何奇波时不该自动选中；收起详情只关面板，不能清掉选中。
+func TestPetSelectionFollowsDetail(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.loadLocalData()
+	pets := app.filteredPets()
+	if len(pets) == 0 {
+		t.Skip("no pets")
+	}
+	app.petsState.selected = ""
+	app.invalidate()
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+	if app.petsState.selected != "" {
+		t.Fatalf("page opened with %q selected, want nothing", app.petsState.selected)
+	}
+	if _, ok := tt.Find("选择一只奇波"); ok {
+		t.Fatal("page opened with an empty detail pane")
+	}
+
+	if err := tt.Click(pets[0].Name); err != nil {
+		t.Fatalf("click pet: %v", err)
+	}
+	tt.Frame()
+	if app.petsState.selected == "" || !app.petsState.detailOpen {
+		t.Fatalf("clicking a pet selected=%q detail=%v, want it to open", app.petsState.selected, app.petsState.detailOpen)
+	}
+
+	if err := tt.Click("收起详情"); err != nil {
+		t.Fatalf("close detail: %v", err)
+	}
+	tt.Frame()
+	if app.petsState.detailOpen {
+		t.Fatal("collapse did not close the detail pane")
+	}
+	if app.petsState.selected == "" {
+		t.Fatal("collapse cleared the selected pet")
+	}
+}
+
 // 小屋左右箭头必须真的切屋并重建，不能只改状态。
 func TestPetHouseArrowsSwitchBox(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)

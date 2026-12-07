@@ -153,24 +153,58 @@ func (a *nativeApp) storageStat(value, label string) {
 }
 
 func (a *nativeApp) storageToolbar() {
+	drag := ui.NewSignal(ui.Point{})
+	scroll := ui.NewScrollState()
+	var scroller ui.Element
+	opts := ui.DraggableOptions{
+		Axis:      s.Horizontal,
+		Animation: ui.Snappy,
+		OnDragEnd: func(velocity ui.Point) {
+			offset := drag.Peek().X
+			max := scroll.MaxX()
+			base := scroll.X() - offset
+			if base < 0 {
+				base = 0
+			}
+			if base > max {
+				base = max
+			}
+			target := base
+			if velocity.X < -20 || velocity.X > 20 {
+				target = ui.Project(base, -velocity.X)
+			}
+			if target < 0 {
+				target = 0
+			}
+			if target > max {
+				target = max
+			}
+			drag.Set(ui.Point{})
+			scroller.ScrollTo(target, 0, ui.Snappy)
+		},
+	}
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
-		ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.Height(32)).Children(func() {
-			ui.Row().Style(s.Gap(6)).Children(func() {
-				a.storageChip("全部 "+a.fmtCount(a.totalStorageCount()), a.storage.group == "" || a.storage.group == "all", func() {
-					a.storage.group = "all"
-					a.invalidate()
-				})
-				for _, group := range nativeStorageGroupOrder {
-					count, ok := a.storageGroups[group]
-					if !ok {
-						continue
+		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Gap(6)).Children(func() {
+			a.storageChip("全部 "+a.fmtCount(a.totalStorageCount()), a.storage.group == "" || a.storage.group == "all", func() {
+				a.storage.group = "all"
+				a.invalidate()
+			})
+			ui.ScrollView().Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
+				Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.MinWidth(0), s.Height(32)).Children(func() {
+				ui.Row().Style(s.Gap(6)).Children(func() {
+					for _, group := range nativeStorageGroupOrder {
+						count, ok := a.storageGroups[group]
+						if !ok {
+							continue
+						}
+						g := group
+						chip := a.storageChip(group+" "+a.fmtCount(count), a.storage.group == g, func() {
+							a.storage.group = g
+							a.invalidate()
+						})
+						chip.Draggable(drag, opts)
 					}
-					g := group
-					a.storageChip(group+" "+a.fmtCount(count), a.storage.group == g, func() {
-						a.storage.group = g
-						a.invalidate()
-					})
-				}
+				})
 			})
 		})
 		a.searchBox("搜索库存物品", &a.storage.query)
@@ -179,7 +213,7 @@ func (a *nativeApp) storageToolbar() {
 }
 
 // storageChip 复刻家园页的胶囊 chip：纸白底、细边、选中 accent-soft。
-func (a *nativeApp) storageChip(label string, selected bool, action func()) {
+func (a *nativeApp) storageChip(label string, selected bool, action func()) ui.Element {
 	background := a.pal.paper
 	border := a.pal.line
 	color := a.pal.muted
@@ -210,6 +244,7 @@ func (a *nativeApp) storageChip(label string, selected bool, action func()) {
 	b.OnClick(func() {
 		action()
 	})
+	return b
 }
 
 func (a *nativeApp) storageSegmented() {
@@ -402,24 +437,24 @@ func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight floa
 	if row != nil {
 		detailKey = "storage-detail:" + row.Item.Name
 	}
-	ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-				ui.Text("物品详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
-				ui.Box().Style(s.Grow(1))
-				a.detailCloseButton(func() {
-					a.storage.selected = ""
-					a.storage.detailOpen.Set(false)
-				})
+	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Label("storage-detail-panel").Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+			ui.Text("物品详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+			ui.Box().Style(s.Grow(1))
+			a.detailCloseButton(func() {
+				a.storage.selected = ""
+				a.storage.detailOpen.Set(false)
 			})
-			if row == nil {
-				ui.Column().Style(s.Justify(s.Center), s.Gap(8), s.Padding(24, 16)).Children(func() {
-					ui.Text("选择一个物品").Style(s.FontSize(18), s.FontWeight(s.Bold))
-					ui.Text("点左侧卡片或列表行，查看库存、说明和直接上下游。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
-				})
-				return
-			}
-			ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16, 16, 16), s.Gap(14)).Children(func() {
+		})
+		if row == nil {
+			ui.Column().Style(s.Justify(s.Center), s.Gap(8), s.Padding(24, 16)).Children(func() {
+				ui.Text("选择一个物品").Style(s.FontSize(18), s.FontWeight(s.Bold))
+				ui.Text("点左侧卡片或列表行，查看库存、说明和直接上下游。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+			})
+			return
+		}
+		ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(14, 16, 16, 16), s.Gap(14)).Children(func() {
 				a.storageDetailHead(row)
 				a.storageDetailStats(row)
 				a.storageDetailDesc(row)

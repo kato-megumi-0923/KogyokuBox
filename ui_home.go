@@ -671,20 +671,20 @@ func (a *nativeApp) dishPanel(row *cookFoodRow, width, maxHeight float32) {
 	if row != nil {
 		detailKey = "home-detail:" + row.Food.ID
 	}
-	ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-				ui.Text("料理详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
-				ui.Box().Style(s.Grow(1))
-				b := closeButton().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
-					ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
-				})
-				b.OnClick(func() {
-					a.homeState.selected = ""
-					a.invalidate()
-				})
+	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Label("home-detail-panel").Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+			ui.Text("料理详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+			ui.Box().Style(s.Grow(1))
+			b := closeButton().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+				ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 			})
-			ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16, 18, 16), s.Gap(12)).Children(func() {
+			b.OnClick(func() {
+				a.homeState.selected = ""
+				a.invalidate()
+			})
+		})
+		ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(14, 16, 18, 16), s.Gap(12)).Children(func() {
 				a.dishHero(row)
 				a.dishFlags(row)
 				a.dishInfoSection(row)

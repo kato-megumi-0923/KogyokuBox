@@ -266,17 +266,66 @@ func (a *nativeApp) craftToolbar() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
 			a.searchBox("搜索产物或材料", &a.craft.query)
 			ui.Text("品阶").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true))
-			tierSig := ui.NewSignal(a.craft.tier)
-			ui.Select(tierSig, []string{"全部", "1星", "2星", "3星", "4星", "5星"}).Style(s.FontSize(12.5))
-			ui.Effect(func() {
-				if v := tierSig.Get(); v != a.craft.tier {
-					a.craft.tier = v
-					a.invalidate()
-				}
-			})
+			a.craftTierMenu()
 		})
 		a.homeSegmented(&a.craft.mode, []string{"卡片", "列表"})
 	})
+}
+
+// craftTierMenu 是品阶单选：触发框按内容宽，文字和箭头紧贴；
+// 选项沿用我的奇波的单选样式，用圆点表示选中，不使用原生下拉的勾。
+func (a *nativeApp) craftTierMenu() {
+	options := []string{"全部", "1星", "2星", "3星", "4星", "5星"}
+	open := ui.NewSignal(a.craft.tierOpen)
+	width := nativeCatalogMeasureText(a.craft.tier, 13) + 43
+	bg, border := a.pal.paper, a.pal.line
+	active := a.craft.tier != "" && a.craft.tier != "全部"
+	if active {
+		bg, border = a.pal.accentSoft, a.pal.accent
+	}
+	trigger := motionButton().Style(s.Width(width), s.Height(38), s.Padding(0, 11), s.Radius(8), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.hover))).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(9)).Children(func() {
+			textColor := a.pal.ink
+			if active {
+				textColor = a.pal.accent
+			}
+			ui.Text(a.craft.tier).Style(s.FontSize(12.5), s.TextColor(textColor), s.NoWrap(true))
+			a.petChevron(open.Get())
+		})
+	})
+	trigger.OnClick(func() {
+		next := !open.Get()
+		open.Set(next)
+		a.craft.tierOpen = next
+	})
+	ui.Effect(func() {
+		a.craft.tierOpen = open.Get()
+	})
+	ui.PopoverBase(trigger, open, func(panel ui.Element) {
+		panel.Style(s.Width(width))
+		ui.Column().Style(s.Width(width), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)})).Children(func() {
+			for _, option := range options {
+				value := option
+				selected := a.craft.tier == value
+				rowBg := s.RGBA(0, 0, 0, 0)
+				textColor := a.pal.ink
+				if selected {
+					rowBg = a.pal.accentSoft
+					textColor = a.pal.accent
+				}
+				row := ui.ButtonBase().Style(s.Width(s.Fill), s.MinHeight(32), s.Padding(7, 9), s.Radius(9), s.Gap(8), s.Background(rowBg), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover))).Children(func() {
+					a.petSelectDot(selected)
+					ui.Text(value).Style(s.FontSize(12.5), s.TextColor(textColor), s.NoWrap(true))
+				})
+				row.OnClick(func() {
+					a.craft.tier = value
+					a.craft.tierOpen = false
+					open.Set(false)
+					a.invalidate()
+				})
+			}
+		})
+	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 5, EdgeMargin: 8})
 }
 
 // craftFacilityRail 是「全部设施」之后的设施胶囊横排。滚动条不再显示，
@@ -404,11 +453,10 @@ func (a *nativeApp) craftCard(item *nativeCraftItem, width float32) {
 					ui.Text(fallback(facility, "—")).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(fallback(facility, "—")), s.MaxWidth(width-84))
 				})
 			})
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+			ui.Box().Style(s.Width(s.Fill), s.Position(s.Relative)).Children(func() {
 				a.craftStatePill(info)
-				ui.Box().Style(s.Grow(1))
 				stats := craftFootText(info, time.Current)
-				ui.Text(stats).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(stats), s.MaxWidth(width-116))
+				ui.Text(stats).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true), s.Position(s.Absolute), s.Right(0), s.Top(0))
 			})
 		})
 	})
@@ -427,7 +475,7 @@ func (a *nativeApp) craftStatePill(info nativeCraftInfo) {
 		background = a.pal.accentSoft
 		color = a.pal.accent
 	}
-	ui.Text(text).Style(s.FontSize(10.5), s.TextColor(color), s.NoWrap(true), s.Padding(1, 7), s.Radius(999), s.Background(background))
+	ui.Text(text).Style(s.FontSize(10.5), s.TextColor(color), s.NoWrap(true), s.AlignSelf(s.Start), s.Padding(1, 7), s.Radius(999), s.Background(background))
 }
 
 // craftTable 是五列列表：产物 / 设施 / 可做 / 单轮耗时 / 交易站价。
@@ -525,25 +573,25 @@ func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float
 	if item != nil {
 		detailKey = "craft-detail:" + item.ID
 	}
-	ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-				ui.Text("产物详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
-				ui.Box().Style(s.Grow(1))
-				a.detailCloseButton(func() {
-					a.craft.selected = ""
-					a.craft.detailOpen.Set(false)
-					a.invalidate()
-				})
+	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Label("craft-detail-panel").Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+			ui.Text("产物详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+			ui.Box().Style(s.Grow(1))
+			a.detailCloseButton(func() {
+				a.craft.selected = ""
+				a.craft.detailOpen.Set(false)
+				a.invalidate()
 			})
-			if item == nil {
-				ui.Column().Style(s.Justify(s.Center), s.Gap(8), s.Padding(24, 16)).Children(func() {
-					ui.Text("选择一个产物").Style(s.FontSize(18), s.FontWeight(s.Bold))
-					ui.Text("点左侧卡片或列表行，查看配方、说明和直接上下游。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
-				})
-				return
-			}
-			ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16, 16, 16), s.Gap(14)).Children(func() {
+		})
+		if item == nil {
+			ui.Column().Style(s.Justify(s.Center), s.Gap(8), s.Padding(24, 16)).Children(func() {
+				ui.Text("选择一个产物").Style(s.FontSize(18), s.FontWeight(s.Bold))
+				ui.Text("点左侧卡片或列表行，查看配方、说明和直接上下游。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+			})
+			return
+		}
+		ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(14, 16, 16, 16), s.Gap(14)).Children(func() {
 				a.craftDetailHead(item)
 				a.craftDetailStats(item)
 				a.craftDetailMaterials(item, items)
@@ -672,11 +720,17 @@ func (a *nativeApp) craftMaterialRow(material nativeMaterial, last bool, items [
 		countColor = a.pal.accent
 	}
 	recipe := a.craftByName[material.Name]
+	storageRow := a.storageRowByName(material.Name)
+	clickable := recipe != nil || storageRow != nil
+	cursor := s.CursorDefault
+	if clickable {
+		cursor = s.CursorPointer
+	}
 	borderWidth := float32(1)
 	if last {
 		borderWidth = float32(0)
 	}
-	row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorDefault), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(cursor), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		a.image(a.storageImageByName(material.Name), 28, 28, nativeInitial(material.Name))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 			ui.Text(material.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -691,12 +745,37 @@ func (a *nativeApp) craftMaterialRow(material nativeMaterial, last bool, items [
 			ui.Text(" / "+a.fmtCount(need)).Style(s.FontSize(11.5), s.TextColor(countColor))
 		})
 	})
-	if recipe == nil {
+	switch {
+	case recipe != nil:
+		row.OnClick(func() {
+			a.jumpCraftTarget(recipe.ID, items)
+		})
+	case storageRow != nil:
+		row.OnClick(func() {
+			a.openStorageItemByName(material.Name)
+		})
+	}
+}
+
+// openStorageItemByName 从加工详情跳到仓库中的同名物品；被搜索或分组藏住时先清筛选。
+func (a *nativeApp) openStorageItemByName(name string) {
+	if a.storageRowByName(name) == nil {
 		return
 	}
-	row.OnClick(func() {
-		a.jumpCraftTarget(recipe.ID, items)
-	})
+	visible := false
+	for _, row := range a.filteredStorageRows() {
+		if row.Item.Name == name {
+			visible = true
+			break
+		}
+	}
+	if !visible {
+		a.storage.query = ""
+		a.storage.group = "all"
+	}
+	a.storage.selected = name
+	a.storage.detailOpen.Set(true)
+	a.setPage(nativePageStorage)
 }
 
 // jumpCraftTarget 在目标仍可见时只切换选中；被筛掉才清筛选后跳转。

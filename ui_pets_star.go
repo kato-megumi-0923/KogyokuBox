@@ -293,7 +293,7 @@ func (a *nativeApp) starMissingNotice() {
 		ui.Column().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
 			ui.Text("还没有星结记录").Style(s.FontSize(14), s.FontWeight(s.Bold))
 			ui.Text("导入含图鉴记录的数据文件后，这里会按物种列出还差几只。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
-			a.petToolButton("重新读取", 80, false, func() { a.loadLocalData() })
+			a.petToolButton("重新读取", false, func() { a.loadLocalData() })
 		})
 	})
 }

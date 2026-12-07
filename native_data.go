@@ -329,7 +329,9 @@ type nativeRecommendations struct {
 type nativePetExport struct {
 	TotalPets       int                  `json:"total_pets"`
 	UniqueSpecies   int                  `json:"unique_species"`
+	EggCount        int                  `json:"egg_count"`
 	BoxCount        int                  `json:"box_count"`
+	BoxLimit        int                  `json:"box_limit"`
 	Boxes           []nativePetBox       `json:"boxes"`
 	PetCatalogCount int                  `json:"pet_catalog_count"`
 	Pets            []nativePet          `json:"pets"`
@@ -361,6 +363,8 @@ type nativePetExport struct {
 type nativePetBox struct {
 	Index int    `json:"index"`
 	Name  string `json:"name"`
+	Count int    `json:"count"`
+	Limit int    `json:"limit"`
 }
 
 type nativePet struct {

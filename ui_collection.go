@@ -14,6 +14,7 @@ type collectionView struct {
 	listRows []int
 	gridRows []int
 	lastN    int
+	lastRows int
 	lastMode int
 	// topInset is blank space inside the scroll content above the first row,
 	// so the row's outer border is not cut by the viewport's top edge.
@@ -21,7 +22,7 @@ type collectionView struct {
 }
 
 func (v *collectionView) sync(n, rows int) {
-	if n == v.lastN && v.mode == v.lastMode {
+	if n == v.lastN && rows == v.lastRows && v.mode == v.lastMode {
 		return
 	}
 	v.listRows = v.listRows[:0]
@@ -32,7 +33,7 @@ func (v *collectionView) sync(n, rows int) {
 	for i := 0; i < rows; i++ {
 		v.gridRows = append(v.gridRows, i)
 	}
-	v.lastN, v.lastMode = n, v.mode
+	v.lastN, v.lastRows, v.lastMode = n, rows, v.mode
 }
 
 func (v *collectionView) render(
