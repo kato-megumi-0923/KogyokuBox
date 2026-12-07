@@ -27,7 +27,7 @@ func (a *nativeApp) catalogDetailDialog(panel ui.Element) {
 		ui.Row().Style(s.Width(panelW), s.Height(toolbar), s.Padding(0, 12, 0, 18), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("图鉴编号 "+item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Grow(1))
-			a.catalogCloseButton(func() { a.catalogState.detailOpen = false })
+			a.catalogCloseButton(func() { a.catalogState.detailOpen.Set(false) })
 		})
 
 		ui.Row().Style(s.Width(panelW), s.Height(panelH-toolbar), s.Align(s.Start)).Children(func() {

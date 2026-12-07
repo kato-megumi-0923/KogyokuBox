@@ -133,17 +133,17 @@ func TestPreview(t *testing.T) {
 	case "catalog-detail":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500132"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
 	case "catalog-detail-evo":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500258"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
 	case "catalog-detail-capture":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500132"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
 		tt.Move(900, 600)
 		for i := 0; i < 6; i++ {
@@ -154,7 +154,7 @@ func TestPreview(t *testing.T) {
 	case "catalog-detail-capture-top":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500132"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
 		tt.Move(900, 600)
 		tt.Wheel(900, 600, 0, 120)
@@ -165,7 +165,7 @@ func TestPreview(t *testing.T) {
 	case "catalog-detail-capture-big":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500399"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		if groups := app.capturePoints["500399"]; len(groups) > 0 {
 			app.catalogState.captureExpanded = map[string]bool{"500399|" + groups[0].Name: true}
 		}
@@ -179,7 +179,7 @@ func TestPreview(t *testing.T) {
 	case "catalog-detail-capture-big2":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500399"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
 		tt.Move(900, 600)
 		for i := 0; i < 12; i++ {
@@ -190,7 +190,7 @@ func TestPreview(t *testing.T) {
 	case "catalog-map":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500132"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		if groups := app.capturePoints["500132"]; len(groups) > 0 {
 			if refs := capturePointRefs(groups[0].Points); len(refs) > 0 {
 				clusters := captureClusters(refs)
@@ -204,12 +204,12 @@ func TestPreview(t *testing.T) {
 	case "catalog-detail-team":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500371"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
 	case "catalog-detail-rating":
 		app.setPage(nativePageCatalog)
 		app.catalogState.selected = "500399"
-		app.catalogState.detailOpen = true
+		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
 	case "catalog-list":
 		app.setPage(nativePageCatalog)

@@ -118,7 +118,7 @@ func (a *nativeApp) cardView(model cardModel, width float32, selected bool, onCl
 	}
 	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := ui.ButtonBase().Style(s.Width(width), s.Height(cardHeight), s.Radius(15), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Padding(0), s.Align(s.Stretch), s.Justify(s.Start), s.Overflow(s.Clip)).Children(func() {
+	b := ui.ButtonBase().Style(s.Width(width), s.Height(cardHeight), s.Radius(15), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Padding(0), s.Align(s.Stretch), s.Justify(s.Start), s.Overflow(s.Clip), s.Hover(s.BorderColor(a.pal.muted))).Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			a.cardArtwork(model)
 			ui.Column().Style(s.Width(s.Fill), s.Padding(12, 13, 13, 13), s.Gap(0)).Children(func() {
@@ -141,14 +141,8 @@ func (a *nativeApp) cardView(model cardModel, width float32, selected bool, onCl
 			})
 		})
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() && !selected {
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		b.BorderColor(a.pal.muted)
-	}
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	if b.Clicked() && onClick != nil {
-		onClick()
+	if onClick != nil {
+		b.OnClick(onClick)
 	}
 }
 
@@ -195,7 +189,7 @@ func (a *nativeApp) cardElementBadge(element string, tones elementTint) {
 	}
 	// TODO(mygo 1.0): .Background(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .Border(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Box().Size(23, 23).Style(s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Background(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.10)), s.BorderWidth(1), s.BorderColor(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24))).Children(func() {
+	ui.Box().Style(s.Width(23), s.Height(23), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Background(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.10)), s.BorderWidth(1), s.BorderColor(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24))).Children(func() {
 		// TODO(mygo 1.0): .TextColor(tones.tone) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(tones.tone))
 	})

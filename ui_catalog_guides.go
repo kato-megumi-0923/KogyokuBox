@@ -264,7 +264,7 @@ func (a *nativeApp) guideKibo(id string, owned map[int]int) {
 	// TODO(mygo 1.0): this handler changes a.catalogState.selected, a.catalogState.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	button.OnClick(func() {
 		a.catalogState.selected = id
-		a.catalogState.detailOpen = true
+		a.catalogState.detailOpen.Set(true)
 	})
 }
 

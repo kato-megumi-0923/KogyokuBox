@@ -947,7 +947,7 @@ func (a *nativeApp) catalogCard(item *nativeCatalogItem, width float32) {
 	model.Badges = a.catalogTierBadges(item)
 	a.cardView(model, width, a.catalogState.selected == item.ID, func() {
 		a.catalogState.selected = item.ID
-		a.catalogState.detailOpen = true
+		a.catalogState.detailOpen.Set(true)
 	})
 }
 
@@ -1079,7 +1079,7 @@ func (a *nativeApp) catalogTableRow(item *nativeCatalogItem, spec *nativeCatalog
 	// TODO(mygo 1.0): this handler changes a.catalogState.selected, a.catalogState.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	b.OnClick(func() {
 		a.catalogState.selected = item.ID
-		a.catalogState.detailOpen = true
+		a.catalogState.detailOpen.Set(true)
 	})
 	_ = selected
 }

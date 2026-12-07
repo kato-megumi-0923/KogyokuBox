@@ -41,7 +41,7 @@ type nativeStorageState struct {
 	group      string
 	mode       int
 	selected   string
-	detailOpen bool
+	detailOpen *ui.Signal[bool]
 }
 
 // TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
@@ -52,7 +52,7 @@ type nativeCraftState struct {
 	tier       string
 	mode       int
 	selected   string
-	detailOpen bool
+	detailOpen *ui.Signal[bool]
 }
 
 // nativeCatalogFacet 是「配置筛选」里的一行：显示哪个 facet、是否展示。
@@ -91,8 +91,8 @@ type nativeCatalogState struct {
 	configOpen  *ui.Signal[bool]
 	configDraft []nativeCatalogFacet
 
-	selected   string
-	detailOpen bool
+	selected        string
+	detailOpen      *ui.Signal[bool]
 
 	// 捕捉点位：分组展开状态与大地图弹窗
 	captureExpanded map[string]bool
@@ -312,6 +312,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		catalogState: nativeCatalogState{
 			filterOpen: ui.NewSignal(false),
 			configOpen: ui.NewSignal(false),
+			detailOpen: ui.NewSignal(false),
 			mapOpen:    ui.NewSignal(false),
 		},
 		starState:     newNativeStarState(),
