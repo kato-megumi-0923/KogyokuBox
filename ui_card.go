@@ -1,6 +1,7 @@
 package main
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -39,8 +40,8 @@ const (
 )
 
 type elementTint struct {
-	tint ui.Color
-	tone ui.Color
+	tint s.Color
+	tone s.Color
 }
 
 func elementPalette(element string, dark bool) elementTint {
@@ -72,11 +73,11 @@ func elementPalette(element string, dark bool) elementTint {
 	}
 	if !ok {
 		if dark {
-			return elementTint{tint: ui.Hex("#2e2e36"), tone: ui.Hex("#dedee8")}
+			return elementTint{tint: s.Hex("#2e2e36"), tone: s.Hex("#dedee8")}
 		}
-		return elementTint{tint: ui.Hex("#e3ebe0"), tone: ui.Hex("#4e6b55")}
+		return elementTint{tint: s.Hex("#e3ebe0"), tone: s.Hex("#4e6b55")}
 	}
-	return elementTint{tint: ui.Hex(pair[0]), tone: ui.Hex(pair[1])}
+	return elementTint{tint: s.Hex(pair[0]), tone: s.Hex(pair[1])}
 }
 
 func (a *nativeApp) catalogCardModel(item *nativeCatalogItem) cardModel {
@@ -109,121 +110,131 @@ func (a *nativeApp) catalogCardModel(item *nativeCatalogItem) cardModel {
 	}
 }
 
-func (a *nativeApp) cardView(c *ui.Context, model cardModel, width float32, selected bool, onClick func()) {
+func (a *nativeApp) cardView(model cardModel, width float32, selected bool, onClick func()) {
 	border := a.pal.line
 	bg := a.pal.paper
 	if selected {
 		border = a.pal.accent
 	}
-	b := ui.ButtonBase(c).Width(width).Height(cardHeight).Radius(15).Background(bg).Border(1, border).
-		Padding(0).AlignItems(ui.Stretch).Justify(ui.Start).Clip().Children(func() {
-		ui.Column(c).FillWidth().Children(func() {
-			a.cardArtwork(c, model)
-			ui.Column(c).FillWidth().Padding(12, 13, 13, 13).Gap(0).Children(func() {
-				ui.Row(c).FillWidth().AlignItems(ui.End).Gap(7).Children(func() {
-					ui.Text(c, model.Name).FontSize(16).Bold().Grow(1).MaxLines(1)
+	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Width(width), s.Height(cardHeight), s.Radius(15), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Padding(0), s.Align(s.Stretch), s.Justify(s.Start), s.Overflow(s.Clip)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			a.cardArtwork(model)
+			ui.Column().Style(s.Width(s.Fill), s.Padding(12, 13, 13, 13), s.Gap(0)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.End), s.Gap(7)).Children(func() {
+					ui.Text(model.Name).Style(s.FontSize(16), s.FontWeight(s.Bold), s.Grow(1), s.MaxLines(1))
 					if model.Stage != "" {
-						ui.Text(c, model.Stage).FontSize(11).TextColor(a.pal.muted).NoWrap()
+						// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(model.Stage).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
 					}
 				})
 				if len(model.Badges) > 0 {
-					ui.Row(c).FillWidth().Gap(5).Padding(5, 0, 0, 0).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(5), s.Padding(5, 0, 0, 0)).Children(func() {
 						for _, badge := range model.Badges {
-							a.cardBadgeModel(c, badge)
+							a.cardBadgeModel(badge)
 						}
 					})
 				}
-				a.cardTags(c, model.Tags)
-				a.cardSummary(c, model.Summary)
+				a.cardTags(model.Tags)
+				a.cardSummary(model.Summary)
 			})
 		})
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() && !selected {
+		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		b.BorderColor(a.pal.muted)
 	}
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 	if b.Clicked() && onClick != nil {
 		onClick()
 	}
 }
 
 // cardArtwork 是一整块元素色大图区：底色 + 两圈装饰 + 左上编号与元素徽章 + 居中立绘。
-func (a *nativeApp) cardArtwork(c *ui.Context, model cardModel) {
+func (a *nativeApp) cardArtwork(model cardModel) {
 	tones := elementPalette(model.Element, a.dark)
-	ui.Box(c).FillWidth().Height(cardArtHeight).Margin(7, 7, 0, 7).Radius(10).
-		Background(tones.tint).Clip().Children(func() {
-		ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
+	// TODO(mygo 1.0): .Background(tones.tint) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Width(s.Fill), s.Height(cardArtHeight), s.Margin(7, 7, 0, 7), s.Radius(10), s.Background(tones.tint), s.Overflow(s.Clip)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(func(p *ui.Painter, r ui.Rect) {
 			cx, cy := r.X+r.W/2, r.Y+r.H*0.47
 			ring := func(size float32, dashed bool, alpha float32) {
 				rect := ui.Rect{X: cx - size/2, Y: cy - size/2, W: size, H: size}
-				color := ui.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, alpha)
+				color := s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, alpha)
 				if dashed {
 					p.StrokeDashed(rect, color, size/2, 1)
 				} else {
-					p.Stroke(rect, color, size/2, 1)
+					p.Border(rect, color, 1, size/2)
 				}
 			}
 			ring(116, false, 0.26)
 			ring(139, true, 0.16)
 		})
-		ui.Box(c).Fill().Padding(9, 9).Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Start).Children(func() {
-				ui.Text(c, "No. "+model.Number).FontSize(11).Bold().TextColor(tones.tone)
-				ui.Box(c).Grow(1)
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(9, 9)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Start)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(tones.tone) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("No. "+model.Number).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(tones.tone))
+				ui.Box().Style(s.Grow(1))
 				if model.Element != "" {
-					a.cardElementBadge(c, model.Element, tones)
+					a.cardElementBadge(model.Element, tones)
 				}
 			})
 		})
-		ui.Box(c).Fill().Center().Padding(12, 0, 0, 0).Children(func() {
-			a.image(c, model.Art, 126, 126, model.Fallback)
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(12, 0, 0, 0)).Children(func() {
+			a.image(model.Art, 126, 126, model.Fallback)
 		})
 	})
 }
 
 // cardElementBadge 是 23×23 的元素方徽章：淡色底、元素色描边和字。
-func (a *nativeApp) cardElementBadge(c *ui.Context, element string, tones elementTint) {
+func (a *nativeApp) cardElementBadge(element string, tones elementTint) {
 	label := element
 	if runes := []rune(element); len(runes) > 1 {
 		label = string(runes[0])
 	}
-	ui.Box(c).Size(23, 23).Radius(6).Center().
-		Background(ui.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.10)).
-		Border(1, ui.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24)).Children(func() {
-		ui.Text(c, label).FontSize(11).Bold().TextColor(tones.tone)
+	// TODO(mygo 1.0): .Background(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Size(23, 23).Style(s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Background(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.10)), s.BorderWidth(1), s.BorderColor(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24))).Children(func() {
+		// TODO(mygo 1.0): .TextColor(tones.tone) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(tones.tone))
 	})
 }
 
 // cardTags 是对决标签行，旧版会自动换行；原生没有 wrap 布局，超出就裁掉。
-func (a *nativeApp) cardTags(c *ui.Context, tags []string) {
-	ui.Row(c).FillWidth().Height(22).Gap(5).AlignItems(ui.Center).Margin(7, 0, 7, 0).Clip().Children(func() {
+func (a *nativeApp) cardTags(tags []string) {
+	ui.Row().Style(s.Width(s.Fill), s.Height(22), s.Gap(5), s.Align(s.Center), s.Margin(7, 0, 7, 0), s.Overflow(s.Clip)).Children(func() {
 		for _, tag := range tags {
-			ui.Text(c, tag).FontSize(11).TextColor(a.pal.muted).NoWrap().
-				Padding(3, 6).Radius(5).Background(a.pal.surface)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(tag).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true), s.Padding(3, 6), s.Radius(5), s.Background(a.pal.surface))
 		}
 	})
 }
 
-func (a *nativeApp) cardBadgeModel(c *ui.Context, badge cardBadgeModel) {
-	bg, border, text := ui.Hex("#edf3f8"), ui.Hex("#cfdde8"), ui.Hex("#2b5275")
+func (a *nativeApp) cardBadgeModel(badge cardBadgeModel) {
+	bg, border, text := s.Hex("#edf3f8"), s.Hex("#cfdde8"), s.Hex("#2b5275")
 	if badge.Tier == "T0" {
-		bg, border, text = ui.Hex("#f7efd5"), ui.Hex("#e3d19a"), ui.Hex("#7c5f18")
+		bg, border, text = s.Hex("#f7efd5"), s.Hex("#e3d19a"), s.Hex("#7c5f18")
 	}
-	ui.Text(c, badge.Text).FontSize(11).Bold().NoWrap().Padding(3, 7).Radius(5).
-		Background(bg).TextColor(text).Border(1, border)
+	ui.Text(badge.Text).Style(s.FontSize(11), s.FontWeight(s.Bold), s.NoWrap(true), s.Padding(3, 7), s.Radius(5), s.Background(bg), s.TextColor(text), s.BorderWidth(1), s.BorderColor(border))
 }
 
-func (a *nativeApp) cardBadge(c *ui.Context, text string) {
-	a.cardBadgeModel(c, cardBadgeModel{Text: text})
+func (a *nativeApp) cardBadge(text string) {
+	a.cardBadgeModel(cardBadgeModel{Text: text})
 }
 
 // cardSummary 是卡片底部的两行摘要，上边框分隔，label 灰、值加粗。
-func (a *nativeApp) cardSummary(c *ui.Context, rows []cardSummaryRow) {
-	ui.Box(c).FillWidth().Height(1).Background(a.pal.line).Margin(7, 0, 0, 0)
-	ui.Column(c).FillWidth().Gap(3).Padding(7, 0, 0, 0).Children(func() {
+func (a *nativeApp) cardSummary(rows []cardSummaryRow) {
+	// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line), s.Margin(7, 0, 0, 0))
+	ui.Column().Style(s.Width(s.Fill), s.Gap(3), s.Padding(7, 0, 0, 0)).Children(func() {
 		for _, row := range rows {
-			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, row.Label).FontSize(11).TextColor(a.pal.muted).NoWrap()
-				ui.Text(c, row.Value).FontSize(11).Bold().TextColor(a.pal.ink).Grow(1).MaxLines(1)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(row.Label).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
+				// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(row.Value).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.ink), s.Grow(1), s.MaxLines(1))
 			})
 		}
 	})

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -424,44 +425,45 @@ func (a *nativeApp) catalogVisibleItems() []nativeCatalogItem {
 
 // ---- 页面 ----
 
-func (a *nativeApp) catalogPage(c *ui.Context) {
+func (a *nativeApp) catalogPage() {
 	a.catalogInit()
 	items := a.catalogVisibleItems()
-	ui.Column(c).Fill().Padding(14, 36, 0, 36).Gap(14).Children(func() {
-		a.catalogHero(c)
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 36, 0, 36), s.Gap(14)).Children(func() {
+		a.catalogHero()
 		switch a.catalogState.subview {
 		case 1:
-			a.catalogCounterPanel(c)
+			a.catalogCounterPanel()
 		case 2:
-			a.catalogGuidePanel(c)
+			a.catalogGuidePanel()
 		default:
-			a.catalogFilterCard(c)
-			a.catalogResultBar(c, len(items))
+			a.catalogFilterCard()
+			a.catalogResultBar(len(items))
 			if len(items) == 0 {
-				a.emptyState(c, "没有匹配的奇波，试试放宽筛选条件。")
+				a.emptyState("没有匹配的奇波，试试放宽筛选条件。")
 				return
 			}
 			if a.catalogState.view == 1 {
-				a.catalogTable(c, items)
+				a.catalogTable(items)
 			} else {
-				a.catalogGrid(c, items)
+				a.catalogGrid(items)
 			}
 		}
 	})
 }
 
 // catalogHero 是图鉴首行：三个分区 tab，右侧是资料版本号。旧版没有大标题。
-func (a *nativeApp) catalogHero(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
-		a.catalogSegmented(c, &a.catalogState.subview, []catalogSegment{
+func (a *nativeApp) catalogHero() {
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
+		a.catalogSegmented(&a.catalogState.subview, []catalogSegment{
 			{Label: "奇波一览"}, {Label: "属性克制"}, {Label: "家园配置"},
 		})
-		ui.Box(c).Grow(1)
+		ui.Box().Style(s.Grow(1))
 		version := "图鉴数据 · web/data/catalog.json"
 		if a.catalog != nil && a.catalog.Version != "" {
 			version = a.catalog.Version
 		}
-		ui.Text(c, version).FontSize(12).TextColor(a.pal.muted)
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(version).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 	})
 }
 
@@ -472,27 +474,34 @@ type catalogSegment struct {
 
 // catalogSegmented 是旧版 .views：surface 轨道、圆角 14、内 3px，
 // 选中项是纸白底 + accent 字 + 加粗，hover 出灰底并把字压成墨色。
-func (a *nativeApp) catalogSegmented(c *ui.Context, selected *int, items []catalogSegment) {
-	ui.Row(c).Background(a.pal.surface).Radius(14).Padding(3).Gap(3).AlignItems(ui.Center).Children(func() {
+func (a *nativeApp) catalogSegmented(selected *int, items []catalogSegment) {
+	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Background(a.pal.surface), s.Radius(14), s.Padding(3), s.Gap(3), s.Align(s.Center)).Children(func() {
 		for i := range items {
 			index := i
 			item := items[index]
 			active := *selected == index
 			hovered := false
-			b := ui.ButtonBase(c).Height(30).Padding(0, 11).Radius(9)
+			b := ui.ButtonBase().Style(s.Height(30), s.Padding(0, 11), s.Radius(9))
 			if active {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				b.Background(a.pal.paper)
 			}
-			b.AlignItems(ui.Center).Gap(4).Children(func() {
+			// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+			b.AlignItems(s.Center).Gap(4).Children(func() {
 				labelColor := a.pal.muted
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if active {
 					labelColor = a.pal.accent
 				} else if b.Hovered() {
 					hovered = true
 					labelColor = a.pal.ink
 				}
-				label := ui.Text(c, item.Label).FontSize(13).TextColor(labelColor).NoWrap()
+				// TODO(mygo 1.0): .TextColor(labelColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				label := ui.Text(item.Label).Style(s.FontSize(13), s.TextColor(labelColor), s.NoWrap(true))
 				if active {
+					// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
 					label.Bold()
 				}
 				if item.Count != "" {
@@ -502,46 +511,54 @@ func (a *nativeApp) catalogSegmented(c *ui.Context, selected *int, items []catal
 					} else if hovered {
 						countColor = a.pal.ink
 					}
-					ui.Text(c, item.Count).FontSize(11).TextColor(countColor).NoWrap()
+					// TODO(mygo 1.0): .TextColor(countColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(item.Count).Style(s.FontSize(11), s.TextColor(countColor), s.NoWrap(true))
 				}
 			})
 			if hovered && !active {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				b.Background(a.pal.hover)
 			}
-			if b.Clicked() {
+			// TODO(mygo 1.0): this handler changes *selected, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			b.OnClick(func() {
 				*selected = index
-			}
+			})
 		}
 	})
 }
 
-func (a *nativeApp) catalogPanelPlaceholder(c *ui.Context, title string) {
-	ui.Box(c).FillWidth().Background(a.pal.paper).Border(1, a.pal.line).Radius(17).Padding(20).Children(func() {
-		ui.Column(c).Gap(6).Children(func() {
-			ui.Text(c, title).FontSize(16).Bold()
-			ui.Text(c, "这一块随后迁移，先不动。").FontSize(12).TextColor(a.pal.muted)
+func (a *nativeApp) catalogPanelPlaceholder(title string) {
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(17), s.Padding(20)).Children(func() {
+		ui.Column().Style(s.Gap(6)).Children(func() {
+			ui.Text(title).Style(s.FontSize(16), s.FontWeight(s.Bold))
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("这一块随后迁移，先不动。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
 	})
 }
 
-func (a *nativeApp) catalogCounterPanel(c *ui.Context) {
-	a.catalogCounterTable(c)
+func (a *nativeApp) catalogCounterPanel() {
+	a.catalogCounterTable()
 }
 
-func (a *nativeApp) catalogGuidePanel(c *ui.Context) {
+func (a *nativeApp) catalogGuidePanel() {
 	if a.guides == nil {
-		a.catalogPanelPlaceholder(c, "家园配置")
+		a.catalogPanelPlaceholder("家园配置")
 		return
 	}
-	a.catalogGuideContent(c)
+	a.catalogGuideContent()
 }
 
 // catalogFilterCard 是筛选卡：左半按行铺 facet 按钮，右半是搜索、重置、配置筛选。
-func (a *nativeApp) catalogFilterCard(c *ui.Context) {
+func (a *nativeApp) catalogFilterCard() {
+	c := ui.Current()
 	const (
 		toolsWidth float32 = 452
 		gap        float32 = 8
 	)
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, _ := c.Size()
 	cardInner := width - 72 - 30
 	available := cardInner - toolsWidth - 12
@@ -579,9 +596,12 @@ func (a *nativeApp) catalogFilterCard(c *ui.Context) {
 		buttons = append(buttons, facetButton{name: facet.Name, width: buttonWidth, values: values, active: active})
 	}
 
-	ui.Box(c).FillWidth().Background(a.pal.paper).Border(1, a.pal.line).Radius(17).Padding(15).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(12).Children(func() {
-			ui.Column(c).Width(available).MinWidth(0).Gap(gap).Children(func() {
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(17), s.Padding(15)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Gap(12)).Children(func() {
+			// TODO(mygo 1.0): .Width(available) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(s.Width(available), s.MinWidth(0), s.Gap(gap)).Children(func() {
 				// 旧版按行折行；原生没有 wrap，按估算宽度自己分行。
 				var rows [][]facetButton
 				var row []facetButton
@@ -608,16 +628,17 @@ func (a *nativeApp) catalogFilterCard(c *ui.Context) {
 					rows = append(rows, nil)
 				}
 				for _, line := range rows {
-					ui.Row(c).FillWidth().Gap(gap).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 						for _, button := range line {
-							a.catalogFacetButton(c, button.name, button.values, button.active && button.name != "更多筛选")
+							a.catalogFacetButton(button.name, button.values, button.active && button.name != "更多筛选")
 						}
 					})
 				}
 			})
-			ui.Row(c).Gap(gap).AlignItems(ui.Center).Children(func() {
-				ui.SearchField(c, &a.catalogState.query).Width(258).Placeholder("搜索名称、编号、工种")
-				a.catalogQuietButton(c, "重置", func() {
+			ui.Row().Style(s.Gap(gap), s.Align(s.Center)).Children(func() {
+				// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep a.catalogState.query in a *ui.Signal and pass it
+				ui.SearchField(&a.catalogState.query).Placeholder("搜索名称、编号、工种").Style(s.Width(258))
+				a.catalogQuietButton("重置", func() {
 					a.catalogState.selection = map[string]map[string]bool{}
 					a.catalogState.allOf = map[string]bool{}
 					a.catalogState.query = ""
@@ -627,15 +648,15 @@ func (a *nativeApp) catalogFilterCard(c *ui.Context) {
 					a.catalogState.descending = false
 					a.catalogState.scope = "全部"
 				})
-				a.catalogOutlineButton(c, "配置筛选", a.catalogTrigramIcon, func() { a.catalogState.configOpen = true })
+				a.catalogOutlineButton("配置筛选", a.catalogTrigramIcon, func() { a.catalogState.configOpen = true })
 			})
 		})
 	})
 }
 
-func (a *nativeApp) catalogFacetButton(c *ui.Context, name, values string, active bool) {
+func (a *nativeApp) catalogFacetButton(name, values string, active bool) {
 	if name == "更多筛选" {
-		a.catalogMoreButton(c)
+		a.catalogMoreButton()
 		return
 	}
 	bg := a.pal.paper
@@ -646,45 +667,53 @@ func (a *nativeApp) catalogFacetButton(c *ui.Context, name, values string, activ
 		border = a.pal.accent
 		text = a.pal.accent
 	}
-	b := ui.ButtonBase(c).Height(34).Padding(7, 11).Radius(8).Border(1, border).Background(bg).
-		AlignItems(ui.Center).Gap(8).Children(func() {
-		ui.Text(c, name).FontSize(13).TextColor(text).NoWrap()
+	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Height(34), s.Padding(7, 11), s.Radius(8), s.BorderWidth(1), s.BorderColor(border), s.Background(bg), s.Align(s.Center), s.Gap(8)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(name).Style(s.FontSize(13), s.TextColor(text), s.NoWrap(true))
 		if values != "" {
-			ui.Text(c, values).FontSize(13).Bold().TextColor(text).NoWrap()
+			// TODO(mygo 1.0): .TextColor(text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(values).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(text), s.NoWrap(true))
 		}
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() && !active {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		a.catalogOpenFilter(name)
-	}
+	})
 }
 
 // catalogMoreButton 是旧版 .filter-more：quiet 样式、无边框，文案在
 // 「更多筛选 / 收起筛选」之间切换，右侧是 6px 描边折角箭头，展开时翻 225°。
-func (a *nativeApp) catalogMoreButton(c *ui.Context) {
+func (a *nativeApp) catalogMoreButton() {
 	open := a.catalogState.showMore
 	label := "更多筛选"
 	if open {
 		label = "收起筛选"
 	}
-	b := ui.ButtonBase(c).Height(34).Padding(7, 11).Radius(8).Background(ui.RGBA(0, 0, 0, 0)).
-		AlignItems(ui.Center).Gap(7).Children(func() {
-		ui.Text(c, label).FontSize(13).TextColor(a.pal.muted).NoWrap()
-		a.catalogChevron(c, open)
+	b := ui.ButtonBase().Style(s.Height(34), s.Padding(7, 11), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Gap(7)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
+		a.catalogChevron(open)
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.catalogState.showMore, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
 		a.catalogState.showMore = !open
-	}
+	})
 }
 
 // catalogChevron 画 6px 的折角箭头：关闭时朝下，展开时朝上。
-func (a *nativeApp) catalogChevron(c *ui.Context, open bool) {
-	ui.Box(c).Size(6, 6).Draw(func(p *ui.Painter, r ui.Rect) {
+func (a *nativeApp) catalogChevron(open bool) {
+	ui.Box().Size(6, 6).Draw(func(p *ui.Painter, r ui.Rect) {
 		thickness := float32(1.5)
 		length := float32(4.4)
 		cx, cy := r.X+r.W/2, r.Y+r.H/2
@@ -698,7 +727,7 @@ func (a *nativeApp) catalogChevron(c *ui.Context, open bool) {
 				x = cx + 1.2
 			}
 			px, py := x, cy
-			p.Transform(ui.Rotation(angle), px, py, func() {
+			p.Transform(ui.Rotation(angle).Around(px, py), func() {
 				p.Fill(ui.Rect{X: px - length/2, Y: py - thickness/2, W: length, H: thickness},
 					a.pal.muted, thickness/2)
 			})
@@ -707,54 +736,64 @@ func (a *nativeApp) catalogChevron(c *ui.Context, open bool) {
 }
 
 // catalogQuietButton 是旧版 .quiet：透明底透明边、muted 字、padding 8/11、hover 出灰底。
-func (a *nativeApp) catalogQuietButton(c *ui.Context, label string, action func()) {
-	b := ui.ButtonBase(c).Height(34).Padding(0, 11).Radius(8).Background(ui.RGBA(0, 0, 0, 0)).
-		AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(13).TextColor(a.pal.muted)
+func (a *nativeApp) catalogQuietButton(label string, action func()) {
+	b := ui.ButtonBase().Style(s.Height(34), s.Padding(0, 11), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.muted))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		action()
-	}
+	})
 }
 
 // catalogOutlineButton 是旧版 .outline：白底细边、墨色字；带 icon 的按钮把图标画出来，
 // 不依赖字体里有没有 ☷ 这类符号。
-func (a *nativeApp) catalogOutlineButton(c *ui.Context, label string, icon func(*ui.Context), action func()) {
-	b := ui.ButtonBase(c).Height(34).Padding(0, 11).Radius(8).Border(1, a.pal.line).
-		Background(a.pal.paper).AlignItems(ui.Center).Gap(7).Children(func() {
+func (a *nativeApp) catalogOutlineButton(label string, icon func(*ui.Context), action func()) {
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Height(34), s.Padding(0, 11), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Gap(7)).Children(func() {
 		if icon != nil {
-			icon(c)
+			icon()
 		}
-		ui.Text(c, label).FontSize(13).TextColor(a.pal.ink).NoWrap()
+		// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.NoWrap(true))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		action()
-	}
+	})
 }
 
 // catalogDirectionButton 是旧版 .outline.direction：36 宽、34 高的方形描边按钮。
-func (a *nativeApp) catalogDirectionButton(c *ui.Context, label string, action func()) {
-	b := ui.ButtonBase(c).Width(36).Height(34).Padding(0).Radius(8).Border(1, a.pal.line).
-		Background(a.pal.paper).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(13).TextColor(a.pal.ink).NoWrap()
+func (a *nativeApp) catalogDirectionButton(label string, action func()) {
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Width(36), s.Height(34), s.Padding(0), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.NoWrap(true))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		action()
-	}
+	})
 }
 
 // catalogTrigramIcon 是旧版配置按钮前的 ☷：三条断开的横线。
-func (a *nativeApp) catalogTrigramIcon(c *ui.Context) {
-	ui.Box(c).Size(14, 14).Draw(func(p *ui.Painter, r ui.Rect) {
+func (a *nativeApp) catalogTrigramIcon() {
+	ui.Box().Size(14, 14).Draw(func(p *ui.Painter, r ui.Rect) {
 		thickness := float32(1.2)
 		segment := r.W * 0.34
 		gap := r.W * 0.30
@@ -767,7 +806,7 @@ func (a *nativeApp) catalogTrigramIcon(c *ui.Context) {
 }
 
 // catalogResultBar 是结果栏：标题 + 计数 + 全部/已开/未开，右侧排序与视图切换。
-func (a *nativeApp) catalogResultBar(c *ui.Context, found int) {
+func (a *nativeApp) catalogResultBar(found int) {
 	all, unlocked, locked, available := a.catalogScopeCounts()
 	if !available {
 		a.catalogState.scope = "全部"
@@ -798,26 +837,31 @@ func (a *nativeApp) catalogResultBar(c *ui.Context, found int) {
 		}
 	}
 
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(14).Children(func() {
-		ui.Text(c, "奇波一览").FontSize(22).Bold().NoWrap()
-		ui.Text(c, fmt.Sprintf("%d / %d 只", found, scopeTotal)).FontSize(13).TextColor(a.pal.muted).NoWrap()
-		a.catalogSegmented(c, &scopeIndex, scopeItems)
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(14)).Children(func() {
+		ui.Text("奇波一览").Style(s.FontSize(22), s.FontWeight(s.Bold), s.NoWrap(true))
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Textf("%d / %d 只", found, scopeTotal).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
+		a.catalogSegmented(&scopeIndex, scopeItems)
 		if !available {
 			scopeIndex = 0
 		}
 		a.catalogState.scope = nativeCatalogScopes[scopeIndex]
 
-		ui.Box(c).Grow(1)
+		ui.Box().Style(s.Grow(1))
 
-		ui.Select(c, &a.catalogState.strength, nativeCatalogStrengthModes).Width(168)
-		ui.Select(c, &a.catalogState.sortKey, nativeCatalogSortKeys).Width(150)
+		// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep a.catalogState.strength in a *ui.Signal and pass it
+		ui.Select(&a.catalogState.strength, nativeCatalogStrengthModes).Style(s.Width(168))
+		// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep a.catalogState.sortKey in a *ui.Signal and pass it
+		ui.Select(&a.catalogState.sortKey, nativeCatalogSortKeys).Style(s.Width(150))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if spec := nativeCatalogSortSpec(a.catalogState.sortKey); spec != nil {
 			options := []string{"自动"}
 			options = append(options, a.catalogFacetValues(spec.Facet, "不可骑乘")...)
 			if !nativeContains(options, a.catalogState.sortScope) {
 				a.catalogState.sortScope = "自动"
 			}
-			ui.Select(c, &a.catalogState.sortScope, options).Width(150)
+			// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep a.catalogState.sortScope in a *ui.Signal and pass it
+			ui.Select(&a.catalogState.sortScope, options).Style(s.Width(150))
 		}
 		if !nativeContains(nativeCatalogSortKeys, a.catalogState.sortKey) {
 			a.catalogState.sortKey = "图鉴编号"
@@ -829,8 +873,8 @@ func (a *nativeApp) catalogResultBar(c *ui.Context, found int) {
 		if a.catalogState.descending {
 			arrow = "↓"
 		}
-		a.catalogDirectionButton(c, arrow, func() { a.catalogState.descending = !a.catalogState.descending })
-		a.catalogSegmented(c, &a.catalogState.view, []catalogSegment{{Label: "卡片"}, {Label: "列表"}})
+		a.catalogDirectionButton(arrow, func() { a.catalogState.descending = !a.catalogState.descending })
+		a.catalogSegmented(&a.catalogState.view, []catalogSegment{{Label: "卡片"}, {Label: "列表"}})
 	})
 }
 
@@ -869,7 +913,9 @@ func (a *nativeApp) catalogFacetValues(facet, exclude string) []string {
 
 // catalogGrid 按行铺卡片。用 Scroll 而不是虚拟 List：List 量到的高度是整窗，
 // 在自己的容器里会被上下居中，首行美术区就被顶出去了。
-func (a *nativeApp) catalogGrid(c *ui.Context, items []nativeCatalogItem) {
+func (a *nativeApp) catalogGrid(items []nativeCatalogItem) {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, _ := c.Size()
 	avail := width - 72
 	const gap float32 = 12
@@ -881,13 +927,14 @@ func (a *nativeApp) catalogGrid(c *ui.Context, items []nativeCatalogItem) {
 		columns = 6
 	}
 	cardWidth := (avail - float32(columns-1)*gap) / float32(columns)
-	ui.Scroll(c).Grow(1).Children(func() {
-		ui.Column(c).FillWidth().Gap(gap).Padding(2, 0, 10, 0).Children(func() {
+	ui.ScrollView().Style(s.Grow(1)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(gap), s.Padding(2, 0, 10, 0)).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for start := 0; start < len(items); start += columns {
 				begin := start
-				ui.Row(c).FillWidth().Gap(gap).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 					for i := begin; i < begin+columns && i < len(items); i++ {
-						a.catalogCard(c, &items[i], cardWidth)
+						a.catalogCard(&items[i], cardWidth)
 					}
 				})
 			}
@@ -895,10 +942,10 @@ func (a *nativeApp) catalogGrid(c *ui.Context, items []nativeCatalogItem) {
 	})
 }
 
-func (a *nativeApp) catalogCard(c *ui.Context, item *nativeCatalogItem, width float32) {
+func (a *nativeApp) catalogCard(item *nativeCatalogItem, width float32) {
 	model := a.catalogCardModel(item)
 	model.Badges = a.catalogTierBadges(item)
-	a.cardView(c, model, width, a.catalogState.selected == item.ID, func() {
+	a.cardView(model, width, a.catalogState.selected == item.ID, func() {
 		a.catalogState.selected = item.ID
 		a.catalogState.detailOpen = true
 	})
@@ -926,7 +973,7 @@ func (a *nativeApp) catalogTierBadges(item *nativeCatalogItem) []cardBadgeModel 
 }
 
 // catalogTable 是「列表」视图：旧版那张七列表格，选了排序字段时右侧多一列数值。
-func (a *nativeApp) catalogTable(c *ui.Context, items []nativeCatalogItem) {
+func (a *nativeApp) catalogTable(items []nativeCatalogItem) {
 	spec := nativeCatalogSortSpec(a.catalogState.sortKey)
 	const (
 		colNumber = 60
@@ -936,109 +983,122 @@ func (a *nativeApp) catalogTable(c *ui.Context, items []nativeCatalogItem) {
 		colDuel   = 130
 		colLabor  = 120
 	)
-	ui.Scroll(c).Grow(1).Children(func() {
-		ui.Column(c).FillWidth().Children(func() {
-			ui.Row(c).FillWidth().Height(34).Padding(0, 8).Gap(10).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).
-				BorderColor(a.pal.line).Children(func() {
-				a.catalogCellText(c, "编号", colNumber, true)
-				a.catalogCellText(c, "名称", colName, true)
-				a.catalogCellText(c, "强度", colTier, true)
-				a.catalogCellText(c, "元素", colElem, true)
-				a.catalogCellText(c, "对决标签", colDuel, true)
-				a.catalogCellText(c, "家园工种", colLabor, true)
-				a.catalogCellText(c, "捕捉地图", 0, true)
+	ui.ScrollView().Style(s.Grow(1)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Padding(0, 8), s.Gap(10), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+				a.catalogCellText("编号", colNumber, true)
+				a.catalogCellText("名称", colName, true)
+				a.catalogCellText("强度", colTier, true)
+				a.catalogCellText("元素", colElem, true)
+				a.catalogCellText("对决标签", colDuel, true)
+				a.catalogCellText("家园工种", colLabor, true)
+				a.catalogCellText("捕捉地图", 0, true)
 				if spec != nil {
-					a.catalogCellText(c, a.catalogState.sortKey, 96, true)
+					a.catalogCellText(a.catalogState.sortKey, 96, true)
 				}
 			})
 			for i := range items {
-				a.catalogTableRow(c, &items[i], spec, colNumber, colName, colTier, colElem, colDuel, colLabor)
+				a.catalogTableRow(&items[i], spec, colNumber, colName, colTier, colElem, colDuel, colLabor)
 			}
-			ui.Box(c).FillWidth().Height(10)
+			ui.Box().Style(s.Width(s.Fill), s.Height(10))
 		})
 	})
 }
 
-func (a *nativeApp) catalogCellText(c *ui.Context, text string, width float32, header bool) {
+func (a *nativeApp) catalogCellText(text string, width float32, header bool) {
 	if width > 0 {
-		ui.Box(c).Width(width).Children(func() {
+		ui.Box().Style(s.Width(width)).Children(func() {
 			if header {
-				ui.Text(c, text).FontSize(11).TextColor(a.pal.muted).Ellipsis(text)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(text).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Ellipsis(text))
 				return
 			}
-			ui.Text(c, text).FontSize(12).Ellipsis(text)
+			ui.Text(text).Style(s.FontSize(12), s.Ellipsis(text))
 		})
 		return
 	}
 	if header {
-		ui.Text(c, text).FontSize(11).TextColor(a.pal.muted).Grow(1)
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Grow(1))
 		return
 	}
-	ui.Text(c, text).FontSize(12).Grow(1).Ellipsis(text)
+	ui.Text(text).Style(s.FontSize(12), s.Grow(1), s.Ellipsis(text))
 }
 
-func (a *nativeApp) catalogTableRow(c *ui.Context, item *nativeCatalogItem, spec *nativeCatalogSort, colNumber, colName, colTier, colElem, colDuel, colLabor float32) {
+func (a *nativeApp) catalogTableRow(item *nativeCatalogItem, spec *nativeCatalogSort, colNumber, colName, colTier, colElem, colDuel, colLabor float32) {
 	selected := a.catalogState.selected == item.ID
-	b := ui.ButtonBase(c).FillWidth().Height(42).Padding(0, 8).Background(a.pal.paper).
-		BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).AlignItems(ui.Center).Gap(10).Children(func() {
-		ui.Box(c).Width(colNumber).Children(func() {
-			ui.Text(c, item.Number).FontSize(12).TextColor(a.pal.muted).NoWrap()
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(42), s.Padding(0, 8), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(10), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+		ui.Box().Style(s.Width(colNumber)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 		})
-		ui.Box(c).Width(colName).Clip().Children(func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				a.image(c, nativeCatalogArtPath(*item), 26, 26, nativeInitial(item.Name))
-				ui.Text(c, item.Name).FontSize(13).Bold().Ellipsis(item.Name)
+		ui.Box().Style(s.Width(colName), s.Overflow(s.Clip)).Children(func() {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				a.image(nativeCatalogArtPath(*item), 26, 26, nativeInitial(item.Name))
+				// TODO(mygo 1.0): .Ellipsis(item.Name) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(item.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(item.Name))
 			})
 		})
-		ui.Box(c).Width(colTier).Children(func() {
+		ui.Box().Style(s.Width(colTier)).Children(func() {
 			badges := a.catalogTierBadges(item)
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(badges) == 0 {
-				ui.Text(c, "—").FontSize(12).TextColor(a.pal.muted)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("—").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				return
 			}
-			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
 				for _, badge := range badges {
-					a.cardBadgeModel(c, badge)
+					a.cardBadgeModel(badge)
 				}
 			})
 		})
-		a.catalogCellText(c, nativeJoin(item.Facets["元素"], " · "), colElem, false)
-		a.catalogCellText(c, nativeJoin(item.Facets["对决标签"], " · "), colDuel, false)
-		a.catalogCellText(c, nativeJoin(item.Facets["家园工种"], " · "), colLabor, false)
-		a.catalogCellText(c, fallback(nativeJoin(item.Facets["捕捉地图"], " · "), "—"), 0, false)
+		a.catalogCellText(nativeJoin(item.Facets["元素"], " · "), colElem, false)
+		a.catalogCellText(nativeJoin(item.Facets["对决标签"], " · "), colDuel, false)
+		a.catalogCellText(nativeJoin(item.Facets["家园工种"], " · "), colLabor, false)
+		a.catalogCellText(fallback(nativeJoin(item.Facets["捕捉地图"], " · "), "—"), 0, false)
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if spec != nil {
 			text := "—"
 			if value, ok := a.catalogScore(item); ok {
 				text = nativeFloat(value)
 			}
-			ui.Box(c).Width(96).Children(func() {
-				ui.Text(c, text).FontSize(12).NoWrap()
+			ui.Box().Style(s.Width(96)).Children(func() {
+				ui.Text(text).Style(s.FontSize(12), s.NoWrap(true))
 			})
 		}
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.catalogState.selected, a.catalogState.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
 		a.catalogState.selected = item.ID
 		a.catalogState.detailOpen = true
-	}
+	})
 	_ = selected
 }
 
 // catalogDetailContent 是图鉴详情的正文，图鉴详情弹层和星结补漏的弹层共用。
-func (a *nativeApp) catalogDetailContent(c *ui.Context, item *nativeCatalogItem) {
-	a.detailHeader(c, nativeCatalogArtPath(*item), item.Name, "#"+item.Number, nativeInitial(item.Name))
-	ui.Scroll(c).Grow(1).Children(func() {
-		ui.Column(c).Gap(10).Children(func() {
+func (a *nativeApp) catalogDetailContent(item *nativeCatalogItem) {
+	a.detailHeader(nativeCatalogArtPath(*item), item.Name, "#"+item.Number, nativeInitial(item.Name))
+	ui.ScrollView().Style(s.Grow(1)).Children(func() {
+		ui.Column().Style(s.Gap(10)).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, key := range nativeCatalogFacetOrder {
 				values := item.Facets[key]
 				if len(values) == 0 {
 					continue
 				}
-				ui.Column(c).Gap(3).Children(func() {
-					ui.Text(c, key).FontSize(10).TextColor(a.pal.muted)
-					ui.Text(c, nativeJoin(values, " · ")).FontSize(12).LineHeight(1.45)
+				ui.Column().Style(s.Gap(3)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(key).Style(s.FontSize(10), s.TextColor(a.pal.muted))
+					ui.Text(nativeJoin(values, " · ")).Style(s.FontSize(12), s.LineHeight(1.45))
 				})
 			}
 		})

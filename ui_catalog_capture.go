@@ -10,6 +10,7 @@ import (
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -352,32 +353,32 @@ func (a *nativeApp) captureDraw(p *ui.Painter, rect ui.Rect, crop *captureCrop, 
 		p.Image(bmp, rect, ui.Cover)
 		scaleX := rect.W / float32(crop.w)
 		scaleY := rect.H / float32(crop.h)
-		dot := func(cx, cy, radius float32, color ui.Color, label string, labelSize float32) {
+		dot := func(cx, cy, radius float32, color s.Color, label string, labelSize float32) {
 			p.Fill(ui.Rect{X: cx - radius, Y: cy - radius, W: radius * 2, H: radius * 2},
-				ui.RGBA(255, 255, 255, 1), radius)
+				s.RGBA(255, 255, 255, 1), radius)
 			inner := radius - 2
 			p.Fill(ui.Rect{X: cx - inner, Y: cy - inner, W: inner * 2, H: inner * 2},
 				color, inner)
 			if label == "" {
 				return
 			}
-			span := ui.Span{Text: label, Size: labelSize, Weight: 700, Color: ui.RGBA(255, 255, 255, 1)}
+			span := ui.Span{Text: label, Style: s.Of(s.FontSize(labelSize), s.FontWeight(700), s.TextColor(s.RGBA(255, 255, 255, 1)))}
 			width, height := p.MeasureText(radius*3, span)
 			p.RichText(cx-width/2, cy-height/2, radius*3, span)
 		}
 		if crop.landmark != nil {
 			lx := rect.X + float32(crop.landmark.x-crop.x)*scaleX
 			ly := rect.Y + float32(crop.landmark.y-crop.y)*scaleY
-			dot(lx, ly, dotRadius-1.5, ui.Hex("#2f6fd0"), "", 0)
+			dot(lx, ly, dotRadius-1.5, s.Hex("#2f6fd0"), "", 0)
 			if showLabel {
-				span := ui.Span{Text: crop.landmark.name, Size: 14, Weight: 600, Color: a.pal.ink}
+				span := ui.Span{Text: crop.landmark.name, Style: s.Of(s.FontSize(14), s.FontWeight(600), s.TextColor(a.pal.ink))}
 				width, height := p.MeasureText(160, span)
 				bx := lx + dotRadius + 4
 				if bx+width+8 > rect.X+rect.W {
 					bx = lx - dotRadius - 4 - width - 8
 				}
 				by := ly - height/2
-				p.Fill(ui.Rect{X: bx - 4, Y: by - 2, W: width + 8, H: height + 4}, ui.RGBA(255, 255, 255, 0.92), 4)
+				p.Fill(ui.Rect{X: bx - 4, Y: by - 2, W: width + 8, H: height + 4}, s.RGBA(255, 255, 255, 0.92), 4)
 				p.RichText(bx, by, width+8, span)
 			}
 		}
@@ -393,88 +394,94 @@ func (a *nativeApp) captureDraw(p *ui.Painter, rect ui.Rect, crop *captureCrop, 
 			if len(marker.labels) > 1 {
 				size = radius + 0.5
 			}
-			dot(mx, my, radius, ui.Hex("#cf372f"), label, size)
+			dot(mx, my, radius, s.Hex("#cf372f"), label, size)
 		}
 	})
 }
 
 // catalogDetailCapture 是「捕捉点位」分区：每个地区一张卡，卡里是局部地图和点位列。
-func (a *nativeApp) catalogDetailCapture(c *ui.Context, item *nativeCatalogItem) bool {
+func (a *nativeApp) catalogDetailCapture(item *nativeCatalogItem) bool {
 	groups := a.capturePoints[item.ID]
 	if len(groups) == 0 {
 		return false
 	}
-	a.catalogSectionTitle(c, "捕捉点位")
-	ui.Text(c, "公测地图候选点，坐标为候选记录，实际出现受刷新和解锁条件影响。").
-		FontSize(13).TextColor(a.pal.muted).Margin(-3, 0, 10, 0)
+	a.catalogSectionTitle("捕捉点位")
+	// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text("公测地图候选点，坐标为候选记录，实际出现受刷新和解锁条件影响。").
+		Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Margin(-3, 0, 10, 0))
 	for _, group := range groups {
-		a.captureRegionCard(c, item, group)
+		a.captureRegionCard(item, group)
 	}
-	ui.Box(c).FillWidth().Height(24)
+	ui.Box().Style(s.Width(s.Fill), s.Height(24))
 	return true
 }
 
-func (a *nativeApp) captureRegionCard(c *ui.Context, item *nativeCatalogItem, group nativeCaptureGroup) {
+func (a *nativeApp) captureRegionCard(item *nativeCatalogItem, group nativeCaptureGroup) {
 	refs := capturePointRefs(group.Points)
-	ui.Column(c).FillWidth().Border(1, a.pal.line).Radius(10).Padding(11).
-		Margin(0, 0, 8, 0).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Start).Justify(ui.SpaceBetween).Gap(10).
-			Margin(0, 0, 8, 0).Children(func() {
-			ui.Column(c).Gap(2).Children(func() {
-				ui.Text(c, group.Name).FontSize(13).Bold().NoWrap()
-				ui.Text(c, fmt.Sprintf("%d 个点位", len(group.Points))).FontSize(11).TextColor(a.pal.muted)
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(10), s.Padding(11), s.Margin(0, 0, 8, 0)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(10), s.Margin(0, 0, 8, 0)).Children(func() {
+			ui.Column().Style(s.Gap(2)).Children(func() {
+				ui.Text(group.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.NoWrap(true))
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Textf("%d 个点位", len(group.Points)).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 			})
 		})
 
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(refs) > 0 {
-			ui.Column(c).FillWidth().Gap(8).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 				for _, cluster := range captureClusters(refs) {
 					crop := a.captureCropFor(group.MapID, cluster)
 					if crop == nil {
 						continue
 					}
-					a.capturePreviewButton(c, item, group, crop)
+					a.capturePreviewButton(item, group, crop)
 				}
 			})
 		}
 
-		a.capturePointList(c, item, group)
+		a.capturePointList(item, group)
 	})
 }
 
 // capturePreviewButton 是 340×217 的局部地图缩略图，点开看大图。
-func (a *nativeApp) capturePreviewButton(c *ui.Context, item *nativeCatalogItem, group nativeCaptureGroup, crop *captureCrop) {
-	button := ui.ButtonBase(c).Width(captureThumbW).Height(captureThumbH).Padding(0).
-		Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Clip().Children(func() {
-		ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
+func (a *nativeApp) capturePreviewButton(item *nativeCatalogItem, group nativeCaptureGroup, crop *captureCrop) {
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	button := ui.ButtonBase().Style(s.Width(captureThumbW), s.Height(captureThumbH), s.Padding(0), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Overflow(s.Clip)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(func(p *ui.Painter, r ui.Rect) {
 			a.captureDraw(p, r, crop, 8, false)
 		})
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if button.Hovered() {
+		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		button.BorderColor(a.pal.accent)
 	}
-	if button.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.catalogState.mapOpen, a.catalogState.mapPreview, a.catalogState.mapTitle, a.catalogState.mapMeta, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	button.OnClick(func() {
 		a.catalogState.mapOpen = true
 		a.catalogState.mapPreview = crop
 		a.catalogState.mapTitle = item.Name + " · " + group.Name
 		a.catalogState.mapMeta = fmt.Sprintf("%d 个点位", len(crop.points))
-	}
+	})
 }
 
 // capturePointList 列点位卡片：先放 6 个，多的收在「展开其余」后面。
-func (a *nativeApp) capturePointList(c *ui.Context, item *nativeCatalogItem, group nativeCaptureGroup) {
+func (a *nativeApp) capturePointList(item *nativeCatalogItem, group nativeCaptureGroup) {
 	key := item.ID + "|" + group.Name
 	expanded := a.catalogState.captureExpanded != nil && a.catalogState.captureExpanded[key]
 	limit := len(group.Points)
 	if !expanded && limit > captureListLimit {
 		limit = captureListLimit
 	}
-	ui.Column(c).FillWidth().Gap(8).Margin(10, 0, 0, 0).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(8), s.Margin(10, 0, 0, 0)).Children(func() {
 		for i := 0; i < limit; i += 2 {
-			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Start).Children(func() {
-				a.capturePointCell(c, item, group, i)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
+				a.capturePointCell(item, group, i)
 				if i+1 < limit {
-					a.capturePointCell(c, item, group, i+1)
+					a.capturePointCell(item, group, i+1)
 				}
 			})
 		}
@@ -484,40 +491,52 @@ func (a *nativeApp) capturePointList(c *ui.Context, item *nativeCatalogItem, gro
 		if expanded {
 			label = "收起点位"
 		}
-		ui.Row(c).FillWidth().Justify(ui.Center).Margin(10, 0, 0, 0).Children(func() {
-			more := ui.ButtonBase(c).Padding(5, 12).Radius(8).Background(ui.Transparent).Children(func() {
-				ui.Text(c, label).FontSize(12).TextColor(a.pal.muted)
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Margin(10, 0, 0, 0)).Children(func() {
+			more := ui.ButtonBase().Style(s.Padding(5, 12), s.Radius(8), s.Background(s.Transparent)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if more.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				more.Background(a.pal.hover)
 			}
-			if more.Clicked() {
+			// TODO(mygo 1.0): this handler changes a.catalogState.captureExpanded, a.catalogState.captureExpanded[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			more.OnClick(func() {
 				if a.catalogState.captureExpanded == nil {
 					a.catalogState.captureExpanded = map[string]bool{}
 				}
 				a.catalogState.captureExpanded[key] = !expanded
-			}
+			})
 		})
 	}
 }
 
-func (a *nativeApp) capturePointCell(c *ui.Context, item *nativeCatalogItem, group nativeCaptureGroup, index int) {
+func (a *nativeApp) capturePointCell(item *nativeCatalogItem, group nativeCaptureGroup, index int) {
 	point := group.Points[index]
-	ui.Box(c).Grow(1).Border(1, a.pal.line).Radius(9).Background(a.pal.paper).
-		Padding(8, 10).Children(func() {
-		ui.Column(c).FillWidth().Gap(3).Children(func() {
-			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Box(c).Height(18).MinWidth(18).Radius(5).Background(a.pal.surface).Center().
-					Padding(0, 4).Children(func() {
-					ui.Text(c, fmt.Sprintf("%d", index+1)).FontSize(11).Bold().TextColor(a.pal.muted)
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Grow(1), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(9), s.Background(a.pal.paper), s.Padding(8, 10)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(3)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+				// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(s.Height(18), s.MinWidth(18), s.Radius(5), s.Background(a.pal.surface), s.Align(s.Center), s.Justify(s.Center), s.Padding(0, 4)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Textf("%d", index+1).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
 				})
-				ui.Text(c, capturePositionText(point)).FontSize(12.5).Bold().NoWrap().Ellipsis(capturePositionText(point))
+				// TODO(mygo 1.0): .Ellipsis(capturePositionText(point)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(capturePositionText(point)).Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.NoWrap(true), s.Ellipsis(capturePositionText(point)))
 			})
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if point.Type != "" && point.Type != "可捕捉奇波" && point.Type != item.Name {
-				ui.Text(c, point.Type).FontSize(11).TextColor(a.pal.muted).Ellipsis(point.Type)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Ellipsis(point.Type) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(point.Type).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Ellipsis(point.Type))
 			}
 			if point.Appearance != "" {
-				ui.Text(c, point.Appearance).FontSize(11).TextColor(a.pal.muted).Ellipsis(point.Appearance)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Ellipsis(point.Appearance) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(point.Appearance).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Ellipsis(point.Appearance))
 			}
 		})
 	})
@@ -535,25 +554,26 @@ func capturePositionText(point nativeCapturePoint) string {
 }
 
 // catalogMapDialog 是点缩略图后的大图弹窗：1060 宽，标题、画布、来源三段。
-func (a *nativeApp) catalogMapDialog(c *ui.Context, panel ui.Element) {
+func (a *nativeApp) catalogMapDialog(panel ui.Element) {
 	const panelW = 1060
 	panel.Width(panelW).Padding(0).Radius(18).Background(a.pal.paper).Clip().
-		Shadow(0, 12, 36, 0, ui.RGBA(0, 0, 0, 0.32)).Children(func() {
-		ui.Row(c).FillWidth().Padding(14, 16, 10, 16).AlignItems(ui.Start).Gap(12).Children(func() {
-			ui.Column(c).Grow(1).Gap(3).Children(func() {
-				ui.Text(c, a.catalogState.mapTitle).FontSize(17).Bold()
-				ui.Text(c, a.catalogState.mapMeta).FontSize(12).TextColor(a.pal.muted)
+		Shadow(0, 12, 36, 0, s.RGBA(0, 0, 0, 0.32)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Padding(14, 16, 10, 16), s.Align(s.Start), s.Gap(12)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Gap(3)).Children(func() {
+				ui.Text(a.catalogState.mapTitle).Style(s.FontSize(17), s.FontWeight(s.Bold))
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(a.catalogState.mapMeta).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
-			a.catalogCloseButton(c, func() { a.catalogState.mapOpen = false })
+			a.catalogCloseButton(func() { a.catalogState.mapOpen = false })
 		})
-		ui.Box(c).FillWidth().Padding(0, 16).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 16)).Children(func() {
 			crop := a.catalogState.mapPreview
-			ui.Box(c).Width(captureViewWidth).Height(captureViewHeight).Radius(10).Clip().
-				Background(a.pal.surface).Draw(func(p *ui.Painter, r ui.Rect) {
+			// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Width(captureViewWidth), s.Height(captureViewHeight), s.Radius(10), s.Overflow(s.Clip), s.Background(a.pal.surface)).Draw(func(p *ui.Painter, r ui.Rect) {
 				a.captureDraw(p, r, crop, 12, true)
 			})
 		})
-		ui.Text(c, "底图与点位：内置地图数据").FontSize(12).TextColor(a.pal.muted).
-			Padding(9, 16, 14, 16)
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("底图与点位：内置地图数据").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(9, 16, 14, 16))
 	})
 }

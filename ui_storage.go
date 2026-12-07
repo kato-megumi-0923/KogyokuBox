@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -35,7 +36,8 @@ func (a *nativeApp) filteredStorageRows() []nativeStorageRow {
 	return out
 }
 
-func (a *nativeApp) storagePage(c *ui.Context) {
+func (a *nativeApp) storagePage() {
+	c := ui.Current()
 	rows := a.filteredStorageRows()
 	if a.storage.selected != "" {
 		visible := false
@@ -51,6 +53,7 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 		}
 	}
 
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, _ := c.Size()
 	detailMaxHeight := a.detailPanelMaxHeight()
 	avail := width - storagePagePad*2
@@ -71,40 +74,41 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 	}
 	cardWidth := (leftWidth - float32(columns-1)*storageCardGap) / float32(columns)
 
-	ui.Scroll(c).Fill().Children(func() {
-		ui.Column(c).FillWidth().Padding(14, storagePagePad, 48, storagePagePad).Gap(16).Children(func() {
-			a.storageHeader(c)
-			a.storageSummary(c)
-			a.storageToolbar(c)
-			ui.Row(c).FillWidth().Gap(storageDetailGap).AlignItems(ui.Start).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
+	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(14, storagePagePad, 48, storagePagePad), s.Gap(16)).Children(func() {
+			a.storageHeader()
+			a.storageSummary()
+			a.storageToolbar()
+			ui.Row().Style(s.Width(s.Fill), s.Gap(storageDetailGap), s.Align(s.Start)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					switch {
 					case a.inventory == nil:
-						a.storageEmptyNotice(c, a.storageEmptyMessage())
+						a.storageEmptyNotice(a.storageEmptyMessage())
 					case len(rows) == 0:
-						a.storageEmptyNotice(c, "没有匹配的物品。")
+						a.storageEmptyNotice("没有匹配的物品。")
 					case a.storage.mode == 1:
-						a.storageTable(c, rows, leftWidth)
+						a.storageTable(rows, leftWidth)
 					default:
-						a.storageGrid(c, rows, columns, cardWidth)
+						a.storageGrid(rows, columns, cardWidth)
 					}
 				})
 				if a.storage.detailOpen {
-					a.storageDetail(c, rows, detailWidth, detailMaxHeight)
+					a.storageDetail(rows, detailWidth, detailMaxHeight)
 				}
 			})
 		})
 	})
 }
 
-func (a *nativeApp) storageHeader(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.End).Padding(8, 0, 0, 0).Children(func() {
-		ui.SearchField(c, &a.storage.query).Width(280).Placeholder("搜索库存物品")
+func (a *nativeApp) storageHeader() {
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End), s.Padding(8, 0, 0, 0)).Children(func() {
+		// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep a.storage.query in a *ui.Signal and pass it
+		ui.SearchField(&a.storage.query).Placeholder("搜索库存物品").Style(s.Width(280))
 	})
 }
 
 // storageSummary 是旧版那条概览横条：数值 + 标签，中间竖线分隔。
-func (a *nativeApp) storageSummary(c *ui.Context) {
+func (a *nativeApp) storageSummary() {
 	total := 0.0
 	star := 0.0
 	for _, row := range a.storageRows {
@@ -140,29 +144,33 @@ func (a *nativeApp) storageSummary(c *ui.Context) {
 		starText = a.fmtCount(star)
 	}
 
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(16).Padding(8, 14).
-		Border(1, a.pal.line).Radius(12).Background(a.pal.paper).Clip().Children(func() {
-		a.storageStat(c, kinds, "种物品")
-		a.storageStat(c, totalText, "总件数")
-		a.storageStat(c, topText, "最多用途")
-		a.storageStat(c, starText, "星结卡")
-		ui.Text(c, "按件数 · 含种子仓").FontSize(12).TextColor(a.pal.muted).NoWrap().Ellipsis("按件数 · 含种子仓").Grow(1)
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(16), s.Padding(8, 14), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12), s.Background(a.pal.paper), s.Overflow(s.Clip)).Children(func() {
+		a.storageStat(kinds, "种物品")
+		a.storageStat(totalText, "总件数")
+		a.storageStat(topText, "最多用途")
+		a.storageStat(starText, "星结卡")
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("按件数 · 含种子仓").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis("按件数 · 含种子仓"), s.Grow(1))
 	})
 }
 
-func (a *nativeApp) storageStat(c *ui.Context, value, label string) {
-	ui.Row(c).AlignItems(ui.Baseline).Gap(6).Children(func() {
-		ui.Text(c, value).FontSize(15).Bold()
-		ui.Text(c, label).FontSize(12).TextColor(a.pal.muted).NoWrap()
+func (a *nativeApp) storageStat(value, label string) {
+	ui.Row().Style(s.Align(s.Baseline), s.Gap(6)).Children(func() {
+		ui.Text(value).Style(s.FontSize(15), s.FontWeight(s.Bold))
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 	})
-	ui.Box(c).Width(1).Height(16).Background(a.pal.line)
+	// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Width(1), s.Height(16), s.Background(a.pal.line))
 }
 
-func (a *nativeApp) storageToolbar(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Children(func() {
-		ui.ScrollHorizontal(c).Grow(1).Height(32).Children(func() {
-			ui.Row(c).Gap(6).Children(func() {
-				a.storageChip(c, "全部 "+a.fmtCount(a.totalStorageCount()), a.storage.group == "" || a.storage.group == "all", func() {
+func (a *nativeApp) storageToolbar() {
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
+		ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.Height(32)).Children(func() {
+			ui.Row().Style(s.Gap(6)).Children(func() {
+				a.storageChip("全部 "+a.fmtCount(a.totalStorageCount()), a.storage.group == "" || a.storage.group == "all", func() {
 					a.storage.group = "all"
 				})
 				for _, group := range nativeStorageGroupOrder {
@@ -171,18 +179,18 @@ func (a *nativeApp) storageToolbar(c *ui.Context) {
 						continue
 					}
 					g := group
-					a.storageChip(c, group+" "+a.fmtCount(count), a.storage.group == g, func() {
+					a.storageChip(group+" "+a.fmtCount(count), a.storage.group == g, func() {
 						a.storage.group = g
 					})
 				}
 			})
 		})
-		a.storageSegmented(c)
+		a.storageSegmented()
 	})
 }
 
 // storageChip 复刻家园页的胶囊 chip：纸白底、细边、选中 accent-soft。
-func (a *nativeApp) storageChip(c *ui.Context, label string, selected bool, action func()) {
+func (a *nativeApp) storageChip(label string, selected bool, action func()) {
 	background := a.pal.paper
 	border := a.pal.line
 	color := a.pal.muted
@@ -193,49 +201,62 @@ func (a *nativeApp) storageChip(c *ui.Context, label string, selected bool, acti
 		color = a.pal.accent
 		bold = true
 	}
-	b := ui.ButtonBase(c).Padding(5, 11).Radius(999).Background(background).Border(1, border).Children(func() {
-		text := ui.Text(c, label).FontSize(12.5).TextColor(color).NoWrap()
+	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		text := ui.Text(label).Style(s.FontSize(12.5), s.TextColor(color), s.NoWrap(true))
 		if bold {
+			// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
 			text.Bold()
 		}
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() && !selected {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		b.BorderColor(a.pal.accent).Background(a.pal.surface)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		action()
-	}
+	})
 }
 
-func (a *nativeApp) storageSegmented(c *ui.Context) {
-	a.homeSegmented(c, &a.storage.mode, []string{"卡片", "列表"})
+func (a *nativeApp) storageSegmented() {
+	a.homeSegmented(&a.storage.mode, []string{"卡片", "列表"})
 }
 
 // homeSegmented 是加工 / 仓库共用的「卡片 / 列表」分段控件。
-func (a *nativeApp) homeSegmented(c *ui.Context, mode *int, labels []string) {
-	ui.Row(c).Background(a.pal.paper).Border(1, a.pal.line).Radius(12).Padding(3).Gap(2).
-		AlignItems(ui.Center).AlignSelf(ui.Start).Children(func() {
+func (a *nativeApp) homeSegmented(mode *int, labels []string) {
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12), s.Padding(3), s.Gap(2), s.Align(s.Center), s.AlignSelf(s.Start)).Children(func() {
 		for i, label := range labels {
 			index := i
 			selected := *mode == index
 			textColor := a.pal.muted
-			background := ui.Transparent
+			background := s.Transparent
 			if selected {
 				textColor = a.pal.accent
 				background = a.pal.accentSoft
 			}
-			b := ui.ButtonBase(c).Padding(10, 14).Radius(9).Background(background).Children(func() {
-				text := ui.Text(c, label).FontSize(13).TextColor(textColor).NoWrap()
+			b := ui.ButtonBase().Style(s.Padding(10, 14), s.Radius(9), s.Background(background)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(textColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				text := ui.Text(label).Style(s.FontSize(13), s.TextColor(textColor), s.NoWrap(true))
 				if selected {
+					// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
 					text.Bold()
 				}
 			})
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if b.Hovered() && !selected {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				b.Background(a.pal.surface)
 			}
-			if b.Clicked() {
+			// TODO(mygo 1.0): this handler changes *mode, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			b.OnClick(func() {
 				*mode = index
-			}
+			})
 		}
 	})
 }
@@ -255,27 +276,29 @@ func (a *nativeApp) storageEmptyMessage() string {
 	return "还没有读到库存存档。"
 }
 
-func (a *nativeApp) storageEmptyNotice(c *ui.Context, message string) {
-	ui.Column(c).FillWidth().Padding(24, 0).Gap(6).Children(func() {
-		ui.Text(c, "—").FontSize(24).TextColor(a.pal.muted)
-		ui.Text(c, message).FontSize(12.5).TextColor(a.pal.muted)
+func (a *nativeApp) storageEmptyNotice(message string) {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(24, 0), s.Gap(6)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("—").Style(s.FontSize(24), s.TextColor(a.pal.muted))
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(message).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 	})
 }
 
-func (a *nativeApp) storageGrid(c *ui.Context, rows []nativeStorageRow, columns int, cardWidth float32) {
-	ui.Column(c).FillWidth().Gap(storageCardGap).Children(func() {
+func (a *nativeApp) storageGrid(rows []nativeStorageRow, columns int, cardWidth float32) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(storageCardGap)).Children(func() {
 		for start := 0; start < len(rows); start += columns {
 			begin := start
-			ui.Row(c).FillWidth().Gap(storageCardGap).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(storageCardGap)).Children(func() {
 				for i := begin; i < begin+columns && i < len(rows); i++ {
-					a.storageCard(c, &rows[i], cardWidth)
+					a.storageCard(&rows[i], cardWidth)
 				}
 			})
 		}
 	})
 }
 
-func (a *nativeApp) storageCard(c *ui.Context, row *nativeStorageRow, width float32) {
+func (a *nativeApp) storageCard(row *nativeStorageRow, width float32) {
 	selected := a.storage.selected == row.Item.Name
 	border := a.pal.line
 	background := a.pal.paper
@@ -283,104 +306,124 @@ func (a *nativeApp) storageCard(c *ui.Context, row *nativeStorageRow, width floa
 		border = a.pal.accent
 		background = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).Width(width).Height(storageCardHeight).Radius(12).Background(background).
-		Border(1, border).Padding(12).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
-		ui.Column(c).FillWidth().FillHeight().Justify(ui.SpaceBetween).Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Children(func() {
-				a.image(c, a.storageIcon(row), 38, 38, nativeInitial(row.Item.Name))
-				ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-					ui.Text(c, row.Item.Name).FontSize(13.5).Bold().Ellipsis(row.Item.Name)
-					ui.Text(c, row.Group+seedSuffix(row.FromSeed)).FontSize(11.5).TextColor(a.pal.muted).Ellipsis(row.Group + seedSuffix(row.FromSeed))
+	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Width(width), s.Height(storageCardHeight), s.Radius(12), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Padding(12), s.Align(s.Stretch), s.Justify(s.Start)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.SpaceBetween)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
+				a.image(a.storageIcon(row), 38, 38, nativeInitial(row.Item.Name))
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
+					// TODO(mygo 1.0): .Ellipsis(row.Item.Name) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(row.Item.Name).Style(s.FontSize(13.5), s.FontWeight(s.Bold), s.Ellipsis(row.Item.Name))
+					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Ellipsis(row.Group + seedSuffix(row.FromSeed)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(row.Group+seedSuffix(row.FromSeed)).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Ellipsis(row.Group+seedSuffix(row.FromSeed)))
 				})
 			})
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Text(c, a.fmtCount(row.Count)+" 件").FontSize(12).Bold().NoWrap()
-				ui.Box(c).Grow(1)
-				ui.Text(c, storageEllipsis(fallback(row.Usage, "—"), width-106, 11)).FontSize(11).TextColor(a.pal.muted).NoWrap()
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+				ui.Text(a.fmtCount(row.Count)+" 件").Style(s.FontSize(12), s.FontWeight(s.Bold), s.NoWrap(true))
+				ui.Box().Style(s.Grow(1))
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(storageEllipsis(fallback(row.Usage, "—"), width-106, 11)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
 			})
 		})
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() && !selected {
+		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		b.BorderColor(a.pal.line)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.storage.selected, a.storage.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
 		a.storage.selected = row.Item.Name
 		a.storage.detailOpen = true
-	}
+	})
 }
 
 // storageTable 是「列表」视图：物品 / 用途分组 / 数量 / 能用来做什么。
-func (a *nativeApp) storageTable(c *ui.Context, rows []nativeStorageRow, width float32) {
+func (a *nativeApp) storageTable(rows []nativeStorageRow, width float32) {
 	nameWidth := width * 0.36
 	groupWidth := width * 0.14
 	countWidth := width * 0.12
 	usageWidth := width - nameWidth - groupWidth - countWidth - 56
 
-	ui.Column(c).FillWidth().Background(a.pal.paper).Border(1, a.pal.line).
-		Radius(14).Clip().Children(func() {
-		ui.Row(c).FillWidth().Height(41).Padding(0).AlignItems(ui.Center).
-			BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-			a.storageHeaderCell(c, "物品", nameWidth, false)
-			a.storageHeaderCell(c, "用途分组", groupWidth, false)
-			a.storageHeaderCell(c, "数量", countWidth, true)
-			a.storageHeaderCell(c, "能用来做什么", usageWidth, false)
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
+		// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Width(s.Fill), s.Height(41), s.Padding(0), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+			a.storageHeaderCell("物品", nameWidth, false)
+			a.storageHeaderCell("用途分组", groupWidth, false)
+			a.storageHeaderCell("数量", countWidth, true)
+			a.storageHeaderCell("能用来做什么", usageWidth, false)
 		})
-		ui.Column(c).FillWidth().Children(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			for i := range rows {
-				a.storageTableRow(c, &rows[i], nameWidth, groupWidth, countWidth, usageWidth)
+				a.storageTableRow(&rows[i], nameWidth, groupWidth, countWidth, usageWidth)
 			}
 		})
 	})
 }
 
-func (a *nativeApp) storageHeaderCell(c *ui.Context, label string, width float32, right bool) {
-	ui.Box(c).Width(width).Padding(0, 14).Children(func() {
-		text := ui.Text(c, label).FontSize(12).TextColor(a.pal.muted).NoWrap()
+func (a *nativeApp) storageHeaderCell(label string, width float32, right bool) {
+	ui.Box().Style(s.Width(width), s.Padding(0, 14)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		text := ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 		if right {
-			text.TextAlign(ui.End)
+			// TODO(mygo 1.0): .TextAlign is an attribute now: put s.TextAlign(…) in the element's Style, given a signal or a function of the state
+			text.TextAlign(s.End)
 		}
 	})
 }
 
-func (a *nativeApp) storageTableRow(c *ui.Context, row *nativeStorageRow, nameWidth, groupWidth, countWidth, usageWidth float32) {
+func (a *nativeApp) storageTableRow(row *nativeStorageRow, nameWidth, groupWidth, countWidth, usageWidth float32) {
 	selected := a.storage.selected == row.Item.Name
 	background := a.pal.paper
 	if selected {
 		background = mixColor(a.pal.accentSoft, a.pal.paper, 0.7)
 	}
-	b := ui.ButtonBase(c).FillWidth().Padding(0).Background(background).
-		BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).AlignItems(ui.Stretch).Justify(ui.Start).Children(func() {
-		ui.Box(c).Width(nameWidth).Padding(11, 14).Clip().Children(func() {
-			ui.Row(c).Gap(9).AlignItems(ui.Center).Children(func() {
-				a.image(c, a.storageIcon(row), 26, 26, nativeInitial(row.Item.Name))
-				ui.Column(c).MinWidth(0).Gap(2).Children(func() {
-					ui.Text(c, row.Item.Name).FontSize(13).Bold().Ellipsis(row.Item.Name)
-					ui.Text(c, map[bool]string{true: "种子仓", false: "背包"}[row.FromSeed]).FontSize(11).TextColor(a.pal.muted)
+	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+		ui.Box().Style(s.Width(nameWidth), s.Padding(11, 14), s.Overflow(s.Clip)).Children(func() {
+			ui.Row().Style(s.Gap(9), s.Align(s.Center)).Children(func() {
+				a.image(a.storageIcon(row), 26, 26, nativeInitial(row.Item.Name))
+				ui.Column().Style(s.MinWidth(0), s.Gap(2)).Children(func() {
+					// TODO(mygo 1.0): .Ellipsis(row.Item.Name) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(row.Item.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(row.Item.Name))
+					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(map[bool]string{true: "种子仓", false: "背包"}[row.FromSeed]).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 				})
 			})
 		})
-		ui.Box(c).Width(groupWidth).Padding(11, 14).Children(func() {
-			ui.Text(c, row.Group+seedSuffix(row.FromSeed)).FontSize(12.5).TextColor(a.pal.muted).NoWrap()
+		ui.Box().Style(s.Width(groupWidth), s.Padding(11, 14)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(row.Group+seedSuffix(row.FromSeed)).Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 		})
-		ui.Box(c).Width(countWidth).Padding(11, 14).Children(func() {
-			ui.Text(c, a.fmtCount(row.Count)).FontSize(13).TextAlign(ui.End)
+		ui.Box().Style(s.Width(countWidth), s.Padding(11, 14)).Children(func() {
+			ui.Text(a.fmtCount(row.Count)).Style(s.FontSize(13), s.TextAlign(s.End))
 		})
-		ui.Box(c).Width(usageWidth).Padding(11, 14).Clip().Children(func() {
+		ui.Box().Style(s.Width(usageWidth), s.Padding(11, 14), s.Overflow(s.Clip)).Children(func() {
 			text := storageEllipsis(fallback(row.Usage, "—"), usageWidth-28, 12.5)
-			ui.Text(c, text).FontSize(12.5).TextColor(a.pal.muted).NoWrap()
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(text).Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 		})
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() && !selected {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.storage.selected, a.storage.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
 		a.storage.selected = row.Item.Name
 		a.storage.detailOpen = true
-	}
+	})
 }
 
-func (a *nativeApp) storageDetail(c *ui.Context, rows []nativeStorageRow, width, maxHeight float32) {
+func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight float32) {
 	var row *nativeStorageRow
 	for i := range rows {
 		if rows[i].Item.Name == a.storage.selected {
@@ -388,102 +431,109 @@ func (a *nativeApp) storageDetail(c *ui.Context, rows []nativeStorageRow, width,
 			break
 		}
 	}
-	ui.Scroll(c).Width(width).MaxHeight(maxHeight).Sticky().Top(12).Background(a.pal.paper).Border(1, a.pal.line).Radius(16).
-		Clip().Children(func() {
-		ui.Column(c).FillWidth().Children(func() {
-			ui.Row(c).FillWidth().Padding(12, 16).AlignItems(ui.Center).
-				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).Children(func() {
-				ui.Text(c, "物品详情").FontSize(12).TextColor(a.pal.muted)
-				ui.Box(c).Grow(1)
-				a.detailCloseButton(c, func() {
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("物品详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+				ui.Box().Style(s.Grow(1))
+				a.detailCloseButton(func() {
 					a.storage.selected = ""
 					a.storage.detailOpen = false
 				})
 			})
 			if row == nil {
-				ui.Column(c).Justify(ui.Center).Gap(8).Padding(24, 16).Children(func() {
-					ui.Text(c, "选择一个物品").FontSize(18).Bold()
-					ui.Text(c, "点左侧卡片或列表行，查看库存、说明和直接上下游。").FontSize(12).TextColor(a.pal.muted)
+				ui.Column().Style(s.Justify(s.Center), s.Gap(8), s.Padding(24, 16)).Children(func() {
+					ui.Text("选择一个物品").Style(s.FontSize(18), s.FontWeight(s.Bold))
+					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text("点左侧卡片或列表行，查看库存、说明和直接上下游。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				})
 				return
 			}
-			ui.Column(c).FillWidth().Padding(14, 16, 16, 16).Gap(14).Children(func() {
-				a.storageDetailHead(c, row)
-				a.storageDetailStats(c, row)
-				a.storageDetailDesc(c, row)
-				a.storageDetailUsage(c, row)
-				a.storageDetailUpstream(c, row, rows)
-				a.storageDetailDownstream(c, row, rows)
+			ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16, 16, 16), s.Gap(14)).Children(func() {
+				a.storageDetailHead(row)
+				a.storageDetailStats(row)
+				a.storageDetailDesc(row)
+				a.storageDetailUsage(row)
+				a.storageDetailUpstream(row, rows)
+				a.storageDetailDownstream(row, rows)
 			})
 		})
 	})
 }
 
-func (a *nativeApp) storageDetailHead(c *ui.Context, row *nativeStorageRow) {
-	ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(12).Children(func() {
-		a.image(c, a.storageIcon(row), 56, 56, nativeInitial(row.Item.Name))
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Text(c, row.Item.Name).FontSize(20).Bold().LineHeight(1.25)
-			ui.Row(c).FillWidth().Wrap().Gap(4).Margin(5, 0, 0, 0).Children(func() {
-				a.storageDetailTag(c, fallback(row.Group, "其他"), false)
+func (a *nativeApp) storageDetailHead(row *nativeStorageRow) {
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Gap(12)).Children(func() {
+		a.image(a.storageIcon(row), 56, 56, nativeInitial(row.Item.Name))
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+			ui.Text(row.Item.Name).Style(s.FontSize(20), s.FontWeight(s.Bold), s.LineHeight(1.25))
+			ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(4), s.Margin(5, 0, 0, 0)).Children(func() {
+				a.storageDetailTag(fallback(row.Group, "其他"), false)
 				if row.Item.Rarity > 0 {
-					a.storageDetailTag(c, fmt.Sprintf("%d 星", row.Item.Rarity), false)
+					a.storageDetailTag(fmt.Sprintf("%d 星", row.Item.Rarity), false)
 				}
 				if row.FromSeed {
-					a.storageDetailTag(c, "种子仓", true)
+					a.storageDetailTag("种子仓", true)
 				}
 			})
 		})
 	})
 }
 
-func (a *nativeApp) storageDetailTag(c *ui.Context, text string, quiet bool) {
+func (a *nativeApp) storageDetailTag(text string, quiet bool) {
 	background := a.pal.surface
-	border := ui.Transparent
+	border := s.Transparent
 	if quiet {
-		background = ui.Transparent
+		background = s.Transparent
 		border = a.pal.line
 	}
-	ui.Text(c, text).FontSize(11).TextColor(a.pal.muted).NoWrap().Padding(1, 7).
-		Radius(999).Background(background).Border(1, border)
+	// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(text).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true), s.Padding(1, 7), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border))
 }
 
-func (a *nativeApp) storageDetailStats(c *ui.Context, row *nativeStorageRow) {
+func (a *nativeApp) storageDetailStats(row *nativeStorageRow) {
 	have := a.stock[row.Item.Name]
 	if have <= 0 {
 		have = row.Count
 	}
-	ui.Row(c).FillWidth().Gap(6).Children(func() {
-		a.storageDetailStat(c, "拥有", a.fmtCount(have))
-		a.storageDetailStat(c, "用途分组", fallback(row.Group, "—"))
-		a.storageDetailStat(c, "稀有度", rarityText(row.Item.Rarity))
+	ui.Row().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+		a.storageDetailStat("拥有", a.fmtCount(have))
+		a.storageDetailStat("用途分组", fallback(row.Group, "—"))
+		a.storageDetailStat("稀有度", rarityText(row.Item.Rarity))
 	})
 }
 
-func (a *nativeApp) storageDetailStat(c *ui.Context, label, value string) {
-	ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-		ui.Column(c).FillWidth().Padding(8, 9).Gap(3).Background(a.pal.surface).Radius(10).Children(func() {
-			ui.Text(c, label).FontSize(10.5).TextColor(a.pal.muted).NoWrap()
-			ui.Text(c, value).FontSize(14).Bold().LineHeight(1.35)
+func (a *nativeApp) storageDetailStat(label, value string) {
+	ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+		// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 9), s.Gap(3), s.Background(a.pal.surface), s.Radius(10)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.NoWrap(true))
+			ui.Text(value).Style(s.FontSize(14), s.FontWeight(s.Bold), s.LineHeight(1.35))
 		})
 	})
 }
 
-func (a *nativeApp) storageSection(c *ui.Context, title, count string) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(8).Children(func() {
-		ui.Text(c, title).FontSize(13).Bold()
+func (a *nativeApp) storageSection(title, count string) {
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
+		ui.Text(title).Style(s.FontSize(13), s.FontWeight(s.Bold))
 		if count != "" {
-			ui.Text(c, count).FontSize(11).TextColor(a.pal.muted).NoWrap()
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(count).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
 		}
 	})
 }
 
-func (a *nativeApp) storageSectionBlock(c *ui.Context, body func()) {
-	ui.Column(c).FillWidth().BorderWidth(1, 0, 0, 0).BorderColor(a.pal.line).
-		Padding(14, 0, 0, 0).Gap(8).Children(body)
+func (a *nativeApp) storageSectionBlock(body func()) {
+	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Width(s.Fill), s.BorderColor(a.pal.line), s.Padding(14, 0, 0, 0), s.Gap(8), s.BorderWidth(1, 0, 0, 0)).Children(body)
 }
 
-func (a *nativeApp) storageDetailDesc(c *ui.Context, row *nativeStorageRow) {
+func (a *nativeApp) storageDetailDesc(row *nativeStorageRow) {
 	detail := a.inventory.ItemDetails[fmt.Sprint(row.Item.ID)]
 	craft := a.craftByName[row.Item.Name]
 	if detail.Desc == "" && detail.SpecialDesc == "" && craft != nil {
@@ -492,36 +542,45 @@ func (a *nativeApp) storageDetailDesc(c *ui.Context, row *nativeStorageRow) {
 		}
 	}
 	food := a.foodByName(row.Item.Name)
-	a.storageSectionBlock(c, func() {
-		a.storageSection(c, "说明", "")
+	a.storageSectionBlock(func() {
+		a.storageSection("说明", "")
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if detail.Desc != "" {
-			ui.Text(c, detail.Desc).FontSize(12.5).LineHeight(1.65)
+			ui.Text(detail.Desc).Style(s.FontSize(12.5), s.LineHeight(1.65))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if detail.SpecialDesc != "" {
-			ui.Text(c, detail.SpecialDesc).FontSize(12).TextColor(a.pal.muted).LineHeight(1.65).
-				Padding(0, 0, 0, 9).BorderWidth(0, 0, 0, 2).BorderColor(a.pal.line)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(detail.SpecialDesc).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.LineHeight(1.65), s.Padding(0, 0, 0, 9), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 0, 2))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if food != nil && len(food.Sources) > 0 {
-			ui.Text(c, "来源："+strings.Join(food.Sources, " · ")).FontSize(12).TextColor(a.pal.muted).LineHeight(1.65).
-				Padding(0, 0, 0, 9).BorderWidth(0, 0, 0, 2).BorderColor(a.pal.line)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("来源："+strings.Join(food.Sources, " · ")).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.LineHeight(1.65), s.Padding(0, 0, 0, 9), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 0, 2))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if detail.Desc == "" && detail.SpecialDesc == "" && (food == nil || len(food.Sources) == 0) {
-			ui.Text(c, "暂无说明。").FontSize(12.5).TextColor(a.pal.muted).Padding(7, 0)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("暂无说明。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.Padding(7, 0))
 		}
 	})
 }
 
-func (a *nativeApp) storageDetailUsage(c *ui.Context, row *nativeStorageRow) {
-	a.storageSectionBlock(c, func() {
-		a.storageSection(c, "用途", "")
-		ui.Text(c, fallback(row.Usage, "—")).FontSize(12.5).LineHeight(1.6)
+func (a *nativeApp) storageDetailUsage(row *nativeStorageRow) {
+	a.storageSectionBlock(func() {
+		a.storageSection("用途", "")
+		ui.Text(fallback(row.Usage, "—")).Style(s.FontSize(12.5), s.LineHeight(1.6))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if row.FromSeed {
-			ui.Text(c, "这是种子仓里的种子，可在家园田里播种。").FontSize(12.5).TextColor(a.pal.muted)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("这是种子仓里的种子，可在家园田里播种。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		}
 	})
 }
 
-func (a *nativeApp) storageDetailUpstream(c *ui.Context, row *nativeStorageRow, rows []nativeStorageRow) {
+func (a *nativeApp) storageDetailUpstream(row *nativeStorageRow, rows []nativeStorageRow) {
 	materials := []nativeMaterial{}
 	craft := a.craftByName[row.Item.Name]
 	food := a.foodByName(row.Item.Name)
@@ -536,8 +595,8 @@ func (a *nativeApp) storageDetailUpstream(c *ui.Context, row *nativeStorageRow, 
 	if len(materials) > 0 {
 		count = fmt.Sprintf("%d 种材料", len(materials))
 	}
-	a.storageSectionBlock(c, func() {
-		a.storageSection(c, "配方 · 上游", count)
+	a.storageSectionBlock(func() {
+		a.storageSection("配方 · 上游", count)
 		if len(materials) == 0 {
 			message := "基础材料，没有可追溯的加工配方。"
 			switch {
@@ -546,16 +605,17 @@ func (a *nativeApp) storageDetailUpstream(c *ui.Context, row *nativeStorageRow, 
 			case len(a.cookingUses(row.Item.Name)) > 0:
 				message = "基础食材，没有加工配方，可直接用于烹饪。"
 			}
-			ui.Text(c, message).FontSize(12.5).TextColor(a.pal.muted).Padding(7, 0)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(message).Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.Padding(7, 0))
 			return
 		}
 		for _, material := range materials {
-			a.storageMaterialRow(c, material, rows)
+			a.storageMaterialRow(material, rows)
 		}
 	})
 }
 
-func (a *nativeApp) storageMaterialRow(c *ui.Context, material nativeMaterial, rows []nativeStorageRow) {
+func (a *nativeApp) storageMaterialRow(material nativeMaterial, rows []nativeStorageRow) {
 	have := a.stock[material.Name]
 	short := have < material.Quantity
 	countColor := a.pal.muted
@@ -563,33 +623,40 @@ func (a *nativeApp) storageMaterialRow(c *ui.Context, material nativeMaterial, r
 		countColor = a.pal.accent
 	}
 	clickable := a.storageRowByName(material.Name) != nil
-	container := ui.ButtonBase(c).FillWidth().Padding(7, 0).Background(ui.Transparent).
-		BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).AlignItems(ui.Center).Gap(9).Children(func() {
-		a.image(c, a.storageImageByName(material.Name), 28, 28, nativeInitial(material.Name))
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Text(c, material.Name).FontSize(12.5).Bold()
+	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	container := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+		a.image(a.storageImageByName(material.Name), 28, 28, nativeInitial(material.Name))
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+			ui.Text(material.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
 			sub := "库存足够"
 			if short {
 				sub = "缺 " + a.fmtCount(material.Quantity-have)
 			}
-			ui.Text(c, sub).FontSize(10.5).TextColor(map[bool]ui.Color{true: a.pal.accent, false: a.pal.muted}[short])
+			// TODO(mygo 1.0): .TextColor(map[bool]s.Color{true: a.pal.accent, false: a.pal.muted}[short]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(sub).Style(s.FontSize(10.5), s.TextColor(map[bool]s.Color{true: a.pal.accent, false: a.pal.muted}[short]))
 		})
-		ui.Row(c).AlignItems(ui.Baseline).Gap(2).Children(func() {
-			ui.Text(c, a.fmtCount(have)).FontSize(11.5).Bold().TextColor(countColor)
-			ui.Text(c, " / "+a.fmtCount(material.Quantity)).FontSize(11.5).TextColor(countColor)
+		ui.Row().Style(s.Align(s.Baseline), s.Gap(2)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(countColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(a.fmtCount(have)).Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(countColor))
+			// TODO(mygo 1.0): .TextColor(countColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(" / "+a.fmtCount(material.Quantity)).Style(s.FontSize(11.5), s.TextColor(countColor))
 		})
 	})
 	if !clickable {
-		container.Cursor(ui.CursorDefault)
+		// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
+		container.Cursor(s.CursorDefault)
 		return
 	}
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if container.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		container.Background(a.pal.hover)
 	}
-	if container.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.storage.selected, a.storage.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	container.OnClick(func() {
 		a.storage.selected = material.Name
 		a.storage.detailOpen = true
-	}
+	})
 }
 
 type storageCookUse struct {
@@ -624,19 +691,22 @@ func (a *nativeApp) cookingUses(name string) []storageCookUse {
 	return out
 }
 
-func (a *nativeApp) storageDetailDownstream(c *ui.Context, row *nativeStorageRow, rows []nativeStorageRow) {
+func (a *nativeApp) storageDetailDownstream(row *nativeStorageRow, rows []nativeStorageRow) {
 	uses := a.craftUses(row.Item.Name)
 	cookUses := a.cookingUses(row.Item.Name)
 	count := ""
 	if len(uses)+len(cookUses) > 0 {
 		count = fmt.Sprintf("%d 条配方", len(uses)+len(cookUses))
 	}
-	a.storageSectionBlock(c, func() {
-		a.storageSection(c, "用于 · 下游", count)
+	a.storageSectionBlock(func() {
+		a.storageSection("用于 · 下游", count)
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(uses)+len(cookUses) == 0 {
-			ui.Text(c, "没有直接下游，可能是成品或收藏品。").FontSize(12.5).TextColor(a.pal.muted).Padding(7, 0)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("没有直接下游，可能是成品或收藏品。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.Padding(7, 0))
 			return
 		}
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, use := range uses {
 			quantity := 0.0
 			for _, material := range use.Materials {
@@ -646,42 +716,53 @@ func (a *nativeApp) storageDetailDownstream(c *ui.Context, row *nativeStorageRow
 				}
 			}
 			craftUse := use
-			b := ui.ButtonBase(c).FillWidth().Padding(7, 0).Background(ui.Transparent).
-				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).AlignItems(ui.Center).Gap(9).Children(func() {
-				a.image(c, nativeDataImagePath(craftUse.Image), 28, 28, nativeInitial(craftUse.Name))
-				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-					ui.Text(c, craftUse.Name).FontSize(12.5).Bold()
-					ui.Text(c, fallback(nativeJoin(craftUse.Facilities, " · "), "加工")).FontSize(10.5).TextColor(a.pal.muted)
+			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+				a.image(nativeDataImagePath(craftUse.Image), 28, 28, nativeInitial(craftUse.Name))
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+					ui.Text(craftUse.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
+					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(fallback(nativeJoin(craftUse.Facilities, " · "), "加工")).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
 				})
-				ui.Text(c, "×"+a.fmtCount(quantity)).FontSize(11.5).TextColor(a.pal.muted).NoWrap()
-				ui.Text(c, "加工").FontSize(11).TextColor(a.pal.muted).Width(34).TextAlign(ui.End)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("×"+a.fmtCount(quantity)).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true))
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("加工").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Width(34), s.TextAlign(s.End))
 			})
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if b.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				b.Background(a.pal.hover)
 			}
-			if b.Clicked() {
+			b.OnClick(func() {
 				a.jumpToCraftItem(craftUse.ID)
-			}
+			})
 		}
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, use := range cookUses {
 			cook := use
-			c := ui.ButtonBase(c).FillWidth().Padding(7, 0).Background(ui.Transparent).
-				BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).AlignItems(ui.Center).Gap(9).Children(func() {
-				a.image(c, nativeDataImagePath(cook.Food.Image), 28, 28, nativeInitial(cook.Food.Name))
-				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-					ui.Text(c, cook.Food.Name).FontSize(12.5).Bold()
-					ui.Text(c, "烹饪 · "+cook.Food.Category).FontSize(10.5).TextColor(a.pal.muted)
+			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			c := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+				a.image(nativeDataImagePath(cook.Food.Image), 28, 28, nativeInitial(cook.Food.Name))
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+					ui.Text(cook.Food.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
+					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text("烹饪 · "+cook.Food.Category).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
 				})
-				ui.Text(c, "×"+a.fmtCount(cook.Quantity)).FontSize(11.5).TextColor(a.pal.muted).NoWrap()
-				ui.Text(c, "料理").FontSize(11).TextColor(a.pal.muted).NoWrap().Padding(2, 7).
-					Radius(999).Background(a.pal.surface)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("×"+a.fmtCount(cook.Quantity)).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true))
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("料理").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true), s.Padding(2, 7), s.Radius(999), s.Background(a.pal.surface))
 			})
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if c.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				c.Background(a.pal.hover)
 			}
-			if c.Clicked() {
+			c.OnClick(func() {
 				a.openDishByID(cook.Food.ID)
-			}
+			})
 		}
 	})
 }

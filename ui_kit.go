@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -55,46 +56,58 @@ func thousands(text string) string {
 	return string(out)
 }
 
-func (a *nativeApp) statCard(c *ui.Context, label, value, sub string) {
-	ui.Column(c).MinWidth(132).Padding(10, 14).Gap(1).Background(a.pal.paper).Border(1, a.pal.line).Radius(12).Children(func() {
-		ui.Text(c, label).FontSize(11).TextColor(a.pal.muted)
-		ui.Text(c, value).FontSize(20).Bold().LineHeight(1.15)
+func (a *nativeApp) statCard(label, value, sub string) {
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.MinWidth(132), s.Padding(10, 14), s.Gap(1), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+		ui.Text(value).Style(s.FontSize(20), s.FontWeight(s.Bold), s.LineHeight(1.15))
 		if sub != "" {
-			ui.Text(c, sub).FontSize(10).TextColor(a.pal.muted)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(sub).Style(s.FontSize(10), s.TextColor(a.pal.muted))
 		}
 	})
 }
 
-func (a *nativeApp) chip(c *ui.Context, label string, selected bool, extra string, action func()) {
+func (a *nativeApp) chip(label string, selected bool, extra string, action func()) {
 	bg := a.pal.surface
 	text := a.pal.muted
 	if selected {
 		bg = a.pal.accentSoft
 		text = a.pal.accent
 	}
-	b := ui.ButtonBase(c).Padding(6, 11).Radius(8).Background(bg).Children(func() {
-		ui.Text(c, label).FontSize(12).TextColor(text)
+	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Padding(6, 11), s.Radius(8), s.Background(bg)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(12), s.TextColor(text))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() && !selected {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		action()
-	}
+	})
 	_ = extra
 }
 
-func (a *nativeApp) emptyState(c *ui.Context, message string) {
-	ui.Box(c).Fill().Center().Children(func() {
-		ui.Column(c).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Text(c, "—").FontSize(28).TextColor(a.pal.muted)
-			ui.Text(c, message).FontSize(13).TextColor(a.pal.muted)
+func (a *nativeApp) emptyState(message string) {
+	ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Column().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("—").Style(s.FontSize(28), s.TextColor(a.pal.muted))
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(message).Style(s.FontSize(13), s.TextColor(a.pal.muted))
 		})
 	})
 }
 
-func (a *nativeApp) notice(c *ui.Context, message string) {
-	ui.Text(c, message).FontSize(12).TextColor(a.pal.muted).Padding(9, 12).Background(a.pal.surface).Radius(8)
+func (a *nativeApp) notice(message string) {
+	// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(message).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(9, 12), s.Background(a.pal.surface), s.Radius(8))
 }
 
 func (a *nativeApp) errorSuffix(err error) string {
@@ -104,45 +117,52 @@ func (a *nativeApp) errorSuffix(err error) string {
 	return " " + err.Error()
 }
 
-func (a *nativeApp) detailHeader(c *ui.Context, iconPath, name, sub, fallback string) {
-	ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
-		a.image(c, iconPath, 60, 60, fallback)
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Text(c, "详情").FontSize(10).TextColor(a.pal.muted)
-			ui.Text(c, name).FontSize(20).Bold().Ellipsis(name)
+func (a *nativeApp) detailHeader(iconPath, name, sub, fallback string) {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Start)).Children(func() {
+		a.image(iconPath, 60, 60, fallback)
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("详情").Style(s.FontSize(10), s.TextColor(a.pal.muted))
+			ui.Text(name).Style(s.FontSize(20), s.FontWeight(s.Bold), s.Ellipsis(name))
 			if sub != "" {
-				ui.Text(c, sub).FontSize(11).TextColor(a.pal.muted)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(sub).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 			}
 		})
 	})
 }
 
-func (a *nativeApp) detailStat(c *ui.Context, label, value string) {
-	ui.Column(c).MinWidth(90).Padding(8, 10).Gap(1).Background(a.pal.surface).Radius(9).Children(func() {
-		ui.Text(c, label).FontSize(10).TextColor(a.pal.muted)
-		ui.Text(c, value).FontSize(13).Bold().Ellipsis(value)
+func (a *nativeApp) detailStat(label, value string) {
+	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.MinWidth(90), s.Padding(8, 10), s.Gap(1), s.Background(a.pal.surface), s.Radius(9)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(10), s.TextColor(a.pal.muted))
+		ui.Text(value).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(value))
 	})
 }
 
-func (a *nativeApp) sectionTitle(c *ui.Context, title, note string) {
-	ui.Row(c).FillWidth().AlignItems(ui.End).Children(func() {
-		ui.Text(c, title).FontSize(16).Bold()
-		ui.Box(c).Grow(1)
+func (a *nativeApp) sectionTitle(title, note string) {
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.End)).Children(func() {
+		ui.Text(title).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Box().Style(s.Grow(1))
 		if note != "" {
-			ui.Text(c, note).FontSize(11).TextColor(a.pal.muted)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(note).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 		}
 	})
 }
 
-func (a *nativeApp) tag(c *ui.Context, text string, quiet bool) {
+func (a *nativeApp) tag(text string, quiet bool) {
 	bg := a.pal.surface
 	color := a.pal.muted
 	if !quiet {
 		bg = a.pal.accentSoft
 		color = a.pal.accent
 	}
-	ui.Box(c).Padding(3, 6).Background(bg).Radius(5).Children(func() {
-		ui.Text(c, text).FontSize(10).TextColor(color)
+	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Padding(3, 6), s.Background(bg), s.Radius(5)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(s.FontSize(10), s.TextColor(color))
 	})
 }
 

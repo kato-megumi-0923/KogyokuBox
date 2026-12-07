@@ -1,11 +1,15 @@
 package main
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	// collectionView is the shared card/list surface used by the native pages.
+	// Cards are laid out as rows in a virtual List: MyGo builds only the visible
+	// rows, but the page keeps its own column count so the first row cannot be
+	// clipped by GridView's scroll handoff.
+)
 
-// collectionView is the shared card/list surface used by the native pages.
-// Cards are laid out as rows in a virtual List: MyGo builds only the visible
-// rows, but the page keeps its own column count so the first row cannot be
-// clipped by GridView's scroll handoff.
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type collectionView struct {
 	mode     int
 	gridList ui.ListState
@@ -18,7 +22,7 @@ type collectionView struct {
 }
 
 func (v *collectionView) render(
-	c *ui.Context,
+
 	n int,
 	gap, minWidth, cardWidth, cardHeight, availableWidth float32,
 	colsHint int,
@@ -29,13 +33,16 @@ func (v *collectionView) render(
 		return
 	}
 	if n != v.lastN || v.mode != v.lastMode {
+		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 		v.gridList = ui.ListState{}
 		v.list = ui.ListState{}
 		v.lastN = n
 		v.lastMode = v.mode
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if v.mode == 1 {
-		ui.List(c, &v.list, n, row).Height(float32(n) * 64).MinHeight(0)
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		ui.List(&v.list, n, row).Style(s.Height(float32(n)*64), s.MinHeight(0))
 		return
 	}
 	cols := colsHint
@@ -46,12 +53,15 @@ func (v *collectionView) render(
 		cols = 1
 	}
 	rows := (n + cols - 1) / cols
-	ui.List(c, &v.gridList, rows, func(r int) {
-		ui.Row(c).FillWidth().Height(cardHeight + gap*0.7).Gap(0).Padding(0).Children(func() {
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	// TODO(mygo 1.0): .Height(float32(rows) * (cardHeight + gap*0.7)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(v.topInset) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.List(&v.gridList, rows, func(r int) {
+		ui.Row().Style(s.Width(s.Fill), s.Height(cardHeight+gap*0.7), s.Gap(0), s.Padding(0)).Children(func() {
 			for col := 0; col < cols; col++ {
 				index := r*cols + col
-				ui.Box(c).Width(cardWidth+gap).Height(cardHeight+gap).Padding(0, gap, 0, 0).Children(func() {
-					ui.Box(c).Width(cardWidth).Height(cardHeight).MinWidth(0).Children(func() {
+				ui.Box().Style(s.Width(cardWidth+gap), s.Height(cardHeight+gap), s.Padding(0, gap, 0, 0)).Children(func() {
+					ui.Box().Style(s.Width(cardWidth), s.Height(cardHeight), s.MinWidth(0)).Children(func() {
 						if index < n {
 							card(index)
 						}
@@ -59,5 +69,5 @@ func (v *collectionView) render(
 				})
 			}
 		})
-	}).Height(float32(rows)*(cardHeight+gap*0.7)).MinHeight(0).Padding(v.topInset, 0, 0, 0)
+	}).Style(s.Height(float32(rows)*(cardHeight+gap*0.7)), s.MinHeight(0), s.Padding(v.topInset, 0, 0, 0))
 }

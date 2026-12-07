@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
+	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -135,25 +136,28 @@ func (a *nativeApp) settingsPathLabel(path string) string {
 	return nativeMaskPath(path)
 }
 
-func (a *nativeApp) settingsModal(c *ui.Context) {
+func (a *nativeApp) settingsModal() {
 	if !a.settingsOpen {
 		return
 	}
-	ui.Modal(c, &a.settingsOpen, func() {
+	// TODO(mygo 1.0): ui.Modal takes a signal in 1.0, not a pointer: keep a.settingsOpen in a *ui.Signal and pass it
+	// TODO(mygo 1.0): ui.Modal is gone: use ui.Dialog(open, func(panel ui.Element) { … })
+	ui.Modal(&a.settingsOpen, func() {
 		// Modal 自带 20px 面板内边距；把内容卡片反向撑满这层内边距，
 		// 外观上才会是一张 850×640 的设置卡片，而不是卡里再套一张卡。
-		ui.Column(c).Width(850).Height(640).Margin(-20, -20, -20, -20).Padding(18, 20, 14, 20).
-			Background(a.pal.paper).Border(1, a.pal.line).Radius(20).Clip().Children(func() {
-			ui.Row(c).FillWidth().Height(32).AlignItems(ui.Center).Margin(0, 0, 12, 0).Children(func() {
-				ui.Text(c, "设置").FontSize(20).Bold()
-				ui.Box(c).Grow(1)
-				a.settingsCloseButton(c)
+		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(mygostyle.Width(850), mygostyle.Height(640), mygostyle.Margin(-20, -20, -20, -20), mygostyle.Padding(18, 20, 14, 20), mygostyle.Background(a.pal.paper), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(20), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
+			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Align(mygostyle.Center), mygostyle.Margin(0, 0, 12, 0)).Children(func() {
+				ui.Text("设置").Style(mygostyle.FontSize(20), mygostyle.FontWeight(mygostyle.Bold))
+				ui.Box().Style(mygostyle.Grow(1))
+				a.settingsCloseButton()
 			})
-			ui.Row(c).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-				a.settingsSidebar(c)
-				ui.Scroll(c).Grow(1).MinWidth(0).MinHeight(0).Padding(4, 6, 10, 20).Children(func() {
-					ui.Column(c).FillWidth().Children(func() {
-						a.settingsPages(c)
+			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.Align(mygostyle.Stretch)).Children(func() {
+				a.settingsSidebar()
+				ui.ScrollView().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.MinHeight(0), mygostyle.Padding(4, 6, 10, 20)).Children(func() {
+					ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
+						a.settingsPages()
 					})
 				})
 			})
@@ -161,47 +165,59 @@ func (a *nativeApp) settingsModal(c *ui.Context) {
 	})
 }
 
-func (a *nativeApp) settingsCloseButton(c *ui.Context) {
-	b := ui.ButtonBase(c).Size(32, 32).Radius(16).Background(ui.RGBA(128, 128, 128, 0.11)).Children(func() {
-		ui.Icon(c, iconClose).Size(16, 16).TextColor(a.pal.muted)
+func (a *nativeApp) settingsCloseButton() {
+	b := ui.ButtonBase().Size(32, 32).Style(mygostyle.Radius(16), mygostyle.Background(mygostyle.RGBA(128, 128, 128, 0.11))).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Icon(iconClose).Size(16, 16).Style(mygostyle.TextColor(a.pal.muted))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.settingsOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
 		a.settingsOpen = false
-	}
+	})
 }
 
-func (a *nativeApp) settingsSidebar(c *ui.Context) {
-	ui.Column(c).Width(172).FillHeight().Shrink(0).Padding(3, 14, 3, 3).Gap(10).
-		BorderWidth(0, 1, 0, 0).BorderColor(a.pal.line).Children(func() {
-		ui.SearchField(c, &a.settingsQuery).FillWidth().Height(34).Placeholder("搜索设置")
-		ui.Column(c).FillWidth().Gap(3).Padding(3).Children(func() {
+func (a *nativeApp) settingsSidebar() {
+	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(mygostyle.Width(172), mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(3, 14, 3, 3), mygostyle.Gap(10), mygostyle.BorderColor(a.pal.line), mygostyle.BorderWidth(0, 1, 0, 0)).Children(func() {
+		// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep a.settingsQuery in a *ui.Signal and pass it
+		ui.SearchField(&a.settingsQuery).Placeholder("搜索设置").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(34))
+		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(3), mygostyle.Padding(3)).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, tab := range settingsTabs {
 				key := tab.key
 				selected := a.settingsQuery == "" && a.settingsTab == key
-				b := ui.ButtonBase(c).FillWidth().Height(36).Padding(4, 10).Radius(8).
-					AlignItems(ui.Center).Justify(ui.Start)
+				b := ui.ButtonBase().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(36), mygostyle.Padding(4, 10), mygostyle.Radius(8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Start))
 				if selected {
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					b.Background(a.pal.accentSoft)
 				}
 				b.Children(func() {
-					text := ui.Text(c, tab.label).FontSize(13)
+					text := ui.Text(tab.label).Style(mygostyle.FontSize(13))
 					if selected {
+						// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 						text.TextColor(a.pal.accent).Bold()
 					} else {
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 						text.TextColor(a.pal.muted)
 					}
 				})
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if b.Hovered() && !selected {
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					b.Background(a.pal.surface)
 				}
-				if b.Clicked() {
+				// TODO(mygo 1.0): this handler changes a.settingsTab, a.settingsQuery, a.settingsError, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				b.OnClick(func() {
 					a.settingsTab = key
 					a.settingsQuery = ""
 					a.settingsError = ""
-				}
+				})
 			}
 		})
 	})
@@ -209,9 +225,10 @@ func (a *nativeApp) settingsSidebar(c *ui.Context) {
 
 // settingsPages 按 main 的搜索规则显示页面：没有搜索词时只显示当前分类；
 // 有搜索词时把各分类中命中的行一起列出，空卡片和空页面隐藏。
-func (a *nativeApp) settingsPages(c *ui.Context) {
+func (a *nativeApp) settingsPages() {
 	query := strings.ToLower(strings.TrimSpace(a.settingsQuery))
 	anyPage := false
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for _, tab := range settingsTabs {
 		if query == "" && tab.key != a.settingsTab {
 			continue
@@ -219,23 +236,24 @@ func (a *nativeApp) settingsPages(c *ui.Context) {
 		visible := false
 		switch tab.key {
 		case settingsPageData:
-			visible = a.settingsDataPage(c, tab.label, query)
+			visible = a.settingsDataPage(tab.label, query)
 		case settingsPageAppearance:
-			visible = a.settingsAppearancePage(c, tab.label, query)
+			visible = a.settingsAppearancePage(tab.label, query)
 		case settingsPageIcon:
-			visible = a.settingsIconPage(c, tab.label, query)
+			visible = a.settingsIconPage(tab.label, query)
 		case settingsPageAbout:
-			visible = a.settingsAboutPage(c, tab.label, query)
+			visible = a.settingsAboutPage(tab.label, query)
 		}
 		if visible {
 			if anyPage {
-				ui.Box(c).FillWidth().Height(18)
+				ui.Box().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(18))
 			}
 			anyPage = true
 		}
 	}
 	if !anyPage {
-		ui.Text(c, "没有匹配的设置").FontSize(13).TextColor(a.pal.muted).Margin(6, 0, 0, 0)
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("没有匹配的设置").Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Margin(6, 0, 0, 0))
 	}
 }
 
@@ -251,62 +269,71 @@ func settingsQueryHit(query string, texts ...string) bool {
 	return false
 }
 
-func (a *nativeApp) settingsPageTitle(c *ui.Context, title string) {
-	ui.Text(c, title).FontSize(21).Bold().Margin(0, 0, 14, 0)
+func (a *nativeApp) settingsPageTitle(title string) {
+	ui.Text(title).Style(mygostyle.FontSize(21), mygostyle.FontWeight(mygostyle.Bold), mygostyle.Margin(0, 0, 14, 0))
 }
 
-func (a *nativeApp) settingsCard(c *ui.Context, content func()) {
-	ui.Column(c).FillWidth().Padding(0, 12, 0, 12).Background(a.pal.surface).
-		Border(1, a.pal.line).Radius(14).Clip().Children(content)
+func (a *nativeApp) settingsCard(content func()) {
+	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(0, 12, 0, 12), mygostyle.Background(a.pal.surface), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(14), mygostyle.Overflow(mygostyle.Clip)).Children(content)
 }
 
-func (a *nativeApp) settingsRow(c *ui.Context, first bool, content func()) {
-	row := ui.Row(c).FillWidth().MinHeight(48).Padding(4, 2, 4, 2).Gap(10).AlignItems(ui.Center)
+func (a *nativeApp) settingsRow(first bool, content func()) {
+	row := ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.MinHeight(48), mygostyle.Padding(4, 2, 4, 2), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center))
 	if !first {
+		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
 		row.BorderWidth(1, 0, 0, 0).BorderColor(a.pal.line)
 	}
 	row.Children(content)
 }
 
-func (a *nativeApp) settingsLabel(c *ui.Context, label string) {
-	ui.Text(c, label).FontSize(13).MinWidth(0)
+func (a *nativeApp) settingsLabel(label string) {
+	ui.Text(label).Style(mygostyle.FontSize(13), mygostyle.MinWidth(0))
 }
 
-func (a *nativeApp) settingsValue(c *ui.Context, value string, accent bool) {
-	text := ui.Text(c, value).FontSize(13).SingleLine().Shrink(1)
+func (a *nativeApp) settingsValue(value string, accent bool) {
+	text := ui.Text(value).Style(mygostyle.FontSize(13), mygostyle.SingleLine(true), mygostyle.Shrink(1))
 	if accent {
+		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 		text.TextColor(a.pal.accent)
 	} else {
+		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 		text.TextColor(a.pal.muted)
 	}
 }
 
-func (a *nativeApp) settingsAction(c *ui.Context, label string, action func()) {
-	b := ui.ButtonBase(c).Height(30).Padding(4, 7).Radius(8).Shrink(0).Background(ui.Transparent).
+func (a *nativeApp) settingsAction(label string, action func()) {
+	b := ui.ButtonBase().Style(mygostyle.Height(30), mygostyle.Padding(4, 7), mygostyle.Radius(8), mygostyle.NoShrink(true), mygostyle.Background(mygostyle.Transparent)).
 		Children(func() {
-			ui.Text(c, label).FontSize(13).TextColor(a.pal.accent)
+			// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.accent))
 		})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 	if b.Clicked() && action != nil {
 		action()
 	}
 }
 
-func (a *nativeApp) settingsInlineRow(c *ui.Context, first bool, label, value string, accent bool, actionLabel string, action func()) {
-	a.settingsRow(c, first, func() {
-		a.settingsLabel(c, label)
-		ui.Row(c).Grow(1).MinWidth(0).Gap(10).AlignItems(ui.Center).Justify(ui.End).Children(func() {
-			a.settingsValue(c, value, accent)
+func (a *nativeApp) settingsInlineRow(first bool, label, value string, accent bool, actionLabel string, action func()) {
+	a.settingsRow(first, func() {
+		a.settingsLabel(label)
+		ui.Row().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.End)).Children(func() {
+			a.settingsValue(value, accent)
 			if actionLabel != "" {
-				a.settingsAction(c, actionLabel, action)
+				a.settingsAction(actionLabel, action)
 			}
 		})
 	})
 }
 
-func (a *nativeApp) settingsDataPage(c *ui.Context, title, query string) bool {
+func (a *nativeApp) settingsDataPage(title, query string) bool {
 	category := settingsQueryHit(query, title)
 	show := func(texts ...string) bool {
 		return query == "" || category || settingsQueryHit(query, texts...)
@@ -321,16 +348,17 @@ func (a *nativeApp) settingsDataPage(c *ui.Context, title, query string) bool {
 		return false
 	}
 
-	a.settingsPageTitle(c, title)
-	a.settingsCard(c, func() {
+	a.settingsPageTitle(title)
+	a.settingsCard(func() {
 		first := true
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if statusShown {
 			stateAccent := a.settingsStatus.State == "ready"
-			a.settingsRow(c, first, func() {
-				a.settingsLabel(c, "连接状态")
-				ui.Row(c).Grow(1).MinWidth(0).Gap(10).AlignItems(ui.Center).Justify(ui.End).Children(func() {
-					a.settingsValue(c, a.settingsStatusSummary(), stateAccent)
-					a.settingsAction(c, "重新检测", func() {
+			a.settingsRow(first, func() {
+				a.settingsLabel("连接状态")
+				ui.Row().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.End)).Children(func() {
+					a.settingsValue(a.settingsStatusSummary(), stateAccent)
+					a.settingsAction("重新检测", func() {
 						a.refreshSettingsStatus()
 					})
 				})
@@ -341,12 +369,12 @@ func (a *nativeApp) settingsDataPage(c *ui.Context, title, query string) bool {
 				if message == "" {
 					message = " "
 				}
-				ui.Text(c, message).FontSize(13).TextColor(a.pal.muted).
-					FillWidth().Margin(-4, 2, 4, 2)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(message).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(-4, 2, 4, 2))
 			}
 		}
 		if azurShown {
-			a.settingsInlineRow(c, first, "AzurLua", nativeMaskPath(target), false, "打开 mod 目录", func() {
+			a.settingsInlineRow(first, "AzurLua", nativeMaskPath(target), false, "打开 mod 目录", func() {
 				if err := (DataSourceService{}).OpenModFolder(); err != nil {
 					a.settingsStatus.Message = err.Error()
 				}
@@ -354,7 +382,7 @@ func (a *nativeApp) settingsDataPage(c *ui.Context, title, query string) bool {
 			first = false
 		}
 		if fileShown {
-			a.settingsInlineRow(c, first, "数据文件", a.settingsPathLabel(path), false, "选择文件…", func() {
+			a.settingsInlineRow(first, "数据文件", a.settingsPathLabel(path), false, "选择文件…", func() {
 				go func() {
 					chosen, err := (PetLibrary{}).Choose(context.Background())
 					if a.win == nil {
@@ -374,64 +402,71 @@ func (a *nativeApp) settingsDataPage(c *ui.Context, title, query string) bool {
 			})
 			first = false
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if liveShown {
-			a.settingsRow(c, first, func() {
-				a.settingsLabel(c, "实时同步")
-				ui.Box(c).Grow(1)
+			a.settingsRow(first, func() {
+				a.settingsLabel("实时同步")
+				ui.Box().Style(mygostyle.Grow(1))
 				on := a.petsState.live
-				a.optSwitch(c, &on)
+				a.optSwitch(&on)
 				if on != a.petsState.live {
 					a.setPetsLive(on)
 				}
 			})
 		}
 	})
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.settingsError != "" {
-		ui.Text(c, a.settingsError).FontSize(13).TextColor(a.pal.accent).Margin(8, 0, 0, 0)
+		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(a.settingsError).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.accent), mygostyle.Margin(8, 0, 0, 0))
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if query == "" || category {
-		ui.Text(c, "启动时会自动检测 AzurLua 与 home.inventory 的导出文件。检测不到也可以离线使用图鉴、加工和收益估算；装好 mod 或导出后点「重新检测」。").
-			FontSize(13).TextColor(a.pal.muted).FillWidth().Margin(12, 0, 0, 0).LineHeight(1.7)
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("启动时会自动检测 AzurLua 与 home.inventory 的导出文件。检测不到也可以离线使用图鉴、加工和收益估算；装好 mod 或导出后点「重新检测」。").
+			Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(12, 0, 0, 0), mygostyle.LineHeight(1.7))
 	}
 	return true
 }
 
-func (a *nativeApp) settingsAppearancePage(c *ui.Context, title, query string) bool {
+func (a *nativeApp) settingsAppearancePage(title, query string) bool {
 	category := settingsQueryHit(query, title)
 	themeShown := query == "" || category || settingsQueryHit(query, "主题", "跟随系统", "浅色", "深色")
 	artShown := query == "" || category || settingsQueryHit(query, "奇波图标风格", "高清风", "像素风")
 	if !themeShown && !artShown {
 		return false
 	}
-	a.settingsPageTitle(c, title)
-	a.settingsCard(c, func() {
+	a.settingsPageTitle(title)
+	a.settingsCard(func() {
 		first := true
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if themeShown {
 			theme := a.settings.Theme
 			if theme == "" {
 				theme = "auto"
 			}
-			a.settingsRow(c, first, func() {
-				a.settingsLabel(c, "主题")
-				ui.Box(c).Grow(1)
+			a.settingsRow(first, func() {
+				a.settingsLabel("主题")
+				ui.Box().Style(mygostyle.Grow(1))
 				before := theme
-				a.settingsSegmented(c, []string{"跟随系统", "浅色", "深色"}, []string{"auto", "light", "dark"}, &theme)
+				a.settingsSegmented([]string{"跟随系统", "浅色", "深色"}, []string{"auto", "light", "dark"}, &theme)
 				if theme != before {
 					a.setThemePreference(theme)
 				}
 			})
 			first = false
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if artShown {
 			style := a.settings.PetArtStyle
 			if style != "hd" {
 				style = "pixel"
 			}
-			a.settingsRow(c, first, func() {
-				a.settingsLabel(c, "奇波图标风格")
-				ui.Box(c).Grow(1)
+			a.settingsRow(first, func() {
+				a.settingsLabel("奇波图标风格")
+				ui.Box().Style(mygostyle.Grow(1))
 				before := style
-				a.settingsSegmented(c, []string{"高清风", "像素风"}, []string{"hd", "pixel"}, &style)
+				a.settingsSegmented([]string{"高清风", "像素风"}, []string{"hd", "pixel"}, &style)
 				if style != before {
 					a.settings.PetArtStyle = style
 					_ = (SettingsService{}).Save(a.settings)
@@ -444,28 +479,32 @@ func (a *nativeApp) settingsAppearancePage(c *ui.Context, title, query string) b
 
 // settingsSegmented 是按 main 的分段控件尺寸复刻的版本：整组由文字撑开，
 // 内层 3px 轨道、30px 高，白色滑块只在选中项下面。
-func (a *nativeApp) settingsSegmented(c *ui.Context, labels, values []string, selected *string) {
-	ui.Row(c).Height(30).Padding(3).Radius(15).Gap(0).Shrink(0).
-		Background(ui.RGBA(0, 0, 0, 0.055)).Children(func() {
+func (a *nativeApp) settingsSegmented(labels, values []string, selected *string) {
+	ui.Row().Style(mygostyle.Height(30), mygostyle.Padding(3), mygostyle.Radius(15), mygostyle.Gap(0), mygostyle.NoShrink(true), mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.055))).Children(func() {
 		for i, label := range labels {
 			value := values[i]
 			active := *selected == value
-			seg := ui.ButtonBase(c).Height(24).Padding(4, 9).Radius(12).
-				AlignItems(ui.Center).Justify(ui.Center)
+			seg := ui.ButtonBase().Style(mygostyle.Height(24), mygostyle.Padding(4, 9), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center))
 			if active {
-				seg.Background(a.pal.paper).Shadow(0, 1, 4, 0, ui.RGBA(0, 0, 0, 0.16))
+				// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+				seg.Background(a.pal.paper).Shadow(0, 1, 4, 0, mygostyle.RGBA(0, 0, 0, 0.16))
 			}
 			seg.Children(func() {
-				text := ui.Text(c, label).FontSize(12)
+				text := ui.Text(label).Style(mygostyle.FontSize(12))
 				if active {
+					// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
+					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 					text.TextColor(a.pal.ink).Bold()
 				} else {
+					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 					text.TextColor(a.pal.muted)
 				}
 			})
-			if seg.Clicked() {
+			// TODO(mygo 1.0): this handler changes *selected, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			seg.OnClick(func() {
 				*selected = value
-			}
+			})
 		}
 	})
 }
@@ -526,45 +565,54 @@ func (a *nativeApp) applySavedIcon() error {
 	return nil
 }
 
-func (a *nativeApp) settingsIconPage(c *ui.Context, title, query string) bool {
+func (a *nativeApp) settingsIconPage(title, query string) bool {
 	if query != "" && !settingsQueryHit(query, title, "青华幼狐", "绮华灵狐", "梦华九尾", "应用图标") {
 		return false
 	}
-	a.settingsPageTitle(c, title)
-	ui.Column(c).FillWidth().Padding(12).Background(a.pal.surface).
-		Border(1, a.pal.line).Radius(14).Clip().Children(func() {
-		ui.Row(c).FillWidth().Gap(8).Children(func() {
+	a.settingsPageTitle(title)
+	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(12), mygostyle.Background(a.pal.surface), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(14), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
+		ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(8)).Children(func() {
 			tileW := (float32(589) - float32(len(iconVariants)-1)*8) / float32(len(iconVariants))
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, variant := range iconVariants {
 				value := variant.value
 				selected := a.settingsIconDraft == value
-				tile := ui.ButtonBase(c).Width(tileW).Height(110).Shrink(0).Padding(10, 5, 10, 5).Radius(14)
+				// TODO(mygo 1.0): .Width(tileW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				tile := ui.ButtonBase().Style(mygostyle.Width(tileW), mygostyle.Height(110), mygostyle.NoShrink(true), mygostyle.Padding(10, 5, 10, 5), mygostyle.Radius(14))
 				if selected {
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					tile.Background(a.pal.accentSoft)
 				} else {
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					tile.Background(a.pal.paper)
 				}
 				tile.Children(func() {
-					ui.Column(c).FillWidth().Height(90).AlignItems(ui.Center).Justify(ui.Start).Children(func() {
+					ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(90), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Start)).Children(func() {
 						if bmp := a.assets.bitmap(a.iconPath(value), 128); bmp != nil {
-							ui.Image(c, bmp).Size(64, 64).Fit(ui.Contain)
+							ui.Image(bmp).Fit(ui.Contain).Size(64, 64)
 						} else {
-							ui.Box(c).Size(64, 64)
+							ui.Box().Size(64, 64)
 						}
-						ui.Text(c, variant.label).FontSize(12).TextColor(a.pal.ink).Margin(5, 0, 0, 0)
+						// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(variant.label).Style(mygostyle.FontSize(12), mygostyle.TextColor(a.pal.ink), mygostyle.Margin(5, 0, 0, 0))
 					})
 				})
-				if tile.Clicked() {
+				// TODO(mygo 1.0): this handler changes a.settingsIconDraft, a.settingsError, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				tile.OnClick(func() {
 					a.settingsIconDraft = value
 					a.settingsError = ""
-				}
+				})
 			}
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.settingsError != "" {
-			ui.Text(c, a.settingsError).FontSize(12).TextColor(a.pal.accent).Margin(8, 0, 0, 0)
+			// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(a.settingsError).Style(mygostyle.FontSize(12), mygostyle.TextColor(a.pal.accent), mygostyle.Margin(8, 0, 0, 0))
 		}
-		ui.Row(c).FillWidth().Justify(ui.End).Margin(8, 0, 0, 0).Children(func() {
-			a.settingsAction(c, "应用图标", func() {
+		ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Justify(mygostyle.End), mygostyle.Margin(8, 0, 0, 0)).Children(func() {
+			a.settingsAction("应用图标", func() {
 				variant := a.settingsIconDraft
 				if variant == "" {
 					variant = a.currentIconVariant()
@@ -593,7 +641,7 @@ func (a *nativeApp) settingsIconPage(c *ui.Context, title, query string) bool {
 	return true
 }
 
-func (a *nativeApp) settingsAboutPage(c *ui.Context, title, query string) bool {
+func (a *nativeApp) settingsAboutPage(title, query string) bool {
 	category := settingsQueryHit(query, title)
 	versionTitle := settingsQueryHit(query, "版本与更新")
 	gameVersion := "未读取"
@@ -617,72 +665,79 @@ func (a *nativeApp) settingsAboutPage(c *ui.Context, title, query string) bool {
 	if !versionShown && !sourceShown && !stackShown {
 		return false
 	}
-	a.settingsPageTitle(c, title)
+	a.settingsPageTitle(title)
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if versionShown {
-		a.settingsSubheading(c, "版本与更新")
-		a.settingsCard(c, func() {
+		a.settingsSubheading("版本与更新")
+		a.settingsCard(func() {
 			first := true
 			if currentShown {
-				a.settingsInlineRow(c, first, "当前版本", "小玉工具箱 "+a.build.Display, false, "", nil)
+				a.settingsInlineRow(first, "当前版本", "小玉工具箱 "+a.build.Display, false, "", nil)
 				first = false
 			}
 			if gameShown {
-				a.settingsInlineRow(c, first, "游戏版本", gameVersion, false, "", nil)
+				a.settingsInlineRow(first, "游戏版本", gameVersion, false, "", nil)
 				first = false
 			}
 			if updateShown {
-				a.settingsInlineRow(c, first, "软件更新", "", false, "检查更新", func() {
+				a.settingsInlineRow(first, "软件更新", "", false, "检查更新", func() {
 					a.startUpdateCheck()
 				})
 				first = false
 			}
 			if ghShown {
-				a.settingsLinkRow(c, first, "GitHub Releases", "https://github.com/kato-megumi-0923/KogyokuBox/releases/latest")
+				a.settingsLinkRow(first, "GitHub Releases", "https://github.com/kato-megumi-0923/KogyokuBox/releases/latest")
 			}
 			if hint := a.settingsUpdateHint(); hint != "" && (query == "" || category || versionTitle) {
-				ui.Text(c, hint).FontSize(13).TextColor(a.pal.muted).FillWidth().Margin(0, 2, 8, 2)
+				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(hint).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(0, 2, 8, 2))
 			}
 		})
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if sourceShown {
-		a.settingsSubheading(c, "数据与素材来源")
-		a.settingsCard(c, func() {
+		a.settingsSubheading("数据与素材来源")
+		a.settingsCard(func() {
 			first := true
 			if starShown {
-				a.settingsLinkRow(c, first, "星原档案室 · 奇波图鉴、插画与行情", "https://promilia.wiki/pet")
+				a.settingsLinkRow(first, "星原档案室 · 奇波图鉴、插画与行情", "https://promilia.wiki/pet")
 				first = false
 			}
 			if bwikiShown {
-				a.settingsLinkRow(c, first, "BWiki 蓝色星原 · 进化路线与弗利斯点位", "https://wiki.biligame.com/ap/")
+				a.settingsLinkRow(first, "BWiki 蓝色星原 · 进化路线与弗利斯点位", "https://wiki.biligame.com/ap/")
 			}
 		})
 		if query == "" || category || sourceTitle {
-			ui.Text(c, "图鉴、图标和地图数据已随程序本地打包；仅行情同步和外部详情链接会访问对应站点。").
-				FontSize(13).TextColor(a.pal.muted).FillWidth().Margin(0, 2, 0, 0).LineHeight(1.6)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("图鉴、图标和地图数据已随程序本地打包；仅行情同步和外部详情链接会访问对应站点。").
+				Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(0, 2, 0, 0), mygostyle.LineHeight(1.6))
 		}
 	}
 	if stackShown {
-		a.settingsSubheading(c, "技术栈")
-		a.settingsCard(c, func() {
-			a.settingsLinkRow(c, true, "MyGo · Windows 桌面框架", "https://github.com/egoist/mygo")
+		a.settingsSubheading("技术栈")
+		a.settingsCard(func() {
+			a.settingsLinkRow(true, "MyGo · Windows 桌面框架", "https://github.com/egoist/mygo")
 		})
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.settingsError != "" {
-		ui.Text(c, a.settingsError).FontSize(13).TextColor(a.pal.accent).Margin(8, 0, 0, 0)
+		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(a.settingsError).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.accent), mygostyle.Margin(8, 0, 0, 0))
 	}
 	return true
 }
 
-func (a *nativeApp) settingsSubheading(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(13).Bold().TextColor(a.pal.muted).Margin(16, 0, 8, 0)
+func (a *nativeApp) settingsSubheading(text string) {
+	// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(text).Style(mygostyle.FontSize(13), mygostyle.FontWeight(mygostyle.Bold), mygostyle.TextColor(a.pal.muted), mygostyle.Margin(16, 0, 8, 0))
 }
 
-func (a *nativeApp) settingsLinkRow(c *ui.Context, first bool, label, url string) {
-	a.settingsRow(c, first, func() {
-		a.settingsLabel(c, label)
-		ui.Box(c).Grow(1)
-		a.settingsAction(c, "打开 ↗", func() {
+func (a *nativeApp) settingsLinkRow(first bool, label, url string) {
+	a.settingsRow(first, func() {
+		a.settingsLabel(label)
+		ui.Box().Style(mygostyle.Grow(1))
+		a.settingsAction("打开 ↗", func() {
 			if err := (SettingsService{}).OpenExternal(url); err != nil {
 				a.settingsError = err.Error()
 			}
@@ -721,37 +776,44 @@ func (a *nativeApp) startUpdateCheck() {
 	}()
 }
 
-func (a *nativeApp) updateModal(c *ui.Context) {
+func (a *nativeApp) updateModal() {
 	if !a.updateOpen {
 		return
 	}
-	ui.Modal(c, &a.updateOpen, func() {
-		ui.Column(c).Width(540).Margin(-20, -20, -20, -20).Padding(20).
-			Background(a.pal.paper).Border(1, a.pal.line).Radius(20).Clip().Children(func() {
-			ui.Row(c).FillWidth().Height(32).AlignItems(ui.Center).Margin(0, 0, 12, 0).Children(func() {
-				ui.Text(c, "检查更新").FontSize(20).Bold()
-				ui.Box(c).Grow(1)
-				a.settingsCloseButton(c)
+	// TODO(mygo 1.0): ui.Modal takes a signal in 1.0, not a pointer: keep a.updateOpen in a *ui.Signal and pass it
+	// TODO(mygo 1.0): ui.Modal is gone: use ui.Dialog(open, func(panel ui.Element) { … })
+	ui.Modal(&a.updateOpen, func() {
+		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(mygostyle.Width(540), mygostyle.Margin(-20, -20, -20, -20), mygostyle.Padding(20), mygostyle.Background(a.pal.paper), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(20), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
+			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Align(mygostyle.Center), mygostyle.Margin(0, 0, 12, 0)).Children(func() {
+				ui.Text("检查更新").Style(mygostyle.FontSize(20), mygostyle.FontWeight(mygostyle.Bold))
+				ui.Box().Style(mygostyle.Grow(1))
+				a.settingsCloseButton()
 			})
 			hint := a.updateHint
 			if hint == "" {
 				hint = "点击下方按钮检查新版本。"
 			}
-			ui.Text(c, hint).FontSize(13).TextColor(a.pal.ink).FillWidth().LineHeight(1.6)
+			// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(hint).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.ink), mygostyle.Width(mygostyle.Fill), mygostyle.LineHeight(1.6))
 			meta := "当前：" + a.build.Display
 			if a.updateStatus.LatestLabel != "" {
 				meta += " · 最新：" + a.updateStatus.LatestLabel
 			}
-			ui.Text(c, meta).FontSize(13).TextColor(a.pal.muted).FillWidth().Margin(4, 0, 0, 0)
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(meta).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(4, 0, 0, 0))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if a.updateStatus.Error != "" {
-				ui.Text(c, a.updateStatus.Error).FontSize(13).TextColor(a.pal.accent).FillWidth().Margin(8, 0, 0, 0)
+				// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(a.updateStatus.Error).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.accent), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(8, 0, 0, 0))
 			}
-			ui.Row(c).FillWidth().Margin(16, 0, 0, 0).AlignItems(ui.Center).Children(func() {
-				a.settingsAction(c, "发布页 ↗", func() {
+			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Margin(16, 0, 0, 0), mygostyle.Align(mygostyle.Center)).Children(func() {
+				a.settingsAction("发布页 ↗", func() {
 					_ = (SettingsService{}).OpenExternal("https://github.com/kato-megumi-0923/KogyokuBox/releases/latest")
 				})
-				ui.Box(c).Grow(1)
-				a.settingsAction(c, "重新检查", func() {
+				ui.Box().Style(mygostyle.Grow(1))
+				a.settingsAction("重新检查", func() {
 					if a.updateChecking {
 						return
 					}
@@ -768,7 +830,7 @@ func (a *nativeApp) updateModal(c *ui.Context) {
 					}()
 				})
 				if a.updateStatus.State == "ready" {
-					a.settingsAction(c, "立即重启更新", func() {
+					a.settingsAction("立即重启更新", func() {
 						if a.updateChecking {
 							return
 						}

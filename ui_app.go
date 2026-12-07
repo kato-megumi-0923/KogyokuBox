@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -20,19 +21,21 @@ const (
 )
 
 type nativePalette struct {
-	canvas     ui.Color
-	paper      ui.Color
-	surface    ui.Color
-	hover      ui.Color
-	ink        ui.Color
-	muted      ui.Color
-	line       ui.Color
-	accent     ui.Color
-	accentFill ui.Color
-	accentSoft ui.Color
-	petHero    ui.Color
+	canvas     s.Color
+	paper      s.Color
+	surface    s.Color
+	hover      s.Color
+	ink        s.Color
+	muted      s.Color
+	line       s.Color
+	accent     s.Color
+	accentFill s.Color
+	accentSoft s.Color
+	petHero    s.Color
 }
 
+// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativeStorageState struct {
 	query      string
 	group      string
@@ -43,6 +46,8 @@ type nativeStorageState struct {
 	list       ui.ListState
 }
 
+// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativeCraftState struct {
 	query      string
 	facility   string
@@ -60,6 +65,7 @@ type nativeCatalogFacet struct {
 	Visible bool   `json:"visible"`
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativeCatalogState struct {
 	subview int
 
@@ -106,6 +112,7 @@ type nativeCatalogState struct {
 	guideOpen   map[string]bool
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativePetsState struct {
 	tab         int
 	query       string
@@ -142,6 +149,7 @@ type nativePetsOptionsState struct {
 	speedText    string
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativeHomeState struct {
 	tab            int
 	query          string
@@ -311,31 +319,31 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 func nativePaletteFor(dark bool) nativePalette {
 	if dark {
 		return nativePalette{
-			canvas:     ui.Hex("#141416"),
-			paper:      ui.Hex("#1c1c1f"),
-			surface:    ui.Hex("#252529"),
-			hover:      ui.Hex("#303036"),
-			ink:        ui.Hex("#f5f5f7"),
-			muted:      ui.Hex("#aaaab5"),
-			line:       ui.Hex("#35353b"),
-			accent:     ui.Hex("#f27b8e"),
-			accentFill: ui.Hex("#ae2e43"),
-			accentSoft: ui.Hex("#3b242d"),
-			petHero:    ui.Hex("#20282c"),
+			canvas:     s.Hex("#141416"),
+			paper:      s.Hex("#1c1c1f"),
+			surface:    s.Hex("#252529"),
+			hover:      s.Hex("#303036"),
+			ink:        s.Hex("#f5f5f7"),
+			muted:      s.Hex("#aaaab5"),
+			line:       s.Hex("#35353b"),
+			accent:     s.Hex("#f27b8e"),
+			accentFill: s.Hex("#ae2e43"),
+			accentSoft: s.Hex("#3b242d"),
+			petHero:    s.Hex("#20282c"),
 		}
 	}
 	return nativePalette{
-		canvas:     ui.Hex("#f4f4f6"),
-		paper:      ui.Hex("#ffffff"),
-		surface:    ui.Hex("#f0f0f3"),
-		hover:      ui.Hex("#eaeaee"),
-		ink:        ui.Hex("#1d1d1f"),
-		muted:      ui.Hex("#595960"),
-		line:       ui.Hex("#e0e0e5"),
-		accent:     ui.Hex("#bd354b"),
-		accentFill: ui.Hex("#ae2e43"),
-		accentSoft: ui.Hex("#fbeaf0"),
-		petHero:    ui.Hex("#edf5f8"),
+		canvas:     s.Hex("#f4f4f6"),
+		paper:      s.Hex("#ffffff"),
+		surface:    s.Hex("#f0f0f3"),
+		hover:      s.Hex("#eaeaee"),
+		ink:        s.Hex("#1d1d1f"),
+		muted:      s.Hex("#595960"),
+		line:       s.Hex("#e0e0e5"),
+		accent:     s.Hex("#bd354b"),
+		accentFill: s.Hex("#ae2e43"),
+		accentSoft: s.Hex("#fbeaf0"),
+		petHero:    s.Hex("#edf5f8"),
 	}
 }
 
@@ -356,7 +364,7 @@ func nativeTheme(p nativePalette, dark bool) *ui.Theme {
 	t.Accent = p.accent
 	t.AccentHover = p.accent
 	t.AccentPressed = p.accentFill
-	t.AccentText = ui.Hex("#ffffff")
+	t.AccentText = s.Hex("#ffffff")
 	t.Selection = p.accentSoft
 	t.Focus = p.accent
 	t.Radius = 12
@@ -366,7 +374,9 @@ func nativeTheme(p nativePalette, dark bool) *ui.Theme {
 	return t
 }
 
-func (a *nativeApp) view(c *ui.Context) {
+func (a *nativeApp) view() {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, a.viewportHeight = c.Size()
 	dark := c.Theme() != nil && c.Theme().Dark
 	a.dark = dark
@@ -378,29 +388,35 @@ func (a *nativeApp) view(c *ui.Context) {
 		a.startLiveWatcher()
 	}
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.petsState.filterOpen {
 		open := true
-		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
-			a.petFilterPage(c, panel)
+		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
+			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
+			a.petFilterPage(panel)
 		})
 		a.petsState.filterOpen = a.petsState.filterOpen && open
 	}
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.catalogState.filterOpen {
 		open := true
-		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
-			a.catalogFilterDialog(c, panel)
+		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
+			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
+			a.catalogFilterDialog(panel)
 		})
 		a.catalogState.filterOpen = a.catalogState.filterOpen && open
 	}
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.catalogState.configOpen {
 		open := true
-		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
-			a.catalogConfigDialog(c, panel)
+		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
+			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
+			a.catalogConfigDialog(panel)
 		})
 		a.catalogState.configOpen = a.catalogState.configOpen && open
 		if !a.catalogState.configOpen {
@@ -408,53 +424,60 @@ func (a *nativeApp) view(c *ui.Context) {
 		}
 	}
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.catalogState.detailOpen {
 		open := true
-		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
-			a.catalogDetailDialog(c, panel)
+		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
+			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
+			a.catalogDetailDialog(panel)
 		})
 		a.catalogState.detailOpen = a.catalogState.detailOpen && open
 	}
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.catalogState.mapOpen {
 		open := true
-		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
-			a.catalogMapDialog(c, panel)
+		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
+			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
+			a.catalogMapDialog(panel)
 		})
 		a.catalogState.mapOpen = a.catalogState.mapOpen && open
 	}
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.petsOptions.open {
 		open := true
-		ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-			backdrop.Background(ui.RGBA(0, 0, 0, 0.42))
-			a.petOptionsPage(c, panel)
+		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
+			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
+			a.petOptionsPage(panel)
 		})
 		a.petsOptions.open = a.petsOptions.open && open
 	}
 
-	ui.Column(c).Fill().Background(a.pal.canvas).Clip().Children(func() {
-		a.topBar(c)
-		ui.Box(c).Grow(1).MinHeight(0).Clip().Children(func() {
+	// TODO(mygo 1.0): .Background(a.pal.canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
+		a.topBar()
+		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
 			switch a.page {
 			case nativePagePets:
-				a.petsPage(c)
+				a.petsPage()
 			case nativePageCatalog:
-				a.catalogPage(c)
+				a.catalogPage()
 			case nativePageHome:
-				a.homePage(c)
+				a.homePage()
 			case nativePageCraft:
-				a.craftPage(c)
+				a.craftPage()
 			case nativePageStorage:
-				a.storagePage(c)
+				a.storagePage()
 			}
 		})
 	})
-	a.settingsModal(c)
-	a.updateModal(c)
-	a.starDetailModal(c)
+	a.settingsModal()
+	a.updateModal()
+	a.starDetailModal()
 }
 
 func (a *nativeApp) setPage(page nativePage) {
@@ -469,16 +492,21 @@ func (a *nativeApp) setPage(page nativePage) {
 	}
 }
 
-func (a *nativeApp) detailCloseButton(c *ui.Context, action func()) {
-	b := ui.ButtonBase(c).Padding(3, 9).Radius(9).Border(1, a.pal.line).Background(a.pal.paper).Children(func() {
-		ui.Text(c, "×").FontSize(16).LineHeight(1).TextColor(a.pal.muted)
+func (a *nativeApp) detailCloseButton(action func()) {
+	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		b.BorderColor(a.pal.accent)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		action()
-	}
+	})
 }
 
 // detailPanelMaxHeight mirrors main's `max-height: calc(100vh - 96px)`.
@@ -490,44 +518,49 @@ func (a *nativeApp) detailPanelMaxHeight() float32 {
 	return h
 }
 
-func (a *nativeApp) topBar(c *ui.Context) {
-	ui.Row(c).Height(60).FillWidth().Padding(9, 22, 9, 36).Gap(18).AlignItems(ui.Center).
-		Background(a.pal.canvas).BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line).DragWindow().Children(func() {
-		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+func (a *nativeApp) topBar() {
+	// TODO(mygo 1.0): .Background(a.pal.canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 36), s.Gap(18), s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
+		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if bmp := a.assets.bitmap(a.currentIconPath(), 64); bmp != nil {
-				ui.Image(c, bmp).Size(32, 32).Radius(9).Background(a.pal.surface)
+				// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Image(bmp).Size(32, 32).Style(s.Radius(9), s.Background(a.pal.surface))
 			}
-			ui.Text(c, "小玉工具箱").FontSize(14).Bold()
-			ui.Text(c, a.build.Display).FontSize(11).TextColor(a.pal.muted)
+			ui.Text("小玉工具箱").Style(s.FontSize(14), s.FontWeight(s.Bold))
+			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(a.build.Display).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 		})
-		ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
-			a.topTab(c, "我的奇波", nativePagePets)
-			a.topTab(c, "图鉴", nativePageCatalog)
-			a.topTab(c, "烹饪", nativePageHome)
-			a.topTab(c, "加工", nativePageCraft)
-			a.topTab(c, "仓库", nativePageStorage)
+		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
+			a.topTab("我的奇波", nativePagePets)
+			a.topTab("图鉴", nativePageCatalog)
+			a.topTab("烹饪", nativePageHome)
+			a.topTab("加工", nativePageCraft)
+			a.topTab("仓库", nativePageStorage)
 		})
-		ui.Box(c).Grow(1)
-		ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
-			a.iconButton(c, iconPin, "窗口置顶", a.pinned, func() {
+		ui.Box().Style(s.Grow(1))
+		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
+			a.iconButton(iconPin, "窗口置顶", a.pinned, func() {
 				a.pinned = !a.pinned
 				if a.win != nil {
 					a.win.SetAlwaysOnTop(a.pinned)
 				}
 			})
-			a.iconButton(c, iconGear, "设置", false, func() { a.openSettings() })
-			ui.Box(c).Width(1).Height(22).Background(a.pal.line).Margin(6, 8, 6, 4)
-			a.iconButton(c, iconMinimize, "最小化", false, func() {
+			a.iconButton(iconGear, "设置", false, func() { a.openSettings() })
+			// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Width(1), s.Height(22), s.Background(a.pal.line), s.Margin(6, 8, 6, 4))
+			a.iconButton(iconMinimize, "最小化", false, func() {
 				if a.win != nil {
 					a.win.Minimize()
 				}
 			})
-			a.iconButton(c, iconMaximize, "最大化", false, func() {
+			a.iconButton(iconMaximize, "最大化", false, func() {
 				if a.win != nil {
 					a.win.ToggleMaximize()
 				}
 			})
-			a.iconButton(c, iconClose, "关闭", false, func() {
+			a.iconButton(iconClose, "关闭", false, func() {
 				if a.win != nil {
 					a.win.Close()
 				}
@@ -536,51 +569,61 @@ func (a *nativeApp) topBar(c *ui.Context) {
 	})
 }
 
-func (a *nativeApp) topTab(c *ui.Context, label string, page nativePage) {
+func (a *nativeApp) topTab(label string, page nativePage) {
 	selected := a.page == page
-	bg := ui.Transparent
+	bg := s.Transparent
 	text := a.pal.muted
 	if selected {
 		bg = a.pal.paper
 		text = a.pal.ink
 	}
-	b := ui.ButtonBase(c).Padding(7, 13).Radius(9).Background(bg).Children(func() {
-		ui.Text(c, label).FontSize(13).TextColor(text)
+	b := ui.ButtonBase().Style(s.Padding(7, 13), s.Radius(9), s.Background(bg)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(13), s.TextColor(text))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() && !selected {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
 	if selected {
-		b.Shadow(0, 1, 3, 0, ui.RGBA(21, 21, 34, 0.08))
+		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(…) in the element's Style, given a signal or a function of the state
+		b.Shadow(0, 1, 3, 0, s.RGBA(21, 21, 34, 0.08))
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		a.setPage(page)
-	}
+	})
 }
 
-func (a *nativeApp) iconButton(c *ui.Context, icon *ui.SVG, label string, active bool, action func()) {
+func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action func()) {
 	color := a.pal.muted
 	if active {
 		color = a.pal.accent
 	}
-	b := ui.ButtonBase(c).Size(30, 30).Radius(8).Background(ui.Transparent).Children(func() {
-		ui.Icon(c, icon).Size(17, 17).TextColor(color)
+	b := ui.ButtonBase().Size(30, 30).Style(s.Radius(8), s.Background(s.Transparent)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Icon(icon).Size(17, 17).Style(s.TextColor(color))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(a.pal.hover)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
 		action()
-	}
+	})
 }
 
-func (a *nativeApp) image(c *ui.Context, path string, w, h float32, fallback string) {
+func (a *nativeApp) image(path string, w, h float32, fallback string) {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if bmp := a.assets.pixelBitmap(path, int(max32(w, h))); bmp != nil {
-		ui.Image(c, bmp).Size(w, h).Fit(ui.Contain)
+		ui.Image(bmp).Fit(ui.Contain).Size(w, h)
 		return
 	}
-	ui.Box(c).Size(w, h).Background(a.pal.surface).Radius(10).Center().Children(func() {
-		ui.Text(c, fallback).FontSize(18).Bold().TextColor(a.pal.muted)
+	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Size(w, h).Style(s.Background(a.pal.surface), s.Radius(10), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(fallback).Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
 	})
 }
 
