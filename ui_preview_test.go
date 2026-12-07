@@ -168,6 +168,26 @@ func TestPreview(t *testing.T) {
 	case "pets-live":
 		app.petsState.live = true
 		tt.Frame()
+	case "pets-detail":
+		app.setPage(nativePagePets)
+		app.petsState.box = ""
+		app.petsState.boxReady = true
+		pets := app.filteredPets()
+		if len(pets) > 0 {
+			app.petsState.selected = pets[0].GUID
+		}
+		for _, pet := range pets {
+			if pet.PetID == 500611 {
+				app.petsState.selected = pet.GUID
+				break
+			}
+		}
+		app.petsState.detailOpen = true
+		for _, key := range []string{"skills", "six", "genes", "talents", "labor", "evolution", "species"} {
+			app.petsState.sections[key] = true
+		}
+		app.invalidate()
+		tt.Frame()
 	case "pets-detail-end":
 		app.setPage(nativePagePets)
 		app.petsState.selected = app.filteredPets()[0].GUID

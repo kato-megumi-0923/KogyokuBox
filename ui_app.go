@@ -460,7 +460,9 @@ func nativeTheme(p nativePalette, dark bool) *ui.Theme {
 	t.Radius = 12
 	t.Spacing = 4
 	t.FontSize = 14
-	t.Font = "Microsoft YaHei UI"
+	// main 的样式表是 Inter, "Segoe UI", "Microsoft YaHei UI"：
+	// 拉丁字母和数字走 Segoe UI，中文再回退到雅黑。MyGo 的字体列表支持逗号回退。
+	t.Font = "Inter, Segoe UI, Microsoft YaHei UI, sans-serif"
 	return t
 }
 

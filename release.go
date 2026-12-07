@@ -619,3 +619,24 @@ func (a *nativeApp) addSpeciesToWhitelist(id int) {
 	_ = saveReleaseConfig(cfg)
 	a.recomputeRelease()
 }
+
+// toggleSpeciesWhitelist 是 main 的白名单按钮：已加入时再点一次要移除。
+func (a *nativeApp) toggleSpeciesWhitelist(id int) {
+	cfg := a.releaseConfig
+	ids := make([]int, 0, len(cfg.WhitelistSpeciesIDs))
+	found := false
+	for _, existing := range cfg.WhitelistSpeciesIDs {
+		if existing == id {
+			found = true
+			continue
+		}
+		ids = append(ids, existing)
+	}
+	if !found {
+		ids = append(ids, id)
+	}
+	cfg.WhitelistSpeciesIDs = ids
+	a.releaseConfig = cfg
+	_ = saveReleaseConfig(cfg)
+	a.recomputeRelease()
+}

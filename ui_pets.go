@@ -1508,7 +1508,7 @@ func (a *nativeApp) petsContent(pets []nativePet, detailMaxHeight float32) {
 		}
 	}
 	width := c.Size().Get().Width
-	const detailW float32 = 282
+	detailW := petDetailWidth(width)
 	const gap float32 = 16
 	showDetail := a.petsState.detailOpen && selected != nil
 	available := width - 72
@@ -1525,10 +1525,22 @@ func (a *nativeApp) petsContent(pets []nativePet, detailMaxHeight float32) {
 				a.petHouseGrid(available)
 			})
 			if showDetail {
-				a.petsSidePane(selected, detailMaxHeight)
+				a.petsSidePane(selected, detailW, detailMaxHeight)
 			}
 		})
 	})
+}
+
+// petDetailWidth 是 main 的 clamp(260px, 25vw, 336px)。
+func petDetailWidth(viewWidth float32) float32 {
+	width := viewWidth * 0.25
+	if width < 260 {
+		return 260
+	}
+	if width > 336 {
+		return 336
+	}
+	return width
 }
 
 // playPetHouseSwap 重置一次 0.38→1 的透明度和 18px 侧向位移，走 main 的
@@ -1626,12 +1638,12 @@ func (a *nativeApp) petsGrid(pets []nativePet, available float32) {
 	})
 }
 
-func (a *nativeApp) petsSidePane(selected *nativePet, maxHeight float32) {
+func (a *nativeApp) petsSidePane(selected *nativePet, width, maxHeight float32) {
 	detailKey := "pets-detail:empty"
 	if selected != nil {
 		detailKey = "pets-detail:" + selected.GUID
 	}
-	ui.Column().Style(s.Width(282), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(20), s.Overflow(s.Clip), s.Padding(14), a.petDetailEnterStyle()).Label("pets-detail-panel").Children(func() {
+	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(20), s.Overflow(s.Clip), s.Padding(14), a.petDetailEnterStyle()).Label("pets-detail-panel").Children(func() {
 		if selected == nil {
 			ui.Text("奇波详情").Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
 			ui.Text("选择一只奇波").Style(s.FontSize(20), s.FontWeight(s.Bold))
@@ -1724,30 +1736,13 @@ func (a *nativeApp) petPlainBadge(text string) {
 }
 
 func (a *nativeApp) petElementBadge(element string) {
-	color := a.pal.muted
-	bg := a.pal.surface
-	switch element {
-	case "火":
-		color, bg = s.Hex("#b85c43"), s.Hex("#fbefe9")
-	case "风":
-		color, bg = s.Hex("#3f7d5a"), s.Hex("#eef7f1")
-	case "地":
-		color, bg = s.Hex("#8a6a3b"), s.Hex("#f7f1e8")
-	case "木":
-		color, bg = s.Hex("#4b7d3f"), s.Hex("#eef7ea")
-	case "冰":
-		color, bg = s.Hex("#4a7fa8"), s.Hex("#eef5fb")
-	case "水":
-		color, bg = s.Hex("#3f6fa8"), s.Hex("#edf3fb")
-	case "雷":
-		color, bg = s.Hex("#8a6aa8"), s.Hex("#f5eefb")
-	case "光":
-		color, bg = s.Hex("#9a7a2e"), s.Hex("#fbf5e6")
-	case "暗":
-		color, bg = s.Hex("#5a5570"), s.Hex("#f0eef5")
+	label := element
+	if runes := []rune(element); len(runes) > 1 {
+		label = string(runes[0])
 	}
-	ui.Box().Style(s.Height(22), s.MinWidth(22), s.AlignSelf(s.Start), s.Padding(0, 5), s.Radius(6), s.Background(bg), s.Align(s.Center), s.Justify(s.Center)).Label("pet-element-badge").Children(func() {
-		ui.Text(element).Style(s.FontSize(11), s.NoWrap(true), s.TextColor(color))
+	tones := elementPalette(element, a.dark)
+	ui.Box().Style(s.Width(23), s.Height(23), s.AlignSelf(s.Start), s.Radius(6), s.Background(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.10)), s.BorderWidth(1), s.BorderColor(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24)), s.Align(s.Center), s.Justify(s.Center)).Label("pet-element-badge").Children(func() {
+		ui.Text(label).Style(s.FontSize(11), s.FontWeight(s.Bold), s.NoWrap(true), s.TextColor(tones.tone))
 	})
 }
 
@@ -1850,218 +1845,8 @@ func (a *nativeApp) petListRow(pet *nativePet) {
 	})
 }
 
-func (a *nativeApp) petDetailPane(pet *nativePet) {
-	item := a.catalogItemByID(fmt.Sprint(pet.PetID))
-	number := fmt.Sprint(pet.PetID)
-	element := ""
-	if item != nil {
-		if item.Number != "" {
-			number = item.Number
-		}
-		if values := item.Facets["元素"]; len(values) > 0 {
-			element = values[0]
-		}
-	}
-
-	ui.Box().Style(s.Width(s.Fill), s.Height(138), s.Padding(13), s.Background(a.petElementTint(element)), s.Radius(11)).Label("pet-hero").Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-				ui.Text("No. "+number).Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
-				ui.Text(pet.Name).Style(s.FontSize(19), s.FontWeight(s.Bold), s.Ellipsis(pet.Name))
-				ui.Text(petRoleText(item)).Style(s.FontSize(12), s.TextColor(a.pal.muted))
-				if element != "" {
-					a.petElementBadge(element)
-				}
-			})
-			ui.Box().Style(s.Width(92)).Children(func() {
-				a.petArtElement(pet, 92, true)
-			})
-		})
-	})
-
-	tier, tierLabel, reasons := a.petRelease(*pet)
-	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Margin(2, 0, 0, 0)).Children(func() {
-		ui.Text("放生评估").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
-		a.petBadge("● "+tierLabel, false)
-	})
-	ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Height(26), s.Margin(2, 0, 0, 0)).Children(func() {
-		ui.Row().Style(s.Gap(5)).Children(func() {
-			for _, reason := range reasons {
-				a.petReasonBadge(reason)
-			}
-			if len(reasons) == 0 {
-				a.petReasonBadge("暂无判定")
-			}
-		})
-	})
-	if tier != "" {
-		listed := false
-		for _, id := range a.releaseConfig.WhitelistSpeciesIDs {
-			if id == pet.PetID {
-				listed = true
-				break
-			}
-		}
-		label := "本物种加入保护白名单"
-		if listed {
-			label = "本物种已在保护白名单"
-		}
-		b := motionButton().Style(s.Width(s.Fill), s.Height(34), s.Margin(7, 0, 0, 0), s.Radius(8), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			ui.Text(label).Style(s.FontSize(11.5), s.TextColor(a.pal.ink))
-		})
-		if !listed {
-			b.OnClick(func() {
-				a.addSpeciesToWhitelist(pet.PetID)
-				a.invalidate()
-			})
-		}
-	}
-
-	a.petPlainSectionTitle("个体资料")
-	rows := []detailRow{
-		{Label: "等级", Value: fmt.Sprintf("%d / 70", pet.Lv)},
-		{Label: "总评", Value: fmt.Sprintf("%s · %s", petGradeLetter(pet.GradeRank), a.fmtCount(pet.Grade))},
-		{Label: "突破阶段", Value: map[bool]string{true: fmt.Sprintf("%d 阶", pet.Rank), false: "未突破"}[pet.Rank > 0]},
-		{Label: "天资皇冠", Value: petCrownName(pet.PetTalentID)},
-		{Label: "小屋", Value: fallback(pet.BoxName, "未放入小屋")},
-		{Label: "槽位", Value: fmt.Sprintf("%d 号位", pet.BoxSlot)},
-		{Label: "锁定", Value: map[bool]string{true: "已锁定", false: "否"}[pet.IsLock]},
-		{Label: "好感度", Value: fmt.Sprintf("Lv.%d · 经验 %s", pet.FavorLV, a.fmtCount(pet.FavorVal))},
-		{Label: "出战角色", Value: a.petHeroName(pet)},
-		{Label: "捕获星结卡", Value: a.petCatchName(pet.CatchItem)},
-		{Label: "骑乘速度", Value: map[bool]string{true: a.fmtCount(pet.MountSpeed), false: "不可骑乘"}[pet.MountSpeed > 0]},
-	}
-	a.petInfoGrid(rows)
-
-	a.petSectionTitle(fmt.Sprintf("技能（%d）", len(a.petActiveSkills(pet))), "", "skills")
-	if a.petsState.sections["skills"] {
-		for _, skill := range a.petActiveSkills(pet) {
-			info := a.petSkillInfo(skill.SkillID)
-			a.petSkillRow(info.Name, petElementName(info.Element), skill.SkillLV)
-		}
-		if len(a.petActiveSkills(pet)) == 0 {
-			ui.Text("暂无技能").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Padding(4, 0))
-		}
-	}
-
-	a.petSectionTitle("六维面板", "", "six")
-	if a.petsState.sections["six"] {
-		for _, row := range a.petSixRows(pet) {
-			a.petKeyValueRow(row.Label, row.Value)
-		}
-	}
-
-	a.petSectionTitle("词条", "", "genes")
-	if a.petsState.sections["genes"] {
-		if len(pet.Genes) == 0 {
-			ui.Text("暂无词条").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Padding(4, 0))
-		}
-		for _, gene := range pet.Genes {
-			name := a.petGeneName(gene.GeneID)
-			a.petKeyValueRow(name, fmt.Sprintf("Lv.%d", gene.GeneLV))
-		}
-	}
-
-	a.petSectionTitle("天赋", "", "talents")
-	if a.petsState.sections["talents"] {
-		if len(pet.TalentIDs) == 0 {
-			ui.Text("暂无天赋").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Padding(4, 0))
-		}
-		for _, id := range pet.TalentIDs {
-			talent := a.petTalent(id)
-			ui.Column().Style(s.Width(s.Fill), s.Padding(3, 0), s.Gap(2)).Children(func() {
-				ui.Textf("%s Lv.%d", fallback(talent.Name, fmt.Sprintf("天赋 #%d", id)), talent.Level).Style(s.FontSize(11), s.FontWeight(s.Bold))
-				if talent.Desc != "" {
-					ui.Text(talent.Desc).Style(s.FontSize(10), s.TextColor(a.pal.muted), s.LineHeight(1.45))
-				}
-			})
-		}
-	}
-
-	a.petSectionTitle("家园工种", "", "labor")
-	if a.petsState.sections["labor"] {
-		if len(pet.Labor) == 0 {
-			ui.Text("暂无家园工种").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Padding(4, 0))
-		}
-		for _, labor := range pet.Labor {
-			a.petKeyValueRow(a.petLaborName(labor.LaborID), fmt.Sprintf("Lv.%d", labor.LaborGrade))
-		}
-	}
-
-	a.petSectionTitle("进化路线", "", "evolution")
-	if a.petsState.sections["evolution"] {
-		ui.Text("本地图鉴暂无进化链数据").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Padding(4, 0))
-	}
-
-	a.petSectionTitle("图鉴资料", "", "species")
-	if a.petsState.sections["species"] {
-		item := a.catalogItemByID(fmt.Sprint(pet.PetID))
-		if item == nil {
-			ui.Text("暂无图鉴资料").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Padding(4, 0))
-			return
-		}
-		for _, key := range []string{"元素", "阶段", "种族", "体型", "奇波类型", "骑乘类型", "捕捉地图", "牧场产物"} {
-			if values := item.Facets[key]; len(values) > 0 {
-				a.petKeyValueRow(key, nativeJoin(values, " · "))
-			}
-		}
-	}
-}
-
-func (a *nativeApp) petPlainSectionTitle(title string) {
-	ui.Text(title).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent), s.Margin(6, 0, 4, 0))
-}
-
-func (a *nativeApp) petSectionTitle(title, note, key string) {
-	open := a.petsState.sections[key]
-	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(28), s.Margin(14, 0, 0, 0), s.Padding(9, 0, 0, 0), s.BorderColor(a.pal.line), s.BorderWidth(1, 0, 0, 0)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Text(title).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent), s.Grow(1))
-			if note != "" {
-				ui.Text(note).Style(s.FontSize(10), s.TextColor(a.pal.muted))
-			}
-			chevron := "⌄"
-			if open {
-				chevron = "⌃"
-			}
-			ui.Text(chevron).Style(s.FontSize(13), s.TextColor(a.pal.muted))
-		})
-	})
-	b.OnClick(func() {
-		a.petsState.sections[key] = !open
-		a.invalidate()
-	})
-}
-
-func (a *nativeApp) petInfoGrid(rows []detailRow) {
-	for i := 0; i < len(rows); i += 2 {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
-			a.petInfoCell(rows[i])
-			if i+1 < len(rows) {
-				a.petInfoCell(rows[i+1])
-			} else {
-				ui.Box().Style(s.Grow(1))
-			}
-		})
-	}
-}
-
-func (a *nativeApp) petInfoCell(row detailRow) {
-	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1), s.Padding(1, 0), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-		ui.Text(row.Label).Style(s.FontSize(11), s.LineHeight(1.15), s.TextColor(a.pal.muted))
-		ui.Text(fallback(row.Value, "—")).Style(s.FontSize(13), s.LineHeight(1.15), s.MaxLines(1))
-	})
-}
-
-func (a *nativeApp) petKeyValueRow(label, value string) {
-	ui.Row().Style(s.Width(s.Fill), s.Padding(3, 0)).Children(func() {
-		ui.Text(label).Style(s.FontSize(10.5), s.Grow(1), s.Ellipsis(label))
-		ui.Text(value).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
-	})
-}
-
 func (a *nativeApp) petSkillRow(name, element string, level int) {
-	ui.Row().Style(s.Width(s.Fill), s.Height(24), s.Padding(1, 0), s.Gap(7), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Height(23), s.Padding(2, 0), s.Gap(7), s.Align(s.Center)).Children(func() {
 		ui.Text(name).Style(s.FontSize(12), s.Grow(1), s.MaxLines(1))
 		if element != "" {
 			a.petElementBadge(element)
@@ -2070,16 +1855,15 @@ func (a *nativeApp) petSkillRow(name, element string, level int) {
 	})
 }
 
+// petActiveSkills 照 main 的 app.js:2765-2773：取所有有名字的技能，
+// 按 skill_slot 排序，不再按槽位白名单过滤。
 func (a *nativeApp) petActiveSkills(pet *nativePet) []nativePetSkill {
 	out := make([]nativePetSkill, 0, len(pet.Skill))
 	for _, skill := range pet.Skill {
-		switch skill.Slot {
-		case 1, 2, 101, 206, 601:
-			out = append(out, skill)
+		if strings.TrimSpace(a.petSkillInfo(skill.SkillID).Name) == "" {
+			continue
 		}
-	}
-	if len(out) == 0 {
-		out = append(out, pet.Skill...)
+		out = append(out, skill)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Slot < out[j].Slot })
 	return out
@@ -2092,35 +1876,6 @@ func (a *nativeApp) petSkillInfo(id int) nativePetSkillInfo {
 		}
 	}
 	return nativePetSkillInfo{}
-}
-
-func (a *nativeApp) petSixRows(pet *nativePet) []detailRow {
-	rows := []detailRow{}
-	seen := map[string]bool{}
-	for _, item := range pet.Comprehension {
-		name := fmt.Sprintf("属性 #%d", item.AttrID)
-		if a.pets != nil {
-			if label := a.pets.SixDimNames[fmt.Sprint(item.AttrID)]; label != "" {
-				name = label
-			}
-		}
-		seen[fmt.Sprint(item.AttrID)] = true
-		rows = append(rows, detailRow{Label: name, Value: fmt.Sprintf("%s · Lv.%d", petSixGrade(item.Level), item.Level)})
-	}
-	for attr, value := range pet.Panel {
-		if seen[attr] || value == 0 {
-			continue
-		}
-		name := fmt.Sprintf("属性 #%s", attr)
-		if a.pets != nil {
-			if label := a.pets.SixDimNames[attr]; label != "" {
-				name = label
-			}
-		}
-		rows = append(rows, detailRow{Label: name, Value: fmt.Sprintf("面板 %s", a.fmtCount(value))})
-	}
-	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Label < rows[j].Label })
-	return rows
 }
 
 func (a *nativeApp) petTalent(id int64) nativePetTalent {
@@ -2196,16 +1951,12 @@ func (a *nativeApp) petBuildingName(id int64) string {
 }
 
 // petRelease 读重算好的判定结果；规则在 release.go 里。
-func (a *nativeApp) petRelease(pet nativePet) (string, string, []string) {
+func (a *nativeApp) petRelease(pet nativePet) (string, string, []releaseReason) {
 	verdict, ok := a.releaseVerdicts[pet.GUID]
 	if !ok {
 		return "", "", nil
 	}
-	texts := make([]string, 0, len(verdict.Reasons))
-	for _, reason := range verdict.Reasons {
-		texts = append(texts, reason.Text)
-	}
-	return verdict.Tier, verdict.Label, texts
+	return verdict.Tier, verdict.Label, verdict.Reasons
 }
 
 func (a *nativeApp) petArt(pet *nativePet, frame int) string {
