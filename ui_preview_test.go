@@ -588,6 +588,28 @@ func TestPreview(t *testing.T) {
 		if got := len(app.filteredCraftItems()); got != 4 {
 			t.Fatalf("熔炉筛选后产物 = %d, want 4", got)
 		}
+	case "craft-card-click":
+		app.setPage(nativePageCraft)
+		tt.Frame()
+		if err := tt.Click("彩窗装饰"); err != nil {
+			t.Fatalf("click 彩窗装饰: %v", err)
+		}
+		tt.Frame()
+		first := app.craft.selected
+		if first == "" || !app.craft.detailOpen.Get() {
+			t.Fatalf("点第一张卡没打开详情: selected=%q open=%v", first, app.craft.detailOpen.Get())
+		}
+		before := cloneRGBA(tt.Image())
+		if err := tt.Click("旋转小马音乐盒"); err != nil {
+			t.Fatalf("click 旋转小马音乐盒: %v", err)
+		}
+		tt.Frame()
+		if app.craft.selected == first {
+			t.Fatalf("点第二张卡后仍选中 %q", first)
+		}
+		if sameImage(before, tt.Image()) {
+			t.Fatal("点第二张卡后界面没有重建")
+		}
 	case "craft-tier":
 		app.setPage(nativePageCraft)
 		app.craft.tier = "3星"

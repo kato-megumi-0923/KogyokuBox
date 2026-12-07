@@ -388,6 +388,7 @@ func (a *nativeApp) craftCard(item *nativeCraftItem, width float32) {
 	b.OnClick(func() {
 		a.craft.selected = item.ID
 		a.craft.detailOpen.Set(true)
+		a.invalidate()
 	})
 }
 
@@ -494,6 +495,7 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 	b.OnClick(func() {
 		a.craft.selected = item.ID
 		a.craft.detailOpen.Set(true)
+		a.invalidate()
 	})
 }
 
@@ -517,6 +519,7 @@ func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float
 				a.detailCloseButton(func() {
 					a.craft.selected = ""
 					a.craft.detailOpen.Set(false)
+					a.invalidate()
 				})
 			})
 			if item == nil {
