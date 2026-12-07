@@ -194,6 +194,7 @@ type nativeApp struct {
 	viewportHeight float32
 
 	page                *ui.Signal[nativePage]
+	rev                 *ui.Signal[int]
 	settingsOpen        *ui.Signal[bool]
 	settingsTab         string
 	settingsQuery       string
@@ -288,6 +289,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		pinned:       pinned,
 		assets:       newThumbCache(128 << 20),
 		page:         ui.NewSignal(nativePagePets),
+		rev:          ui.NewSignal(0),
 		settingsTab:  settingsPageData,
 		settingsOpen: ui.NewSignal(false),
 		updateOpen:   ui.NewSignal(false),
@@ -424,8 +426,8 @@ func (a *nativeApp) view() {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
 		ui.DynamicOn(a.page.Get, func(_ nativePage) { a.topBar() })
 		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-			ui.DynamicOn(a.page.Get, func(page nativePage) {
-				switch page {
+			ui.DynamicOn(func() [2]int { return [2]int{int(a.page.Get()), a.rev.Get()} }, func(key [2]int) {
+				switch nativePage(key[0]) {
 				case nativePagePets:
 					a.petsPage()
 				case nativePageCatalog:
@@ -443,6 +445,12 @@ func (a *nativeApp) view() {
 	a.settingsModal()
 	a.updateModal()
 	a.starDetailModal()
+}
+
+// invalidate 让当前页整页重建：1.0 的视图只运行一次，筛选、排序这类
+// 直接读结构体字段的旧代码要靠这次重建才能把结果画出来。
+func (a *nativeApp) invalidate() {
+	a.rev.Update(func(v int) int { return v + 1 })
 }
 
 func (a *nativeApp) setPage(page nativePage) {
