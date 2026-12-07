@@ -239,7 +239,7 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 func (a *nativeApp) petsToolbar(c *ui.Context) {
 	ui.Column(c).FillWidth().Gap(8).Children(func() {
 		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
-			ui.SearchField(c, &a.petsState.query).Width(252).Height(44).FontSize(14).Placeholder("搜索名称、编号或词条")
+			ui.SearchField(c, &a.petsState.query).Width(204).Height(35).FontSize(11.5).Placeholder("搜索名称、编号或词条")
 
 			elements := a.petElementLabels()
 			elementLabel := "全部元素"
@@ -249,7 +249,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 				}
 			}
 			before := elementLabel
-			ui.Select(c, &elementLabel, elements).Width(140).Height(44).FontSize(14).MinWidth(0)
+			ui.Select(c, &elementLabel, elements).Width(113).Height(35).FontSize(11.5).MinWidth(0)
 			if elementLabel != before {
 				a.petsState.filter.clearGroup("元素")
 				if elementLabel != "全部元素" {
@@ -259,7 +259,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 
 			if boxes := a.petBoxes(); len(boxes) > 0 {
 				houseLabels := make([]string, 0, len(boxes)+1)
-				allLabel := fmt.Sprintf("全部小屋 · %d只", len(a.pets.Pets))
+				allLabel := "全部小屋"
 				houseLabels = append(houseLabels, allLabel)
 				mainLabel := ""
 				if a.petsState.box == "" {
@@ -284,7 +284,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 					mainLabel = houseLabels[1]
 				}
 				beforeMain := mainLabel
-				ui.Select(c, &mainLabel, houseLabels).Width(130).Height(44).FontSize(14).MinWidth(0)
+				ui.Select(c, &mainLabel, houseLabels).Width(118).Height(35).FontSize(11.5).MinWidth(0)
 				if mainLabel != beforeMain {
 					if mainLabel == allLabel {
 						a.petsState.box = ""
@@ -304,7 +304,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 				}
 			}
 			beforeRelease := releaseCurrent
-			ui.Select(c, &releaseCurrent, releaseLabels).Width(113).Height(44).FontSize(14).MinWidth(0)
+			ui.Select(c, &releaseCurrent, releaseLabels).Width(113).Height(35).FontSize(11.5).MinWidth(0)
 			if releaseCurrent != beforeRelease {
 				for i, label := range releaseLabels {
 					if label == releaseCurrent {
@@ -322,7 +322,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 				}
 			}
 			beforeAssign := assignCurrent
-			ui.Select(c, &assignCurrent, assignLabels).Width(157).Height(44).FontSize(14).MinWidth(0)
+			ui.Select(c, &assignCurrent, assignLabels).Width(126).Height(35).FontSize(11.5).MinWidth(0)
 			if assignCurrent != beforeAssign {
 				for i, label := range assignLabels {
 					if label == assignCurrent {
@@ -341,7 +341,7 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 				}
 			}
 			beforeSort := sortCurrent
-			ui.Select(c, &sortCurrent, sortLabels).Width(130).Height(44).FontSize(14).MinWidth(0)
+			ui.Select(c, &sortCurrent, sortLabels).Width(104).Height(35).FontSize(11.5).MinWidth(0)
 			if sortCurrent != beforeSort {
 				for i, label := range sortLabels {
 					if label == sortCurrent {
@@ -352,16 +352,16 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 
 			filterCount := a.petsState.filter.activeCount()
 			filterLabel := "筛选"
-			filterWidth := float32(63)
+			filterWidth := float32(50)
 			if filterCount > 0 {
 				filterLabel = fmt.Sprintf("筛选 (%d)", filterCount)
-				filterWidth = 81
+				filterWidth = 66
 			}
 			a.petToolButton(c, filterLabel, filterWidth, filterCount > 0, func() {
 				a.petsState.filterDraft = a.petsState.filter.clone()
 				a.petsState.filterOpen = true
 			})
-			a.petQuietButton(c, "重置", 52, func() {
+			a.petQuietButton(c, "重置", 42, func() {
 				a.petsState.query = ""
 				a.petsState.filter.clear()
 				a.petsState.release = ""
@@ -375,14 +375,14 @@ func (a *nativeApp) petsToolbar(c *ui.Context) {
 			if a.petsState.detailOpen {
 				detailLabel = "收起详情"
 			}
-			a.petToolButton(c, detailLabel, 82, a.petsState.detailOpen, func() {
+			a.petToolButton(c, detailLabel, 66, a.petsState.detailOpen, func() {
 				a.petsState.detailOpen = !a.petsState.detailOpen
 			})
-		})
-		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-			a.petLiveButton(c)
-			a.petToolButton(c, "刷新", 55, false, func() { a.loadLocalData() })
-			a.petQuietButton(c, "仓库选项", 90, func() { a.openPetOptions() })
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				a.petLiveButton(c)
+				a.petToolButton(c, "刷新", 44, false, func() { a.loadLocalData() })
+				a.petQuietButton(c, "仓库选项", 72, func() { a.openPetOptions() })
+			})
 		})
 	})
 }
@@ -396,9 +396,9 @@ func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, ac
 		border = a.pal.accent
 		textColor = a.pal.accent
 	}
-	b := ui.ButtonBase(c).Width(width).Height(44).Padding(4, 9).Radius(9).Background(bg).Border(1, border).
+	b := ui.ButtonBase(c).Width(width).Height(35).Padding(4, 8).Radius(8).Background(bg).Border(1, border).
 		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(14).TextColor(textColor).Ellipsis(label)
+		ui.Text(c, label).FontSize(11.5).TextColor(textColor).Ellipsis(label)
 	})
 	if b.Hovered() {
 		b.Background(a.pal.hover)
@@ -409,9 +409,9 @@ func (a *nativeApp) petToolButton(c *ui.Context, label string, width float32, ac
 }
 
 func (a *nativeApp) petQuietButton(c *ui.Context, label string, width float32, action func()) {
-	b := ui.ButtonBase(c).Width(width).Height(44).Radius(9).Background(ui.RGBA(0, 0, 0, 0)).
+	b := ui.ButtonBase(c).Width(width).Height(35).Radius(8).Background(ui.RGBA(0, 0, 0, 0)).
 		Border(1, ui.RGBA(0, 0, 0, 0)).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(14).TextColor(a.pal.muted).Ellipsis(label)
+		ui.Text(c, label).FontSize(11.5).TextColor(a.pal.muted).Ellipsis(label)
 	})
 	if b.Hovered() {
 		b.Background(a.pal.hover)
@@ -444,12 +444,12 @@ func (a *nativeApp) petLiveButton(c *ui.Context) {
 		text = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase(c).Width(68).Height(44).Radius(8).Padding(8, 6).
+	b := ui.ButtonBase(c).Width(54).Height(35).Radius(8).Padding(8, 6).
 		Background(bg).Border(1, ui.RGBA(0, 0, 0, 0)).
 		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			a.petLiveDot(c, on)
-			ui.Text(c, "实时").FontSize(14).TextColor(text).NoWrap()
+			ui.Text(c, "实时").FontSize(11.5).TextColor(text).NoWrap()
 		})
 	})
 	// .quiet:hover 只在关闭态露出来；开启态的 accent-soft 底优先级更高。
