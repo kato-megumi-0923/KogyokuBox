@@ -1,6 +1,29 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func TestUpdateModalCloseButtonClosesDialog(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.updateOpen.Set(true)
+	tt := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			app.updateModal()
+		})
+	}, 900, 700)
+	tt.Frame()
+	if err := tt.Click("关闭弹窗"); err != nil {
+		t.Fatalf("click update close: %v", err)
+	}
+	tt.Frame()
+	if app.updateOpen.Get() {
+		t.Fatal("update dialog stayed open after close")
+	}
+}
 
 func TestUpdateHintForStates(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)

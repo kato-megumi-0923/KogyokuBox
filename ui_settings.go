@@ -204,7 +204,7 @@ func (a *nativeApp) settingsModal() {
 }
 
 func (a *nativeApp) modalCloseButton(close func()) {
-	b := closeButton().Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.Radius(16), mygostyle.Background(mygostyle.RGBA(128, 128, 128, 0.11)), mygostyle.Hover(mygostyle.Background(a.pal.hover))).Children(func() {
+	b := closeButton().Label("关闭弹窗").Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.Radius(16), mygostyle.Background(mygostyle.RGBA(128, 128, 128, 0.11)), mygostyle.Hover(mygostyle.Background(a.pal.hover))).Children(func() {
 		ui.Icon(iconClose).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(a.pal.muted))
 	})
 	b.OnClick(close)

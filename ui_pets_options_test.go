@@ -50,3 +50,97 @@ func TestOptSegmentedActionCommitsOnClick(t *testing.T) {
 		t.Fatalf("segmented selected=%d, want 1", selected)
 	}
 }
+
+// 单选菜单要在点击选项时提交，而不是等构建期读返回值。
+func TestPetFilterSingleSelectCommitsOnPick(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.petsState.filterDraft.Open = "high"
+	current := "不限"
+	applied := ""
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(320), s.Height(220)).Children(func() {
+			app.petFilterSingleSelect("high", current, []string{"不限", "SS"}, 240, func(v string) {
+				current = v
+				applied = v
+			})
+		})
+	}, 320, 220)
+	tt.Frame()
+	if err := tt.Click("SS"); err != nil {
+		t.Fatalf("click single select option: %v", err)
+	}
+	tt.Frame()
+	if applied != "SS" {
+		t.Fatalf("applied=%q, want SS", applied)
+	}
+	if app.petsState.filterDraft.Open != "" {
+		t.Fatalf("menu should close after pick, open=%q", app.petsState.filterDraft.Open)
+	}
+}
+
+// 勾选星彩 + 异色并切到“同时满足”后，互斥提示要立刻出现。
+func TestPetFilterSpecialHintRefreshesImmediately(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.petsState.filterDraft = newFilterState()
+	app.petsState.filterOpen.Set(true)
+	tt := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			ui.DialogBase(app.petsState.filterOpen, func(_, panel ui.Element) {
+				app.petFilterPage(panel)
+			})
+		})
+	}, 900, 900)
+	tt.Frame()
+	tt.Scroll(ui.Point{X: 450, Y: 450}, 0, 600)
+	tt.Frame()
+	for _, label := range []string{"星彩", "异色"} {
+		if err := tt.Click(label); err != nil {
+			t.Fatalf("click %s: %v", label, err)
+		}
+		tt.Frame()
+	}
+	if err := tt.Click("满足任一"); err != nil {
+		t.Fatalf("open special mode: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("同时满足"); err != nil {
+		t.Fatalf("pick special mode: %v", err)
+	}
+	tt.Frame()
+	if !app.petsState.filterDraft.SpecialAll {
+		t.Fatal("special mode did not switch to all")
+	}
+	if _, ok := tt.Find("星彩与异色互斥，同时勾选时按「二选一」处理。"); !ok {
+		t.Fatal("mutual exclusion hint did not refresh immediately")
+	}
+}
+
+// 详情卡默认状态、展开区块开关都必须落到 petOptions 的持久配置上。
+func TestPetOptionsDetailPageCommitsConfig(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.petsOptions.config.DetailCollapsed = false
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(520), s.Height(760)).Children(func() {
+			app.petOptionsDetailPage("", true)
+		})
+	}, 520, 760)
+	tt.Frame()
+	if err := tt.Click("收起"); err != nil {
+		t.Fatalf("click detail default: %v", err)
+	}
+	tt.Frame()
+	if !app.petsOptions.config.DetailCollapsed {
+		t.Fatal("detail default state did not switch to collapsed")
+	}
+
+	key := petDetailSectionDefs[0].Key
+	before := app.petsOptions.config.DetailSections[key]
+	if err := tt.Click("选项开关"); err != nil {
+		t.Fatalf("click detail section switch: %v", err)
+	}
+	tt.Frame()
+	if app.petsOptions.config.DetailSections[key] == before {
+		t.Fatalf("detail section %q did not toggle", key)
+	}
+}
