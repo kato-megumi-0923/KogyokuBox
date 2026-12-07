@@ -628,11 +628,11 @@ func (a *nativeApp) catalogFilterCard() {
 			})
 			ui.Row().Style(s.Gap(gap), s.Align(s.Center)).Children(func() {
 				querySig := ui.NewSignal(a.catalogState.query)
-				ui.SearchField(querySig).Placeholder("搜索名称、编号、工种").Style(s.Width(258))
+				a.searchField("搜索名称、编号、工种", querySig).Style(s.Width(258))
 				ui.Effect(func() {
 					if v := querySig.Get(); v != a.catalogState.query {
 						a.catalogState.query = v
-						a.invalidate()
+						a.invalidateSearch("搜索名称、编号、工种")
 					}
 				})
 				a.catalogQuietButton("重置", func() {

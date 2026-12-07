@@ -10,15 +10,25 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// searchField 给任何搜索框套上重建后的焦点恢复。root view 会整树重建，
+// 没有这层时每输入一个字焦点都会丢，第二次按键就进不来。
+func (a *nativeApp) searchField(placeholder string, sig *ui.Signal[string]) *ui.TextInputElement {
+	el := ui.SearchField(sig).Placeholder(placeholder)
+	if a.searchRefocus == placeholder {
+		el.AutoFocus()
+	}
+	return el
+}
+
 // searchBox 是加工/仓库工具条里的搜索框：宽度固定，值写回 target。
 // 放在工具条而不是单独一行，搜索和设施、品阶这些筛选才在同一个区域里。
 func (a *nativeApp) searchBox(placeholder string, target *string) {
 	sig := ui.NewSignal(*target)
-	ui.SearchField(sig).Placeholder(placeholder).Style(s.Width(220))
+	a.searchField(placeholder, sig).Style(s.Width(220))
 	ui.Effect(func() {
 		if v := sig.Get(); v != *target {
 			*target = v
-			a.invalidate()
+			a.invalidateSearch(placeholder)
 		}
 	})
 }

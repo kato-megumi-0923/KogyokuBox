@@ -118,11 +118,11 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if showSearch {
 			querySig := ui.NewSignal(a.catalogState.filterQuery)
-			ui.SearchField(querySig).Placeholder("搜索选项").Style(s.Width(innerW), s.Margin(9, 0, 0, 0))
+			a.searchField("搜索选项", querySig).Style(s.Width(innerW), s.Margin(9, 0, 0, 0))
 			ui.Effect(func() {
 				if v := querySig.Get(); v != a.catalogState.filterQuery {
 					a.catalogState.filterQuery = v
-					a.invalidate()
+					a.invalidateSearch("搜索选项")
 				}
 			})
 		}

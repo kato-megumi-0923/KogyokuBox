@@ -252,11 +252,11 @@ func (a *nativeApp) petsToolbar() {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 		ui.Row().Style(s.Width(toolbarWidth), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 			querySig := ui.NewSignal(a.petsState.query)
-			ui.SearchField(querySig).Placeholder("搜索名称、编号或词条").Style(s.Width(204), s.Height(35), s.FontSize(11.5))
+			a.searchField("搜索名称、编号或词条", querySig).Style(s.Width(204), s.Height(35), s.FontSize(11.5))
 			ui.Effect(func() {
 				if v := querySig.Get(); v != a.petsState.query {
 					a.petsState.query = v
-					a.invalidate()
+					a.invalidateSearch("搜索名称、编号或词条")
 				}
 			})
 

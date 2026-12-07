@@ -86,12 +86,12 @@ func (a *nativeApp) petOptionsSidebar() {
 	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(petOptSidebar), s.Height(514), s.Padding(3, 14, 3, 3), s.Gap(10), s.BorderColor(a.pal.line), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 		querySig := ui.NewSignal(st.query)
-		ui.SearchField(querySig).
-			Placeholder("搜索仓库选项").Style(s.Width(155), s.Height(34), s.Radius(8), s.Padding(0, 10, 0, 28), s.Background(a.pal.surface), s.BorderWidth(0), s.FontSize(13))
+		a.searchField("搜索仓库选项", querySig).
+			Style(s.Width(155), s.Height(34), s.Radius(8), s.Padding(0, 10, 0, 28), s.Background(a.pal.surface), s.BorderWidth(0), s.FontSize(13))
 		ui.Effect(func() {
 			if v := querySig.Get(); v != st.query {
 				st.query = v
-				a.invalidate()
+				a.invalidateSearch("搜索仓库选项")
 			}
 		})
 
@@ -495,12 +495,12 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface)).Children(func() {
 		a.optRowFrame(true, "添加保护物种", func() {
 			speciesSig := ui.NewSignal(st.speciesQuery)
-			ui.SearchField(speciesSig).
-				Placeholder("物种名称或编号").Style(s.Width(230), s.Height(32), s.Radius(8), s.Padding(0, 10, 0, 28), s.Background(a.pal.paper), s.FontSize(13))
+			a.searchField("物种名称或编号", speciesSig).
+				Style(s.Width(230), s.Height(32), s.Radius(8), s.Padding(0, 10, 0, 28), s.Background(a.pal.paper), s.FontSize(13))
 			ui.Effect(func() {
 				if v := speciesSig.Get(); v != st.speciesQuery {
 					st.speciesQuery = v
-					a.invalidate()
+					a.invalidateSearch("物种名称或编号")
 				}
 			})
 		})

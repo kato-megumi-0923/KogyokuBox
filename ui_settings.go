@@ -180,12 +180,12 @@ func (a *nativeApp) settingsSidebar() {
 	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(mygostyle.Width(172), mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(3, 14, 3, 3), mygostyle.Gap(10), mygostyle.BorderColor(a.pal.line), mygostyle.BorderWidth(0, 1, 0, 0)).Children(func() {
 		querySig := ui.NewSignal(a.settingsQuery)
-		ui.SearchField(querySig).Placeholder("搜索设置").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(34))
+		a.searchField("搜索设置", querySig).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(34))
 		ui.Effect(func() {
 			if v := querySig.Get(); v != a.settingsQuery {
 				a.settingsQuery = v
 				a.settingsError = ""
-				a.invalidate()
+				a.invalidateSearch("搜索设置")
 			}
 		})
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(3), mygostyle.Padding(3)).Children(func() {

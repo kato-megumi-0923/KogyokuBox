@@ -195,6 +195,7 @@ type nativeApp struct {
 
 	page                *ui.Signal[nativePage]
 	rev                 *ui.Signal[int]
+	searchRefocus       string
 	settingsOpen        *ui.Signal[bool]
 	settingsTab         string
 	settingsQuery       string
@@ -460,10 +461,21 @@ func (a *nativeApp) view() {
 // invalidate 让当前页整页重建：1.0 的视图只运行一次，筛选、排序这类
 // 直接读结构体字段的旧代码要靠这次重建才能把结果画出来。
 func (a *nativeApp) invalidate() {
+	a.searchRefocus = ""
+	a.rev.Update(func(v int) int { return v + 1 })
+}
+
+// invalidateSearch 只在搜索内容变化时重绘，并允许同一个搜索框在重建后拿回焦点。
+// 其他 invalidate 会清掉这个标记，所以点 chip、切页时焦点不会被搜索框抢回去。
+func (a *nativeApp) invalidateSearch(key string) {
+	a.searchRefocus = key
 	a.rev.Update(func(v int) int { return v + 1 })
 }
 
 func (a *nativeApp) setPage(page nativePage) {
+	if a.page.Peek() != page {
+		a.searchRefocus = ""
+	}
 	a.page.Set(page)
 	// 旧版只在「我的奇波 / 图鉴」页挂着实时轮询，离开就停。
 	if a.petsState.live {
