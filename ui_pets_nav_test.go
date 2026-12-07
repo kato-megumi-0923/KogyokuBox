@@ -15,6 +15,7 @@ func TestPetSelectionFollowsDetail(t *testing.T) {
 		t.Skip("no pets")
 	}
 	app.petsState.selected = ""
+	app.petsState.detailOpen = false
 	app.invalidate()
 	tt := ui.NewTester(app.view, 1260, 900)
 	tt.Frame()
@@ -26,11 +27,28 @@ func TestPetSelectionFollowsDetail(t *testing.T) {
 	}
 
 	if err := tt.Click(pets[0].Name); err != nil {
-		t.Fatalf("click pet: %v", err)
+		t.Fatalf("click pet while collapsed: %v", err)
 	}
 	tt.Frame()
-	if app.petsState.selected == "" || !app.petsState.detailOpen {
-		t.Fatalf("clicking a pet selected=%q detail=%v, want it to open", app.petsState.selected, app.petsState.detailOpen)
+	if app.petsState.selected != pets[0].GUID {
+		t.Fatalf("clicking a pet selected=%q, want %q", app.petsState.selected, pets[0].GUID)
+	}
+	if app.petsState.detailOpen {
+		t.Fatal("clicking a card re-opened the collapsed detail pane")
+	}
+	if _, ok := tt.Find("pets-detail-panel"); ok {
+		t.Fatal("collapsed detail pane appeared after clicking a card")
+	}
+
+	if err := tt.Click("展开详情"); err != nil {
+		t.Fatalf("open detail: %v", err)
+	}
+	tt.Frame()
+	if !app.petsState.detailOpen {
+		t.Fatal("展开详情 did not open the detail pane")
+	}
+	if _, ok := tt.Find("pets-detail-panel"); !ok {
+		t.Fatal("expanded detail pane is missing")
 	}
 
 	if err := tt.Click("收起详情"); err != nil {
@@ -42,6 +60,75 @@ func TestPetSelectionFollowsDetail(t *testing.T) {
 	}
 	if app.petsState.selected == "" {
 		t.Fatal("collapse cleared the selected pet")
+	}
+	if _, ok := tt.Find("pets-detail-panel"); ok {
+		t.Fatal("collapsed detail pane is still visible")
+	}
+
+	// 收起状态下点另一张卡只换选中，不把详情重新展开。
+	var other nativePet
+	for _, pet := range pets[1:] {
+		if pet.Name != pets[0].Name {
+			other = pet
+			break
+		}
+	}
+	if other.GUID == "" {
+		t.Skip("need a second named pet")
+	}
+	if err := tt.Click(other.Name); err != nil {
+		t.Fatalf("click pet while collapsed: %v", err)
+	}
+	tt.Frame()
+	if app.petsState.selected != other.GUID {
+		t.Fatalf("selected=%q, want %q", app.petsState.selected, other.GUID)
+	}
+	if app.petsState.detailOpen {
+		t.Fatal("clicking a card re-opened the collapsed detail pane")
+	}
+	if _, ok := tt.Find("pets-detail-panel"); ok {
+		t.Fatal("collapsed detail pane appeared after clicking a card")
+	}
+	if err := tt.Click("展开详情"); err != nil {
+		t.Fatalf("reopen detail: %v", err)
+	}
+	tt.Frame()
+	if !app.petsState.detailOpen {
+		t.Fatal("展开详情 did not open the detail pane")
+	}
+	if _, ok := tt.Find("pets-detail-panel"); !ok {
+		t.Fatal("expanded detail pane is missing")
+	}
+	if app.petsState.selected != other.GUID {
+		t.Fatal("expanding detail lost the selected pet")
+	}
+}
+
+// 列表模式也必须遵守收起状态，点行只换选中，不展开详情。
+func TestCollapsedPetListKeepsDetailClosed(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.loadLocalData()
+	pets := app.filteredPets()
+	if len(pets) == 0 {
+		t.Skip("no pets")
+	}
+	app.petsState.selected = ""
+	app.petsState.detailOpen = false
+	app.petsState.collection.mode = 1
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+	if err := tt.Click(pets[0].Name); err != nil {
+		t.Fatalf("click list row: %v", err)
+	}
+	tt.Frame()
+	if app.petsState.selected != pets[0].GUID {
+		t.Fatalf("selected=%q, want %q", app.petsState.selected, pets[0].GUID)
+	}
+	if app.petsState.detailOpen {
+		t.Fatal("clicking a list row re-opened the collapsed detail pane")
+	}
+	if _, ok := tt.Find("pets-detail-panel"); ok {
+		t.Fatal("collapsed detail pane appeared after clicking a list row")
 	}
 }
 

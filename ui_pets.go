@@ -1649,7 +1649,6 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32) {
 	})
 	b.OnClick(func() {
 		a.petsState.selected = pet.GUID
-		a.petsState.detailOpen = true
 		a.invalidate()
 	})
 }
@@ -1789,7 +1788,6 @@ func (a *nativeApp) petListRow(pet *nativePet) {
 	})
 	b.OnClick(func() {
 		a.petsState.selected = pet.GUID
-		a.petsState.detailOpen = true
 		a.invalidate()
 	})
 }
