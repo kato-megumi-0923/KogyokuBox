@@ -40,13 +40,13 @@ func TestPreview(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
 
-	tt := ui.NewTester(app.view, 1260, previewHeight())
+	tt := ui.NewTester(app.view, 1260, float32(previewHeight()))
 	tt.Frame()
 
 	// openFilter 走真实入口同一条路径：先把筛选条件克隆进草稿，再打开弹窗。
 	openFilter := func(menu string) {
 		app.petsState.filterDraft = app.petsState.filter.clone()
-		app.petsState.filterOpen = true
+		app.petsState.filterOpen.Set(true)
 		app.petsState.filterDraft.Open = menu
 		tt.Frame()
 	}
@@ -73,11 +73,11 @@ func TestPreview(t *testing.T) {
 		app.petsState.detailOpen = true
 		tt.Frame()
 		for i := 0; i < 6; i++ {
-			tt.Wheel(500, 500, 0, 200)
+			tt.Wheel(ui.Point{X: 500, Y: 500}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		for i := 0; i < 30; i++ {
-			tt.Wheel(1100, 500, 0, 200)
+			tt.Wheel(ui.Point{X: 1100, Y: 500}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Advance(800 * time.Millisecond)
@@ -85,9 +85,9 @@ func TestPreview(t *testing.T) {
 	case "pets-scrolled":
 		app.petsState.detailOpen = true
 		tt.Frame()
-		tt.Move(400, 600)
+		tt.MoveTo(ui.Point{X: 400, Y: 600})
 		for i := 0; i < 5; i++ {
-			tt.Wheel(400, 600, 0, 200)
+			tt.Wheel(ui.Point{X: 400, Y: 600}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
@@ -124,9 +124,9 @@ func TestPreview(t *testing.T) {
 	case "catalog-scrolled":
 		app.setPage(nativePageCatalog)
 		tt.Frame()
-		tt.Move(600, 500)
+		tt.MoveTo(ui.Point{X: 600, Y: 500})
 		for i := 0; i < 5; i++ {
-			tt.Wheel(600, 500, 0, 120)
+			tt.Wheel(ui.Point{X: 600, Y: 500}, 0, 120, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
@@ -145,9 +145,9 @@ func TestPreview(t *testing.T) {
 		app.catalogState.selected = "500132"
 		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
-		tt.Move(900, 600)
+		tt.MoveTo(ui.Point{X: 900, Y: 600})
 		for i := 0; i < 6; i++ {
-			tt.Wheel(900, 600, 0, 120)
+			tt.Wheel(ui.Point{X: 900, Y: 600}, 0, 120, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
@@ -156,10 +156,10 @@ func TestPreview(t *testing.T) {
 		app.catalogState.selected = "500132"
 		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
-		tt.Move(900, 600)
-		tt.Wheel(900, 600, 0, 120)
+		tt.MoveTo(ui.Point{X: 900, Y: 600})
+		tt.Wheel(ui.Point{X: 900, Y: 600}, 0, 120, false, 0)
 		tt.Advance(120 * time.Millisecond)
-		tt.Wheel(900, 600, 0, 120)
+		tt.Wheel(ui.Point{X: 900, Y: 600}, 0, 120, false, 0)
 		tt.Advance(120 * time.Millisecond)
 		tt.Frame()
 	case "catalog-detail-capture-big":
@@ -170,9 +170,9 @@ func TestPreview(t *testing.T) {
 			app.catalogState.captureExpanded = map[string]bool{"500399|" + groups[0].Name: true}
 		}
 		tt.Frame()
-		tt.Move(900, 600)
+		tt.MoveTo(ui.Point{X: 900, Y: 600})
 		for i := 0; i < 3; i++ {
-			tt.Wheel(900, 600, 0, 400)
+			tt.Wheel(ui.Point{X: 900, Y: 600}, 0, 400, false, 0)
 			tt.Advance(160 * time.Millisecond)
 		}
 		tt.Frame()
@@ -181,9 +181,9 @@ func TestPreview(t *testing.T) {
 		app.catalogState.selected = "500399"
 		app.catalogState.detailOpen.Set(true)
 		tt.Frame()
-		tt.Move(900, 600)
+		tt.MoveTo(ui.Point{X: 900, Y: 600})
 		for i := 0; i < 12; i++ {
-			tt.Wheel(900, 600, 0, 400)
+			tt.Wheel(ui.Point{X: 900, Y: 600}, 0, 400, false, 0)
 			tt.Advance(160 * time.Millisecond)
 		}
 		tt.Frame()
@@ -197,7 +197,7 @@ func TestPreview(t *testing.T) {
 				app.catalogState.mapPreview = app.captureCropFor(groups[0].MapID, clusters[0])
 				app.catalogState.mapTitle = "嘟噜 · " + groups[0].Name
 				app.catalogState.mapMeta = fmt.Sprintf("%d 个点位", len(app.catalogState.mapPreview.points))
-				app.catalogState.mapOpen = true
+				app.catalogState.mapOpen.Set(true)
 			}
 		}
 		tt.Frame()
@@ -223,14 +223,14 @@ func TestPreview(t *testing.T) {
 	case "catalog-config":
 		app.setPage(nativePageCatalog)
 		tt.Frame()
-		app.catalogState.configOpen = true
+		app.catalogState.configOpen.Set(true)
 		tt.Frame()
 	case "catalog-more":
 		app.setPage(nativePageCatalog)
 		app.catalogState.showMore = true
 		app.catalogOpenFilter("元素")
 		app.catalogState.filterDraft = map[string]bool{"木": true, "火": true}
-		app.catalogState.filterOpen = false
+		app.catalogState.filterOpen.Set(false)
 		app.catalogState.selection = map[string]map[string]bool{"元素": {"木": true, "火": true}}
 		tt.Frame()
 	case "catalog-guide":
@@ -247,9 +247,9 @@ func TestPreview(t *testing.T) {
 		app.catalogState.subview = 2
 		app.catalogState.guideTab = 1
 		tt.Frame()
-		tt.Move(600, 500)
+		tt.MoveTo(ui.Point{X: 600, Y: 500})
 		for i := 0; i < 5; i++ {
-			tt.Wheel(600, 500, 0, 200)
+			tt.Wheel(ui.Point{X: 600, Y: 500}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
@@ -262,9 +262,9 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageCatalog)
 		app.catalogState.subview = 2
 		tt.Frame()
-		tt.Move(600, 500)
+		tt.MoveTo(ui.Point{X: 600, Y: 500})
 		for i := 0; i < 6; i++ {
-			tt.Wheel(600, 500, 0, 200)
+			tt.Wheel(ui.Point{X: 600, Y: 500}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
@@ -290,7 +290,7 @@ func TestPreview(t *testing.T) {
 			row := &app.storageRows[i]
 			if app.craftByName[row.Item.Name] != nil && app.craftMaterialUses[row.Item.Name] > 0 {
 				app.storage.selected = row.Item.Name
-				app.storage.detailOpen = true
+				app.storage.detailOpen.Set(true)
 				break
 			}
 		}
@@ -301,14 +301,14 @@ func TestPreview(t *testing.T) {
 			row := &app.storageRows[i]
 			if app.craftByName[row.Item.Name] != nil && app.craftMaterialUses[row.Item.Name] > 0 {
 				app.storage.selected = row.Item.Name
-				app.storage.detailOpen = true
+				app.storage.detailOpen.Set(true)
 				break
 			}
 		}
 		tt.Frame()
-		tt.Move(400, 600)
+		tt.MoveTo(ui.Point{X: 400, Y: 600})
 		for i := 0; i < 5; i++ {
-			tt.Wheel(400, 600, 0, 200)
+			tt.Wheel(ui.Point{X: 400, Y: 600}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
@@ -318,7 +318,7 @@ func TestPreview(t *testing.T) {
 			row := &app.storageRows[i]
 			if recipe := app.craftByName[row.Item.Name]; recipe != nil && len(recipe.Materials) > 0 {
 				app.storage.selected = row.Item.Name
-				app.storage.detailOpen = true
+				app.storage.detailOpen.Set(true)
 				break
 			}
 		}
@@ -329,7 +329,7 @@ func TestPreview(t *testing.T) {
 			row := &app.storageRows[i]
 			if app.foodByName(row.Item.Name) != nil {
 				app.storage.selected = row.Item.Name
-				app.storage.detailOpen = true
+				app.storage.detailOpen.Set(true)
 				break
 			}
 		}
@@ -340,17 +340,17 @@ func TestPreview(t *testing.T) {
 			row := &app.storageRows[i]
 			if app.craftByName[row.Item.Name] != nil && app.craftMaterialUses[row.Item.Name] > 0 {
 				app.storage.selected = row.Item.Name
-				app.storage.detailOpen = true
+				app.storage.detailOpen.Set(true)
 				break
 			}
 		}
 		tt.Frame()
 		for i := 0; i < 4; i++ {
-			tt.Wheel(400, 600, 0, 200)
+			tt.Wheel(ui.Point{X: 400, Y: 600}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		for i := 0; i < 20; i++ {
-			tt.Wheel(1050, 500, 0, 200)
+			tt.Wheel(ui.Point{X: 1050, Y: 500}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Advance(800 * time.Millisecond)
@@ -358,7 +358,7 @@ func TestPreview(t *testing.T) {
 	case "storage-detail-short":
 		app.setPage(nativePageStorage)
 		app.storage.selected = "普通水灵瓜种子"
-		app.storage.detailOpen = true
+		app.storage.detailOpen.Set(true)
 		tt.Frame()
 	case "storage-jump":
 		app.setPage(nativePageStorage)
@@ -370,9 +370,9 @@ func TestPreview(t *testing.T) {
 	case "storage-scrolled":
 		app.setPage(nativePageStorage)
 		tt.Frame()
-		tt.Move(400, 500)
+		tt.MoveTo(ui.Point{X: 400, Y: 500})
 		for i := 0; i < 5; i++ {
-			tt.Wheel(400, 500, 0, 220)
+			tt.Wheel(ui.Point{X: 400, Y: 500}, 0, 220, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
@@ -409,9 +409,9 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageHome)
 		app.homeState.selected = "9000101"
 		tt.Frame()
-		tt.Move(1000, 600)
+		tt.MoveTo(ui.Point{X: 1000, Y: 600})
 		for i := 0; i < 6; i++ {
-			tt.Wheel(1000, 600, 0, 200)
+			tt.Wheel(ui.Point{X: 1000, Y: 600}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
@@ -424,11 +424,11 @@ func TestPreview(t *testing.T) {
 		app.homeState.selected = "9002605"
 		tt.Frame()
 		for i := 0; i < 4; i++ {
-			tt.Wheel(500, 600, 0, 200)
+			tt.Wheel(ui.Point{X: 500, Y: 600}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		for i := 0; i < 10; i++ {
-			tt.Wheel(1000, 500, 0, 200)
+			tt.Wheel(ui.Point{X: 1000, Y: 500}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Advance(800 * time.Millisecond)
@@ -493,30 +493,30 @@ func TestPreview(t *testing.T) {
 	case "craft-detail":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-302002"
-		app.craft.detailOpen = true
+		app.craft.detailOpen.Set(true)
 		tt.Frame()
 	case "craft-detail-scrolled":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-302002"
-		app.craft.detailOpen = true
+		app.craft.detailOpen.Set(true)
 		tt.Frame()
-		tt.Move(400, 600)
+		tt.MoveTo(ui.Point{X: 400, Y: 600})
 		for i := 0; i < 5; i++ {
-			tt.Wheel(400, 600, 0, 200)
+			tt.Wheel(ui.Point{X: 400, Y: 600}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Frame()
 	case "craft-detail-end":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-302002"
-		app.craft.detailOpen = true
+		app.craft.detailOpen.Set(true)
 		tt.Frame()
 		for i := 0; i < 4; i++ {
-			tt.Wheel(400, 600, 0, 200)
+			tt.Wheel(ui.Point{X: 400, Y: 600}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		for i := 0; i < 20; i++ {
-			tt.Wheel(1050, 500, 0, 200)
+			tt.Wheel(ui.Point{X: 1050, Y: 500}, 0, 200, false, 0)
 			tt.Advance(120 * time.Millisecond)
 		}
 		tt.Advance(800 * time.Millisecond)
@@ -524,17 +524,17 @@ func TestPreview(t *testing.T) {
 	case "craft-detail-short":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-800017"
-		app.craft.detailOpen = true
+		app.craft.detailOpen.Set(true)
 		tt.Frame()
 	case "craft-detail-uses":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-301002"
-		app.craft.detailOpen = true
+		app.craft.detailOpen.Set(true)
 		tt.Frame()
 	case "craft-detail-food":
 		app.setPage(nativePageCraft)
 		app.craft.selected = "product-400101"
-		app.craft.detailOpen = true
+		app.craft.detailOpen.Set(true)
 		tt.Frame()
 	case "catalog-counter":
 		app.setPage(nativePageCatalog)
@@ -544,7 +544,7 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageCatalog)
 		app.catalogState.subview = 1
 		tt.Frame()
-		tt.Move(400, 320)
+		tt.MoveTo(ui.Point{X: 400, Y: 320})
 		tt.Frame()
 	case "catalog-locked":
 		app.setPage(nativePageCatalog)
@@ -560,9 +560,9 @@ func TestPreview(t *testing.T) {
 		openFilter("")
 	case "filter-bottom":
 		openFilter("")
-		tt.Move(600, 500)
+		tt.MoveTo(ui.Point{X: 600, Y: 500})
 		for i := 0; i < 8; i++ {
-			tt.Wheel(600, 500, 0, 160)
+			tt.Wheel(ui.Point{X: 600, Y: 500}, 0, 160, false, 0)
 			tt.Advance(400 * time.Millisecond)
 		}
 		tt.Frame()
@@ -572,9 +572,9 @@ func TestPreview(t *testing.T) {
 		openFilter("six:生命")
 		before := cloneRGBA(tt.Image())
 		if r, ok := tt.Find("SSS"); ok {
-			tt.Move(r.X+r.W/2, r.Y+r.H/2)
+			tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 			for i := 0; i < 3; i++ {
-				tt.Wheel(r.X+r.W/2, r.Y+r.H/2, 0, 120)
+				tt.Wheel(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}, 0, 120, false, 0)
 				tt.Advance(400 * time.Millisecond)
 			}
 		}
