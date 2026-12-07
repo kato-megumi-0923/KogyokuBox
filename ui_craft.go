@@ -199,18 +199,7 @@ func (a *nativeApp) craftEmptyNotice(c *ui.Context, message string) {
 }
 
 func (a *nativeApp) craftHeader(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(24).Padding(4, 0, 0, 0).Children(func() {
-		ui.Column(c).Grow(1).Gap(4).Children(func() {
-			sub := "家园加工设施 · 数据加载中…"
-			if a.crafting != nil {
-				who := "未读到存档"
-				if a.inventory != nil {
-					who = fallback(a.inventory.PlayerName, "存档")
-				}
-				sub = fmt.Sprintf("家园加工设施 · 配方 %d 条 · 库存 %s", len(a.crafting.Items), who)
-			}
-			ui.Text(c, sub).FontSize(12.5).TextColor(a.pal.muted)
-		})
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.End).Padding(4, 0, 0, 0).Children(func() {
 		ui.SearchField(c, &a.craft.query).Width(280).Placeholder("搜索产物或材料")
 	})
 }

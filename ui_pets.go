@@ -236,21 +236,6 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 	})
 }
 
-func (a *nativeApp) petSourceLine(c *ui.Context) {
-	source := "未连接奇波数据"
-	if strings.TrimSpace(a.petSourcePath) != "" {
-		source = nativeMaskPath(a.petSourcePath)
-		if a.petSourceUpdated != "" {
-			source += " · 更新于 " + a.petSourceUpdated
-		}
-	}
-	extra := ""
-	if a.pets != nil {
-		extra = fmt.Sprintf(" · %d 间小屋（每间上限 30）", a.pets.BoxCount)
-	}
-	ui.Text(c, "数据文件："+source+extra).FontSize(12).TextColor(a.pal.muted).Ellipsis(source)
-}
-
 func (a *nativeApp) petsToolbar(c *ui.Context) {
 	ui.Column(c).FillWidth().Gap(8).Children(func() {
 		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
@@ -816,9 +801,6 @@ func (a *nativeApp) petsContent(c *ui.Context, pets []nativePet, detailMaxHeight
 		available = 300
 	}
 	ui.Column(c).FillWidth().Children(func() {
-		ui.Box(c).FillWidth().Padding(0, 0, 14, 0).Children(func() {
-			a.petSourceLine(c)
-		})
 		ui.Row(c).FillWidth().Gap(gap).AlignItems(ui.Start).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 				a.petHouseNav(c)

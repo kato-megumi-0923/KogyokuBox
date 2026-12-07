@@ -98,15 +98,7 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 }
 
 func (a *nativeApp) storageHeader(c *ui.Context) {
-	ui.Row(c).FillWidth().AlignItems(ui.End).Gap(24).Padding(8, 0, 0, 0).Children(func() {
-		ui.Column(c).Grow(1).Gap(4).Children(func() {
-			sub := "读自家园存档 · 数据加载中…"
-			if a.inventory != nil {
-				sub = fmt.Sprintf("读自 %s · 家园 Lv.%d · 道具 %d 条 + 种子仓 %d 条",
-					fallback(a.inventory.PlayerName, "存档"), a.inventory.HomeLV, a.inventory.ItemCount, a.inventory.SeedWarehouseCount)
-			}
-			ui.Text(c, sub).FontSize(12.5).TextColor(a.pal.muted)
-		})
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.End).Padding(8, 0, 0, 0).Children(func() {
 		ui.SearchField(c, &a.storage.query).Width(280).Placeholder("搜索库存物品")
 	})
 }
