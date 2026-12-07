@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -248,20 +249,12 @@ func (a *nativeApp) craftStat(value, label string, accent bool) {
 
 func (a *nativeApp) craftToolbar() {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
-		ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.Height(32)).Children(func() {
-			ui.Row().Style(s.Gap(6)).Children(func() {
-				a.craftChip("全部设施 "+fmt.Sprint(len(a.itemsOrEmpty())), a.craft.facility == "" || a.craft.facility == "all" || a.craft.facility == "全部设施", func() {
-					a.craft.facility = "all"
-					a.invalidate()
-				})
-				for _, facility := range a.craftFacilityCounts() {
-					f := facility
-					a.craftChip(fmt.Sprintf("%s %d", f.Name, f.Count), a.craft.facility == f.Name, func() {
-						a.craft.facility = f.Name
-						a.invalidate()
-					})
-				}
+		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Gap(6)).Children(func() {
+			a.craftChip("全部设施 "+fmt.Sprint(len(a.itemsOrEmpty())), a.craft.facility == "" || a.craft.facility == "all" || a.craft.facility == "全部设施", func() {
+				a.craft.facility = "all"
+				a.invalidate()
 			})
+			a.craftFacilityRail()
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
 			a.searchBox("搜索产物或材料", &a.craft.query)
@@ -279,6 +272,43 @@ func (a *nativeApp) craftToolbar() {
 	})
 }
 
+// craftFacilityRail 是「全部设施」之后的设施胶囊横排。滚动条不再显示，
+// 直接按住任意设施名称左右拖动；全部设施固定在最左边，不参与滚动。
+func (a *nativeApp) craftFacilityRail() {
+	drag := ui.NewSignal(ui.Point{})
+	scroll := ui.NewScrollState()
+	var scroller ui.Element
+	opts := ui.DraggableOptions{
+		Axis:      s.Horizontal,
+		Animation: ui.Animation{Duration: time.Millisecond},
+		OnDragEnd: func(ui.Point) {
+			offset := drag.Peek().X
+			x := scroll.X() - offset
+			if x < 0 {
+				x = 0
+			}
+			if max := scroll.MaxX(); x > max {
+				x = max
+			}
+			drag.Set(ui.Point{})
+			scroller.ScrollTo(x, 0)
+		},
+	}
+	ui.ScrollView().Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
+		Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.MinWidth(0), s.Height(32)).Children(func() {
+		ui.Row().Style(s.Gap(6)).Children(func() {
+			for _, facility := range a.craftFacilityCounts() {
+				f := facility
+				chip := a.craftChip(fmt.Sprintf("%s %d", f.Name, f.Count), a.craft.facility == f.Name, func() {
+					a.craft.facility = f.Name
+					a.invalidate()
+				})
+				chip.Draggable(drag, opts)
+			}
+		})
+	})
+}
+
 func (a *nativeApp) itemsOrEmpty() []nativeCraftItem {
 	if a.crafting == nil {
 		return nil
@@ -287,7 +317,7 @@ func (a *nativeApp) itemsOrEmpty() []nativeCraftItem {
 }
 
 // craftChip 是加工页的设施胶囊：比仓库略小一号。
-func (a *nativeApp) craftChip(label string, selected bool, action func()) {
+func (a *nativeApp) craftChip(label string, selected bool, action func()) ui.Element {
 	background := a.pal.paper
 	border := a.pal.line
 	color := a.pal.muted
@@ -311,6 +341,7 @@ func (a *nativeApp) craftChip(label string, selected bool, action func()) {
 	b.OnClick(func() {
 		action()
 	})
+	return b
 }
 
 func (a *nativeApp) craftCardGrid(items []*nativeCraftItem, columns int, cardWidth float32) {

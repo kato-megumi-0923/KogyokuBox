@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -17,7 +18,8 @@ func TestCatalogScopeTabsStayPut(t *testing.T) {
 	tt.Advance(400 * time.Millisecond)
 	tt.Frame()
 
-	allRect, ok := tt.Find("215 / 215 只")
+	all := len(app.catalogVisibleItems())
+	allRect, ok := tt.Find(fmt.Sprintf("%d / %d 只", all, all))
 	if !ok {
 		t.Fatal("all count not found")
 	}
@@ -28,7 +30,8 @@ func TestCatalogScopeTabsStayPut(t *testing.T) {
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
-	lockedRect, ok := tt.Find("29 / 29 只")
+	locked := len(app.catalogVisibleItems())
+	lockedRect, ok := tt.Find(fmt.Sprintf("%d / %d 只", locked, locked))
 	if !ok {
 		t.Fatal("locked count not found")
 	}
@@ -42,7 +45,8 @@ func TestCatalogScopeTabsStayPut(t *testing.T) {
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
-	unlockedRect, ok := tt.Find("186 / 186 只")
+	unlocked := len(app.catalogVisibleItems())
+	unlockedRect, ok := tt.Find(fmt.Sprintf("%d / %d 只", unlocked, unlocked))
 	if !ok {
 		t.Fatal("unlocked count not found")
 	}

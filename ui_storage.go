@@ -211,6 +211,12 @@ func (a *nativeApp) storageSegmented() {
 
 // homeSegmented 是加工 / 仓库共用的「卡片 / 列表」分段控件。
 func (a *nativeApp) homeSegmented(mode *int, labels []string) {
+	a.homeSegmentedPick(mode, labels, nil)
+}
+
+// homeSegmentedPick 是分段控件的共用实现；给了 onPick 时由调用方接管
+// 选中后的重建或面板转场，没给时保持原来的整页 invalidate。
+func (a *nativeApp) homeSegmentedPick(mode *int, labels []string, onPick func(index, old int)) {
 	group := fmt.Sprintf("home-seg:%d:%s", a.page.Peek(), strings.Join(labels, "|"))
 	ui.Row().Style(s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12), s.Padding(3), s.Gap(2), s.Align(s.Center), s.AlignSelf(s.Start)).Children(func() {
 		for i, label := range labels {
@@ -233,7 +239,12 @@ func (a *nativeApp) homeSegmented(mode *int, labels []string) {
 				ui.Text(label).Style(attrs...)
 			})
 			b.OnClick(func() {
+				old := *mode
 				*mode = index
+				if onPick != nil {
+					onPick(index, old)
+					return
+				}
 				a.invalidate()
 			})
 		}

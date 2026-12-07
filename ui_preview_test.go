@@ -578,6 +578,19 @@ func TestPreview(t *testing.T) {
 	case "craft-chip-click":
 		app.setPage(nativePageCraft)
 		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
+		tt.Frame()
+		chip, ok := tt.Find("工作室 30")
+		if !ok {
+			t.Fatal("工作室 30 not found")
+		}
+		from := chip.Center()
+		tt.PressButton(from, 0, 1)
+		tt.MoveTo(ui.Point{X: from.X - 80, Y: from.Y})
+		tt.MoveTo(ui.Point{X: from.X - 180, Y: from.Y})
+		tt.ReleaseButton(ui.Point{X: from.X - 180, Y: from.Y}, 0)
+		tt.Advance(400 * time.Millisecond)
+		tt.Frame()
 		if err := tt.Click("熔炉 4"); err != nil {
 			t.Fatalf("click 熔炉: %v", err)
 		}

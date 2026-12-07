@@ -13,10 +13,14 @@ import (
 
 func (a *nativeApp) homePage() {
 	detailMaxHeight := a.detailPanelMaxHeight()
+	tabSig := ui.NewSignal(a.homeState.tab)
 	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 40, 48, 40), s.Gap(16)).Children(func() {
 			a.homeHeader()
-			a.homeTabs()
+			ui.Dynamic(func() {
+				_ = tabSig.Get()
+				a.homeTabs(tabSig)
+			})
 			if a.homestead == nil {
 				a.notice("烹饪数据没有载入。" + a.errorSuffix(a.homesteadErr))
 				return
@@ -31,14 +35,17 @@ func (a *nativeApp) homePage() {
 					}
 				}
 			}
-			switch a.homeState.tab {
-			case 1:
-				a.homeCrops()
-			case 2:
-				a.homePlan()
-			default:
-				a.homeIncome(detailMaxHeight)
-			}
+			a.innerSwap(tabSig, false, 0, func(tab int) {
+				a.homeState.tab = tab
+				switch tab {
+				case 1:
+					a.homeCrops()
+				case 2:
+					a.homePlan()
+				default:
+					a.homeIncome(detailMaxHeight)
+				}
+			})
 		})
 	})
 	if a.homeState.productionOpen.Get() {
@@ -61,8 +68,16 @@ func (a *nativeApp) homeHeader() {
 	})
 }
 
-func (a *nativeApp) homeTabs() {
-	a.homeSegmented(&a.homeState.tab, []string{"收益", "作物与种子", "推荐"})
+func (a *nativeApp) homeTabs(tabSig *ui.Signal[int]) {
+	a.homeSegmentedPick(&a.homeState.tab, []string{"收益", "作物与种子", "推荐"}, func(index, old int) {
+		if index > old {
+			a.innerDirection = -1
+		} else if index < old {
+			a.innerDirection = 1
+		}
+		a.homeState.tab = index
+		tabSig.Set(index)
+	})
 }
 
 func (a *nativeApp) syncHomePlots() {
