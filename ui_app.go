@@ -609,9 +609,11 @@ func (a *nativeApp) topTab(label string, page nativePage) {
 		bg = a.pal.paper
 		text = a.pal.ink
 	}
-	style := []s.Attr{s.Padding(7, 13), s.Radius(9), s.Background(bg), s.Hover(s.Background(a.pal.hover))}
+	style := []s.Attr{s.Padding(7, 13), s.Radius(9), s.Background(bg)}
 	if selected {
 		style = append(style, s.Shadow(shadow))
+	} else {
+		style = append(style, s.Hover(s.Background(a.pal.hover)))
 	}
 	b := motionButton().Style(style...).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(text))

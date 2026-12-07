@@ -11,12 +11,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// main 的按钮按下是 scale .96，240ms ease-out；颜色另走 150ms，
-// 这里用同一条 240ms 曲线兜住，避免再出现自创的弹簧手感。
+// main 的按钮按下是 scale .96，240ms ease-out。
+// 这里只做位移动画，不接颜色过渡：一级页切换会重建顶栏和页面里的按钮，
+// 新节点若带颜色过渡会从默认白底淡入，切页时闪一下白。
 var buttonPressMotion = &ui.Transition{
 	Animation: ui.Animation{Duration: 240 * time.Millisecond, Ease: ui.EaseOut},
 	Pose:      true,
-	Colors:    true,
 }
 
 func motionButton() ui.Element {
