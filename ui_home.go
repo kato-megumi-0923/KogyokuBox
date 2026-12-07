@@ -48,10 +48,10 @@ func (a *nativeApp) homePage(c *ui.Context) {
 func (a *nativeApp) homeHeader(c *ui.Context) {
 	ui.Row(c).FillWidth().AlignItems(ui.End).Gap(24).Padding(8, 0, 0, 0).Children(func() {
 		ui.Column(c).Grow(1).Gap(1).Children(func() {
-			sub := "蓝色星原：旅谣 · 数据加载中…"
+			sub := "本地数据 · 加载中…"
 			if a.homestead != nil {
-				sub = fmt.Sprintf("蓝色星原：旅谣 · %s · %d 料理 / %d 种子",
-					a.homestead.Version, a.homestead.Counts.Foods, a.homestead.Counts.Seeds)
+				sub = fmt.Sprintf("本地数据 · %d 料理 / %d 种子",
+					a.homestead.Counts.Foods, a.homestead.Counts.Seeds)
 			}
 			ui.Text(c, sub).FontSize(12).TextColor(a.pal.muted)
 		})

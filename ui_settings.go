@@ -596,10 +596,15 @@ func (a *nativeApp) settingsIconPage(c *ui.Context, title, query string) bool {
 func (a *nativeApp) settingsAboutPage(c *ui.Context, title, query string) bool {
 	category := settingsQueryHit(query, title)
 	versionTitle := settingsQueryHit(query, "版本与更新")
+	gameVersion := "未读取"
+	if a.homestead != nil && a.homestead.Version != "" {
+		gameVersion = "蓝色星原：旅谣 · " + a.homestead.Version
+	}
 	currentShown := query == "" || category || versionTitle || settingsQueryHit(query, "当前版本", a.build.Display)
+	gameShown := query == "" || category || versionTitle || settingsQueryHit(query, "游戏版本", "蓝色星原", gameVersion)
 	updateShown := query == "" || category || versionTitle || settingsQueryHit(query, "软件更新", "检查更新")
 	ghShown := query == "" || category || versionTitle || settingsQueryHit(query, "GitHub Releases", "打开 ↗")
-	versionShown := currentShown || updateShown || ghShown
+	versionShown := currentShown || gameShown || updateShown || ghShown
 
 	sourceTitle := settingsQueryHit(query, "数据与素材来源")
 	sourceAll := query == "" || category || sourceTitle
@@ -620,6 +625,10 @@ func (a *nativeApp) settingsAboutPage(c *ui.Context, title, query string) bool {
 			first := true
 			if currentShown {
 				a.settingsInlineRow(c, first, "当前版本", "小玉工具箱 "+a.build.Display, false, "", nil)
+				first = false
+			}
+			if gameShown {
+				a.settingsInlineRow(c, first, "游戏版本", gameVersion, false, "", nil)
 				first = false
 			}
 			if updateShown {
