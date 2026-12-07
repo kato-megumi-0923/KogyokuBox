@@ -884,6 +884,23 @@ const (
 	petCardHeight   float32 = 183
 )
 
+// petArtMatchKey 让同一只奇波的头像在卡片和详情栏之间共享身份。
+type petArtMatchKey struct {
+	guid string
+}
+
+// petArtMotion 用 MyGo 的弹簧，但把默认 500ms 收紧到 320ms，
+// 免得头像从卡片飞到详情栏时拖太久。
+var petArtMotion = ui.Animation{Spring: ui.SpringOptions{Duration: 320 * time.Millisecond, Bounce: 0.12}}
+
+func (a *nativeApp) petCardArtMatch(pet *nativePet, selected bool) *petArtMatchKey {
+	if selected {
+		// 选中的卡片把身份让给详情栏，避免同帧出现两个相同的 Match。
+		return nil
+	}
+	return &petArtMatchKey{guid: pet.GUID}
+}
+
 func (a *nativeApp) petCard(pet *nativePet, width, height float32) {
 	selected := a.petsState.selected == pet.GUID
 	border := a.pal.line
@@ -896,7 +913,7 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32) {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(5)).Children(func() {
 			ui.Box().Style(s.Width(s.Fill), s.Height(82)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Height(82), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					a.petArtElement(pet, 74, selected)
+					a.petArtElement(pet, 74, selected, a.petCardArtMatch(pet, selected))
 				})
 			})
 			ui.Row().Style(s.Width(s.Fill), s.Gap(4), s.Align(s.Center)).Children(func() {
@@ -1053,7 +1070,7 @@ func (a *nativeApp) petDetailPane(pet *nativePet) {
 				}
 			})
 			ui.Box().Style(s.Width(92)).Children(func() {
-				a.petArtElement(pet, 92, true)
+				a.petArtElement(pet, 92, true, &petArtMatchKey{guid: pet.GUID})
 			})
 		})
 	})
@@ -1408,14 +1425,18 @@ func (a *nativeApp) petArt(pet *nativePet, frame int) string {
 // petArtElement draws the pixel sprite. The selected one animates its 8 frames
 // at 100ms each through the painter, so a frame repaints only the sprite
 // instead of rebuilding the whole 458-card page.
-func (a *nativeApp) petArtElement(pet *nativePet, size float32, animate bool) {
+func (a *nativeApp) petArtElement(pet *nativePet, size float32, animate bool, match *petArtMatchKey) {
+	attrs := []s.Attr{s.Width(size), s.Height(size)}
+	if match != nil {
+		attrs = append(attrs, ui.Animate(&ui.Transition{Animation: petArtMotion, Match: *match}))
+	}
 	if a.settings.PetArtStyle == "hd" {
-		a.image(a.petArt(pet, 0), size, size, nativeInitial(pet.Name))
+		a.petArtImage(a.petArt(pet, 0), size, attrs, nativeInitial(pet.Name))
 		return
 	}
 	frames := nativePetPixelFrames(pet.PetID, pet.Color)
 	if !animate || len(frames) < 2 {
-		a.image(a.petArt(pet, 0), size, size, nativeInitial(pet.Name))
+		a.petArtImage(a.petArt(pet, 0), size, attrs, nativeInitial(pet.Name))
 		return
 	}
 	key := fmt.Sprintf("%d:%d", pet.PetID, pet.Color)
@@ -1424,12 +1445,24 @@ func (a *nativeApp) petArtElement(pet *nativePet, size float32, animate bool) {
 		a.petAnimStart = time.Now()
 	}
 	start := a.petAnimStart
-	ui.Box().Style(s.Width(size), s.Height(size)).Draw(func(p *ui.Painter, r ui.Rect) {
+	ui.Box().Style(attrs...).Draw(func(p *ui.Painter, r ui.Rect) {
 		frame := int(time.Since(start)/(100*time.Millisecond)) % len(frames)
 		if bmp := a.assets.pixelBitmap(frames[frame], int(size)); bmp != nil {
 			p.Image(bmp, r, ui.Contain)
 		}
 		p.RepaintAfter(100 * time.Millisecond)
+	})
+}
+
+// petArtImage 让共享元素动画也能作用到普通图片和缺图占位。
+func (a *nativeApp) petArtImage(path string, size float32, attrs []s.Attr, fallback string) {
+	if bmp := a.assets.pixelBitmap(path, int(max32(size, size))); bmp != nil {
+		ui.Image(bmp).Fit(ui.Contain).Style(attrs...)
+		return
+	}
+	boxAttrs := append(append([]s.Attr{}, attrs...), s.Background(a.pal.surface), s.Radius(10), s.Align(s.Center), s.Justify(s.Center))
+	ui.Box().Style(boxAttrs...).Children(func() {
+		ui.Text(fallback).Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
 	})
 }
 
