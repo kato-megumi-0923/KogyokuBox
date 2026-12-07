@@ -471,7 +471,7 @@ func (a *nativeApp) view() {
 	c.SetTheme(nativeTheme(a.pal, dark))
 	// 小屋卡片切换的动画值挂在根视图上创建，避免随页面 Dynamic 重建被回收。
 	if a.petsHouseSlide == nil {
-		a.petsHouseSlide = ui.NewAnimated(0, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
+		a.petsHouseSlide = ui.NewAnimated(1, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
 	}
 
 	// 上次退出时实时是开的：等窗口就绪后接着轮询。
