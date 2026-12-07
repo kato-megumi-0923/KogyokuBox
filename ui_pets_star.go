@@ -190,15 +190,18 @@ func (a *nativeApp) starHead(count, total int) {
 			sortLabel = "名称"
 		}
 		before := sortLabel
-		// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep sortLabel in a *ui.Signal and pass it
-		ui.Select(&sortLabel, []string{"图鉴编号", "名称"}).Style(s.Width(112))
-		if sortLabel != before {
-			if sortLabel == "名称" {
-				a.starState.sort = "name"
-			} else {
-				a.starState.sort = "number"
+		sortSig := ui.NewSignal(sortLabel)
+		ui.Select(sortSig, []string{"图鉴编号", "名称"}).Style(s.Width(112))
+		ui.Effect(func() {
+			if v := sortSig.Get(); v != before {
+				if v == "名称" {
+					a.starState.sort = "name"
+				} else {
+					a.starState.sort = "number"
+				}
+				a.invalidate()
 			}
-		}
+		})
 
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 			a.starCheckbox(&a.starState.onlyOne)
@@ -211,15 +214,13 @@ func (a *nativeApp) starHead(count, total int) {
 // starCheckbox 复刻旧版的 18×18 方框：未勾是半透明描边，勾上是 accent 底加白色对勾。
 func (a *nativeApp) starCheckbox(on *bool) {
 	value := *on
-	b := ui.ButtonBase().Size(18, 18).Style(s.Radius(3), s.Padding(0))
+	border := s.RGBA(a.pal.ink.R, a.pal.ink.G, a.pal.ink.B, 0.32)
+	fill := s.RGBA(0, 0, 0, 0)
 	if value {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(a.pal.accent).Border(1.5, a.pal.accent)
-	} else {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		b.Border(1.5, s.RGBA(a.pal.ink.R, a.pal.ink.G, a.pal.ink.B, 0.32))
+		border = a.pal.accent
+		fill = a.pal.accent
 	}
+	b := ui.ButtonBase().Style(s.Width(18), s.Height(18), s.Radius(3), s.Padding(0), s.BorderWidth(1.5), s.BorderColor(border), s.Background(fill), s.Hover(s.BorderColor(a.pal.accent)))
 	b.Draw(func(p *ui.Painter, r ui.Rect) {
 		if !value {
 			return
@@ -234,9 +235,9 @@ func (a *nativeApp) starCheckbox(on *bool) {
 		bar(cx-2.1, cy+2.4, 4.4, 45)
 		bar(cx+1.6, cy-0.2, 7.4, -45)
 	})
-	// TODO(mygo 1.0): this handler changes *on, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	b.OnClick(func() {
 		*on = !value
+		a.invalidate()
 	})
 }
 
@@ -245,19 +246,14 @@ func (a *nativeApp) starGroup(bucket nativeStarBucket) {
 	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
-		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(40), s.Padding(11, 14), s.Gap(8), s.Align(s.Center), s.Justify(s.Start)).Children(func() {
+		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(40), s.Padding(11, 14), s.Gap(8), s.Align(s.Center), s.Justify(s.Start), s.Hover(s.Background(a.pal.surface))).Children(func() {
 			ui.Text(bucket.title).Style(s.FontSize(13), s.FontWeight(s.Bold))
 			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Textf("%d 个物种", len(bucket.items)).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		if head.Hovered() {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			head.Background(a.pal.surface)
-		}
-		// TODO(mygo 1.0): this handler changes a.starState.open[bucket.key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		head.OnClick(func() {
 			a.starState.open[bucket.key] = !open
+			a.invalidate()
 		})
 		if !open {
 			return
@@ -276,7 +272,7 @@ func (a *nativeApp) starGroup(bucket nativeStarBucket) {
 
 func (a *nativeApp) starRow(gap nativeStarGap) {
 	item := gap.item
-	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(48), s.Padding(7, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(48), s.Padding(7, 14), s.Gap(10), s.Align(s.Center), s.Hover(s.Background(a.pal.surface))).Children(func() {
 		a.image(nativeCatalogArtPath(item), 34, 34, nativeInitial(item.Name))
 		ui.Box().Style(s.Width(44), s.NoShrink(true)).Children(func() {
 			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
@@ -291,14 +287,9 @@ func (a *nativeApp) starRow(gap nativeStarGap) {
 			ui.Textf("差 %d", gap.diff).Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
 		})
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(a.pal.surface)
-	}
-	// TODO(mygo 1.0): this handler changes a.starState.detail, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	b.OnClick(func() {
 		a.starState.detail = item.ID
+		a.invalidate()
 	})
 }
 
@@ -337,29 +328,23 @@ func (a *nativeApp) starDetailModal() {
 		a.starState.detail = ""
 		return
 	}
-	open := true
-	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
-	ui.DialogBase(&open, func(backdrop, panel ui.Element) {
-		backdrop.Background(s.RGBA(0, 0, 0, 0.42))
-		panel.Width(440).Height(600).Background(a.pal.paper).Radius(18).Clip().
-			AlignItems(s.Stretch).Children(func() {
+	open := ui.NewSignal(true)
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+		panel.Style(s.Width(440), s.Height(600), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip), s.Align(s.Stretch)).Children(func() {
 			// 旧版详情弹窗是「编号 + 关闭」的工具条压在图鉴正文上方。
 			ui.Row().Style(s.Width(s.Fill), s.Height(49), s.Padding(0, 18, 0, 12), s.Align(s.Center)).Children(func() {
 				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("#"+item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
-				close := ui.ButtonBase().Size(28, 28).Style(s.Radius(8), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				close := ui.ButtonBase().Style(s.Width(28), s.Height(28), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("×").Style(s.FontSize(18), s.TextColor(a.pal.muted))
 				})
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-				if close.Hovered() {
-					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-					close.Background(a.pal.hover)
-				}
-				// TODO(mygo 1.0): this handler changes open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 				close.OnClick(func() {
-					open = false
+					open.Set(false)
+					a.starState.detail = ""
+					a.invalidate()
 				})
 			})
 			// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
@@ -369,7 +354,7 @@ func (a *nativeApp) starDetailModal() {
 			})
 		})
 	})
-	if !open {
+	if !open.Get() {
 		a.starState.detail = ""
 	}
 }
