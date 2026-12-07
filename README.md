@@ -9,7 +9,7 @@
 从 [GitHub Releases](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest) 下载 `KogyokuBox.exe`，双击运行。
 
 - Windows 10 / 11 x64
-- 需要 WebView2 Runtime；系统一般已经自带，缺失时 Windows 会提示安装
+- 纯 Go 原生渲染（MyGo），不依赖 WebView2 或浏览器运行时
 - 首次启动会创建 `%LOCALAPPDATA%\KogyokuBox`，不会改动旧版目录
 
 ## 先导入数据
@@ -60,15 +60,23 @@
 
 ```text
 main.go                 Go 宿主、窗口、数据源与更新器
-web/                    前端页面与样式
-web/pages.js            五个一级页面的 render 函数与空容器模板
-web/home/               烹饪收益计算与界面
-web/production.js       加工、仓库数据与渲染
+ui_app.go               根视图、导航、主题与窗口外壳
+ui_pets*.go             我的奇波、个体筛选、仓库选项、星结补漏
+ui_catalog*.go          图鉴、属性克制、家园配置、捕捉点位
+ui_home*.go             烹饪收益、作物、推荐排产
+ui_craft.go             加工
+ui_storage.go           仓库
+ui_settings.go          设置
+native_data.go          本地存档读取与解析
+datasource.go           AzurLua / home.inventory 自动检测
+update.go               检查更新与替换
+web/data/               图鉴、图标、地图等本地素材
+web/version.json        构建时写入的版本信息
 tools/build-engine.py   从旧计算器重新生成 home/engine.js
 tools/check-engine.mjs  用同一份 settings.json 对拍计算结果
 ```
 
-家园收益的计算逻辑保持在 `web/home/engine.js`，纯计算、不依赖 DOM；界面在 `web/home/view.js`，样式在 `web/home/home.css`。
+界面全部由 Go 侧的 MyGo 组件树构建，`web/` 只保留数据与图片素材，以及构建脚本写入的 `version.json`。家园收益的计算内核已移植到 Go 的 `ui_home_engine.go`，逻辑对标旧版 `web/home/engine.js`；旧引擎文件保留作对照，仍可用 `tools/check-engine.mjs` 对拍计算结果。
 
 ```powershell
 python tools/build-engine.py
