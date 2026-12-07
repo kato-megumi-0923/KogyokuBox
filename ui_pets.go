@@ -810,7 +810,7 @@ func (a *nativeApp) petsGrid(c *ui.Context, pets []nativePet, available float32)
 		cols = 1
 	}
 	cardWidth := (available - float32(cols-1)*petCardGap) / float32(cols)
-	a.petsState.collection.topInset = 0
+	a.petsState.collection.topInset = 12
 	a.petsState.collection.render(c, len(pets), petCardGap, petCardMinWidth, cardWidth, petCardHeight, available, cols, func(i int) {
 		a.petCard(c, &pets[i], cardWidth, petCardHeight)
 	}, func(i int) {
