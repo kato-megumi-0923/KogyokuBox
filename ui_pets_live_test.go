@@ -67,14 +67,14 @@ func TestApplyLiveStatDedupesAndGates(t *testing.T) {
 	app.petsState.live = true
 
 	// 不在「我的奇波 / 图鉴」页时，统计到变化也不重读。
-	app.page = nativePageCraft
+	app.page.Set(nativePageCraft)
 	app.petSourcePath = path
 	app.applyLiveStat(path, 10, time.Unix(1, 0))
 	if app.pets != nil {
 		t.Fatal("离开奇波页时不该重读快照")
 	}
 
-	app.page = nativePagePets
+	app.page.Set(nativePagePets)
 	app.applyLiveStat(path, 10, time.Unix(1, 0))
 	if app.pets == nil {
 		t.Fatal("回到奇波页后应该重读一次")

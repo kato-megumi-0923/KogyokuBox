@@ -81,14 +81,14 @@ type nativeCatalogState struct {
 	view       int
 
 	// 筛选弹窗草稿
-	filterOpen     bool
+	filterOpen     *ui.Signal[bool]
 	filterName     string
 	filterDraft    map[string]bool
 	filterDraftAll bool
 	filterQuery    string
 
 	// 配置筛选弹窗草稿
-	configOpen  bool
+	configOpen  *ui.Signal[bool]
 	configDraft []nativeCatalogFacet
 
 	selected   string
@@ -96,7 +96,7 @@ type nativeCatalogState struct {
 
 	// 捕捉点位：分组展开状态与大地图弹窗
 	captureExpanded map[string]bool
-	mapOpen         bool
+	mapOpen         *ui.Signal[bool]
 	mapPreview      *captureCrop
 	mapTitle        string
 	mapMeta         string
@@ -118,7 +118,7 @@ type nativePetsState struct {
 	release     string
 	assignment  string
 	live        bool
-	filterOpen  bool
+	filterOpen  *ui.Signal[bool]
 	detailOpen  bool
 	filter      filterState
 	filterDraft filterState
@@ -128,7 +128,7 @@ type nativePetsState struct {
 
 // nativePetsOptionsState 是「仓库选项」弹窗的草稿状态，关窗即丢。
 type nativePetsOptionsState struct {
-	open         bool
+	open         *ui.Signal[bool]
 	tab          string
 	query        string
 	config       ReleaseConfig
@@ -193,15 +193,15 @@ type nativeApp struct {
 	pinned         bool
 	viewportHeight float32
 
-	page                nativePage
-	settingsOpen        bool
+	page                *ui.Signal[nativePage]
+	settingsOpen        *ui.Signal[bool]
 	settingsTab         string
 	settingsQuery       string
 	settingsStatus      DataSourceStatus
 	settingsStatusReady bool
 	settingsIconDraft   string
 	settingsError       string
-	updateOpen          bool
+	updateOpen          *ui.Signal[bool]
 	updateChecking      bool
 	updateHint          string
 	updateStatus        UpdateStatus
@@ -287,11 +287,14 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		build:       build,
 		pinned:      pinned,
 		assets:      newThumbCache(128 << 20),
-		page:        nativePagePets,
+		page:        ui.NewSignal(nativePagePets),
 		settingsTab: settingsPageData,
+		settingsOpen: ui.NewSignal(false),
+		updateOpen:   ui.NewSignal(false),
 		petsState: nativePetsState{
 			filter:     newFilterState(),
 			sort:       "box",
+			filterOpen: ui.NewSignal(false),
 			detailOpen: true,
 			sections: map[string]bool{
 				"skills":  true,
@@ -301,7 +304,16 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 				"labor":   true,
 			},
 		},
-		petsOptions:   nativePetsOptionsState{tab: "detail", config: defaultReleaseConfig()},
+		petsOptions: nativePetsOptionsState{
+			open:   ui.NewSignal(false),
+			tab:    "detail",
+			config: defaultReleaseConfig(),
+		},
+		catalogState: nativeCatalogState{
+			filterOpen: ui.NewSignal(false),
+			configOpen: ui.NewSignal(false),
+			mapOpen:    ui.NewSignal(false),
+		},
 		starState:     newNativeStarState(),
 		releaseConfig: defaultReleaseConfig(),
 		storage:       nativeStorageState{group: "all"},
@@ -369,8 +381,7 @@ func nativeTheme(p nativePalette, dark bool) *ui.Theme {
 
 func (a *nativeApp) view() {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, a.viewportHeight = c.Size()
+	a.viewportHeight = c.Size().Get().Height
 	dark := c.Theme() != nil && c.Theme().Dark
 	a.dark = dark
 	a.pal = nativePaletteFor(dark)
@@ -381,91 +392,48 @@ func (a *nativeApp) view() {
 		a.startLiveWatcher()
 	}
 
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if a.petsState.filterOpen {
-		open := true
-		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
-		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
-			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
-			a.petFilterPage(panel)
-		})
-		a.petsState.filterOpen = a.petsState.filterOpen && open
-	}
+	ui.DialogBase(a.petsState.filterOpen, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+		a.petFilterPage(panel)
+	})
+	ui.DialogBase(a.catalogState.filterOpen, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+		a.catalogFilterDialog(panel)
+	})
+	ui.DialogBase(a.catalogState.configOpen, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+		a.catalogConfigDialog(panel)
+	})
+	ui.DialogBase(a.catalogState.detailOpen, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+		a.catalogDetailDialog(panel)
+	})
+	ui.DialogBase(a.catalogState.mapOpen, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+		a.catalogMapDialog(panel)
+	})
+	ui.DialogBase(a.petsOptions.open, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+		a.petOptionsPage(panel)
+	})
 
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if a.catalogState.filterOpen {
-		open := true
-		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
-		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
-			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
-			a.catalogFilterDialog(panel)
-		})
-		a.catalogState.filterOpen = a.catalogState.filterOpen && open
-	}
-
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if a.catalogState.configOpen {
-		open := true
-		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
-		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
-			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
-			a.catalogConfigDialog(panel)
-		})
-		a.catalogState.configOpen = a.catalogState.configOpen && open
-		if !a.catalogState.configOpen {
-			a.catalogState.configDraft = nil
-		}
-	}
-
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if a.catalogState.detailOpen {
-		open := true
-		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
-		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
-			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
-			a.catalogDetailDialog(panel)
-		})
-		a.catalogState.detailOpen = a.catalogState.detailOpen && open
-	}
-
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if a.catalogState.mapOpen {
-		open := true
-		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
-		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
-			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
-			a.catalogMapDialog(panel)
-		})
-		a.catalogState.mapOpen = a.catalogState.mapOpen && open
-	}
-
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if a.petsOptions.open {
-		open := true
-		// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
-		ui.DialogBase(&open, func(backdrop, panel ui.Element) {
-			backdrop.Background(s.RGBA(0, 0, 0, 0.42))
-			a.petOptionsPage(panel)
-		})
-		a.petsOptions.open = a.petsOptions.open && open
-	}
-
-	// TODO(mygo 1.0): .Background(a.pal.canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
-		a.topBar()
+		ui.DynamicOn(a.page.Get, func(_ nativePage) { a.topBar() })
 		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-			switch a.page {
-			case nativePagePets:
-				a.petsPage()
-			case nativePageCatalog:
-				a.catalogPage()
-			case nativePageHome:
-				a.homePage()
-			case nativePageCraft:
-				a.craftPage()
-			case nativePageStorage:
-				a.storagePage()
-			}
+			ui.DynamicOn(a.page.Get, func(page nativePage) {
+				switch page {
+				case nativePagePets:
+					a.petsPage()
+				case nativePageCatalog:
+					a.catalogPage()
+				case nativePageHome:
+					a.homePage()
+				case nativePageCraft:
+					a.craftPage()
+				case nativePageStorage:
+					a.storagePage()
+				}
+			})
 		})
 	})
 	a.settingsModal()
@@ -474,7 +442,7 @@ func (a *nativeApp) view() {
 }
 
 func (a *nativeApp) setPage(page nativePage) {
-	a.page = page
+	a.page.Set(page)
 	// 旧版只在「我的奇波 / 图鉴」页挂着实时轮询，离开就停。
 	if a.petsState.live {
 		if page == nativePagePets || page == nativePageCatalog {
@@ -486,17 +454,9 @@ func (a *nativeApp) setPage(page nativePage) {
 }
 
 func (a *nativeApp) detailCloseButton(action func()) {
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 		ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() {
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		b.BorderColor(a.pal.accent)
-	}
 	b.OnClick(func() {
 		action()
 	})
@@ -512,17 +472,12 @@ func (a *nativeApp) detailPanelMaxHeight() float32 {
 }
 
 func (a *nativeApp) topBar() {
-	// TODO(mygo 1.0): .Background(a.pal.canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 36), s.Gap(18), s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
 		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if bmp := a.assets.bitmap(a.currentIconPath(), 64); bmp != nil {
-				// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Image(bmp).Size(32, 32).Style(s.Radius(9), s.Background(a.pal.surface))
+				ui.Image(bmp).Style(s.Width(32), s.Height(32), s.Radius(9), s.Background(a.pal.surface))
 			}
 			ui.Text("小玉工具箱").Style(s.FontSize(14), s.FontWeight(s.Bold))
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(a.build.Display).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 		})
 		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
@@ -563,26 +518,21 @@ func (a *nativeApp) topBar() {
 }
 
 func (a *nativeApp) topTab(label string, page nativePage) {
-	selected := a.page == page
+	selected := a.page.Get() == page
 	bg := s.Transparent
 	text := a.pal.muted
+	shadow := s.BoxShadow{X: 0, Y: 1, Blur: 3, Spread: 0, Color: s.RGBA(21, 21, 34, 0.08)}
 	if selected {
 		bg = a.pal.paper
 		text = a.pal.ink
 	}
-	b := ui.ButtonBase().Style(s.Padding(7, 13), s.Radius(9), s.Background(bg)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	style := []s.Attr{s.Padding(7, 13), s.Radius(9), s.Background(bg), s.Hover(s.Background(a.pal.hover))}
+	if selected {
+		style = append(style, s.Shadow(shadow))
+	}
+	b := ui.ButtonBase().Style(style...).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(text))
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() && !selected {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(a.pal.hover)
-	}
-	if selected {
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(…) in the element's Style, given a signal or a function of the state
-		b.Shadow(0, 1, 3, 0, s.RGBA(21, 21, 34, 0.08))
-	}
 	b.OnClick(func() {
 		a.setPage(page)
 	})
@@ -593,29 +543,20 @@ func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action f
 	if active {
 		color = a.pal.accent
 	}
-	b := ui.ButtonBase().Size(30, 30).Style(s.Radius(8), s.Background(s.Transparent)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Icon(icon).Size(17, 17).Style(s.TextColor(color))
+	b := ui.ButtonBase().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+		ui.Icon(icon).Style(s.Width(17), s.Height(17), s.TextColor(color))
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(a.pal.hover)
-	}
 	b.OnClick(func() {
 		action()
 	})
 }
 
 func (a *nativeApp) image(path string, w, h float32, fallback string) {
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if bmp := a.assets.pixelBitmap(path, int(max32(w, h))); bmp != nil {
-		ui.Image(bmp).Fit(ui.Contain).Size(w, h)
+		ui.Image(bmp).Fit(ui.Contain).Style(s.Width(w), s.Height(h))
 		return
 	}
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Box().Size(w, h).Style(s.Background(a.pal.surface), s.Radius(10), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Width(w), s.Height(h), s.Background(a.pal.surface), s.Radius(10), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 		ui.Text(fallback).Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
 	})
 }

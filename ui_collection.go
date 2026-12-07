@@ -56,13 +56,13 @@ func (v *collectionView) render(
 	v.sync(n, rows)
 
 	if v.mode == 1 {
-		ui.List(v.listRows, func(i int) int { return i }, func(i int) {
+		ui.List(v.listRows, func(i int) int { return i }, func(i int, _ ui.ListRow) {
 			row(i)
 		}).Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0))
 		return
 	}
 
-	ui.List(v.gridRows, func(r int) int { return r }, func(r int) {
+	ui.List(v.gridRows, func(r int) int { return r }, func(r int, _ ui.ListRow) {
 		ui.Row().Style(s.Width(s.Fill), s.Height(cardHeight+gap*0.7), s.Gap(0), s.Padding(0)).Children(func() {
 			for col := 0; col < cols; col++ {
 				index := r*cols + col

@@ -599,7 +599,7 @@ func (a *nativeApp) startLiveWatcher() {
 	if a.liveStop != nil || a.win == nil || !a.petsState.live {
 		return
 	}
-	if a.page != nativePagePets && a.page != nativePageCatalog {
+	if a.page.Get() != nativePagePets && a.page.Get() != nativePageCatalog {
 		return
 	}
 	stop := make(chan struct{})
@@ -627,7 +627,7 @@ func (a *nativeApp) applyLiveStat(path string, size int64, mod time.Time) {
 	if !a.petsState.live {
 		return
 	}
-	if a.page != nativePagePets && a.page != nativePageCatalog {
+	if a.page.Get() != nativePagePets && a.page.Get() != nativePageCatalog {
 		return
 	}
 	if a.petsErr == nil && a.livePath == path && a.liveSize == size && a.liveMod.Equal(mod) {
