@@ -664,16 +664,7 @@ func (a *nativeApp) topBar() {
 		})
 		ui.Box().Style(s.Grow(1))
 		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
-			a.iconButton(iconPin, "窗口置顶", a.pinned, func() {
-				a.pinned = !a.pinned
-				if a.win != nil {
-					a.win.SetAlwaysOnTop(a.pinned)
-				}
-				if err := writeAlwaysOnTop(a.pinned); err != nil {
-					log.Printf("无法保存置顶状态：%v", err)
-				}
-				a.invalidate()
-			})
+			a.pinButton()
 			a.settingsAnchor = a.iconButton(iconGear, "设置", false, func() { a.openSettings() })
 			ui.Box().Style(s.Width(1), s.Height(22), s.Background(a.pal.line), s.Margin(6, 8, 6, 4))
 			a.iconButton(iconMinimize, "最小化", false, func() {
@@ -715,6 +706,38 @@ func (a *nativeApp) topTab(label string, page nativePage) {
 	})
 	b.OnClick(func() {
 		a.setPage(page)
+	})
+}
+
+// pinButton 照 main 的 .pin-trigger：未钉住时图钉斜放 -45°、中性色；
+// 钉住后转正、换成强调色和强调底色。状态以窗口实际返回为准。
+func (a *nativeApp) pinButton() {
+	color := a.pal.muted
+	background := s.Transparent
+	hover := a.pal.hover
+	angle := float32(-45)
+	if a.pinned {
+		color = a.pal.accent
+		background = a.pal.accentSoft
+		hover = a.pal.accentSoft
+		angle = 0
+	}
+	b := motionButton().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(background), s.Hover(s.Background(hover))).Children(func() {
+		ui.Icon(iconPin).Style(s.Width(17), s.Height(17), s.TextColor(color), s.Rotate(angle))
+	})
+	b.Label("窗口置顶")
+	b.OnClick(func() {
+		next := !a.pinned
+		actual := next
+		if a.win != nil {
+			a.win.SetAlwaysOnTop(next)
+			actual = a.win.IsAlwaysOnTop()
+		}
+		a.pinned = actual
+		if err := writeAlwaysOnTop(actual); err != nil {
+			log.Printf("无法保存置顶状态：%v", err)
+		}
+		a.invalidate()
 	})
 }
 

@@ -597,6 +597,12 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageHome)
 		app.openProduction()
 		tt.Frame()
+	case "topbar-pinned":
+		t.Setenv("LOCALAPPDATA", t.TempDir())
+		if err := tt.Click("窗口置顶"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
 	case "settings-data":
 		app.openSettings()
 		tt.Frame()
