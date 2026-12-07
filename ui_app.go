@@ -2,6 +2,7 @@ package main
 
 import (
 	"image"
+	"log"
 	"strings"
 	"time"
 
@@ -275,6 +276,7 @@ type nativeApp struct {
 	settingsScale       float32
 	updateOpen          *ui.Signal[bool]
 	updateChecking      bool
+	updatePolling       bool
 	updateHint          string
 	updateStatus        UpdateStatus
 	pal                 nativePalette
@@ -663,6 +665,10 @@ func (a *nativeApp) topBar() {
 				if a.win != nil {
 					a.win.SetAlwaysOnTop(a.pinned)
 				}
+				if err := writeAlwaysOnTop(a.pinned); err != nil {
+					log.Printf("无法保存置顶状态：%v", err)
+				}
+				a.invalidate()
 			})
 			a.settingsAnchor = a.iconButton(iconGear, "设置", false, func() { a.openSettings() })
 			ui.Box().Style(s.Width(1), s.Height(22), s.Background(a.pal.line), s.Margin(6, 8, 6, 4))

@@ -203,11 +203,15 @@ func (a *nativeApp) settingsModal() {
 	})
 }
 
-func (a *nativeApp) settingsCloseButton() {
+func (a *nativeApp) modalCloseButton(close func()) {
 	b := closeButton().Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.Radius(16), mygostyle.Background(mygostyle.RGBA(128, 128, 128, 0.11)), mygostyle.Hover(mygostyle.Background(a.pal.hover))).Children(func() {
 		ui.Icon(iconClose).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(a.pal.muted))
 	})
-	b.OnClick(func() {
+	b.OnClick(close)
+}
+
+func (a *nativeApp) settingsCloseButton() {
+	a.modalCloseButton(func() {
 		a.settingsOpen.Set(false)
 	})
 }
@@ -419,11 +423,9 @@ func (a *nativeApp) settingsDataPage(title, query string) bool {
 			a.settingsRow(first, func() {
 				a.settingsLabel("实时同步")
 				ui.Box().Style(mygostyle.Grow(1))
-				on := a.petsState.live
-				a.optSwitch(&on)
-				if on != a.petsState.live {
-					a.setPetsLive(on)
-				}
+				a.optSwitchAction(a.petsState.live, func(value bool) {
+					a.setPetsLive(value)
+				})
 			})
 		}
 	})
@@ -733,31 +735,97 @@ func (a *nativeApp) settingsLinkRow(first bool, label, url string) {
 
 func (a *nativeApp) settingsUpdateHint() string {
 	switch a.updateStatus.State {
+	case "downloading", "ready", "applied":
+		return a.updateHintFor(a.updateStatus)
+	}
+	return ""
+}
+
+func (a *nativeApp) updateHintFor(st UpdateStatus) string {
+	switch st.State {
+	case "checking":
+		return "正在检查 GitHub Releases…"
 	case "downloading":
+		if st.Total > 0 {
+			return fmt.Sprintf("正在后台下载新版本… %.0f%%", float64(st.Downloaded)*100/float64(st.Total))
+		}
 		return "正在后台下载新版本…"
 	case "ready":
 		return "新版本已下载完成，下次启动将自动更新。"
+	case "up_to_date":
+		return "已是最新版本。"
 	case "applied":
 		return "新版本已就位，请关闭并重新打开程序。"
+	case "error":
+		if st.Error != "" {
+			return "检查更新失败：" + st.Error
+		}
+		return "检查更新失败。"
 	}
-	return ""
+	return "点击下方按钮检查新版本。"
 }
 
 func (a *nativeApp) startUpdateCheck() {
 	a.settingsOpen.Set(false)
 	a.updateOpen.Set(true)
-	a.updateHint = "正在检查 GitHub Releases…"
 	if a.updateChecking {
+		a.updateHint = a.updateHintFor(a.updateStatus)
+		a.invalidate()
 		return
 	}
 	a.updateChecking = true
+	a.updateStatus.State = "checking"
+	a.updateHint = "正在检查 GitHub Releases…"
+	a.invalidate()
+	a.runUpdateCheck()
+}
+
+func (a *nativeApp) runUpdateCheck() {
 	go func() {
 		status := (UpdateService{}).Check(true)
-		if a.win != nil {
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			a.updateStatus = status
+			a.updateHint = a.updateHintFor(status)
+			if status.State != "downloading" && status.State != "checking" {
+				a.updateChecking = false
+			}
+			a.invalidate()
+		})
+		if status.State == "downloading" {
+			a.pollUpdateProgress()
+		}
+	}()
+}
+
+func (a *nativeApp) pollUpdateProgress() {
+	if a.updatePolling {
+		return
+	}
+	a.updatePolling = true
+	go func() {
+		defer func() { a.updatePolling = false }()
+		ticker := time.NewTicker(500 * time.Millisecond)
+		defer ticker.Stop()
+		for range ticker.C {
+			status := (UpdateService{}).Status()
+			if a.win == nil {
+				return
+			}
+			done := status.State != "downloading" && status.State != "checking"
 			a.win.Update(func() {
 				a.updateStatus = status
-				a.updateChecking = false
+				a.updateHint = a.updateHintFor(status)
+				if done {
+					a.updateChecking = false
+				}
+				a.invalidate()
 			})
+			if done {
+				return
+			}
 		}
 	}()
 }
@@ -772,7 +840,9 @@ func (a *nativeApp) updateModal() {
 				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Align(mygostyle.Center), mygostyle.Margin(0, 0, 12, 0)).Children(func() {
 					ui.Text("检查更新").Style(mygostyle.FontSize(20), mygostyle.FontWeight(mygostyle.Bold))
 					ui.Box().Style(mygostyle.Grow(1))
-					a.settingsCloseButton()
+					a.modalCloseButton(func() {
+						a.updateOpen.Set(false)
+					})
 				})
 				hint := a.updateHint
 				if hint == "" {
@@ -797,16 +867,10 @@ func (a *nativeApp) updateModal() {
 							return
 						}
 						a.updateChecking = true
+						a.updateStatus.State = "checking"
 						a.updateHint = "正在检查 GitHub Releases…"
-						go func() {
-							status := (UpdateService{}).Check(true)
-							if a.win != nil {
-								a.win.Update(func() {
-									a.updateStatus = status
-									a.updateChecking = false
-								})
-							}
-						}()
+						a.invalidate()
+						a.runUpdateCheck()
 					})
 					if a.updateStatus.State == "ready" {
 						a.settingsAction("立即重启更新", func() {
@@ -822,10 +886,12 @@ func (a *nativeApp) updateModal() {
 										a.updateChecking = false
 										if err != nil {
 											a.updateHint = err.Error()
+											a.invalidate()
 											return
 										}
 										a.updateStatus.State = "applied"
 										a.updateHint = "新版本已替换就位，请手动关闭并重新打开小玉工具箱。"
+										a.invalidate()
 									})
 								}
 							}()

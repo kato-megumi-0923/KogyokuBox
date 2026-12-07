@@ -214,12 +214,17 @@ func (a *nativeApp) optCard(rows []petOptRow, query string, force bool, topMargi
 
 // optSwitch 是 44×26 的开关：轨道 13 圆角，滑钮 22，开态用 accentFill。
 func (a *nativeApp) optSwitch(on *bool) {
-	value := *on
+	a.optSwitchAction(*on, func(value bool) {
+		*on = value
+	})
+}
+
+func (a *nativeApp) optSwitchAction(value bool, apply func(bool)) {
 	trackBG := s.RGBA(120, 120, 128, 0.30)
 	if value {
 		trackBG = a.pal.accentFill
 	}
-	track := ui.ButtonBase().Style(s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true), s.Background(trackBG))
+	track := ui.ButtonBase().Label("选项开关").Style(s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true), s.Background(trackBG))
 	justify := s.Start
 	if value {
 		justify = s.End
@@ -230,19 +235,19 @@ func (a *nativeApp) optSwitch(on *bool) {
 		})
 	})
 	track.OnClick(func() {
-		*on = !value
+		apply(!value)
 		a.invalidate()
 	})
 }
 
-// optSegmented 是两段式分段控件（展开 / 收起）。
-func (a *nativeApp) optSegmented(labels []string, selected *int) {
+// optSegmentedAction 是两段式分段控件（展开 / 收起）。
+func (a *nativeApp) optSegmentedAction(labels []string, selected int, apply func(int)) {
 	group := "opt-seg:" + strings.Join(labels, "|")
 	track := ui.Row().Style(s.Height(30), s.Padding(3), s.Radius(15), s.Gap(0), s.NoShrink(true), s.Background(s.RGBA(0, 0, 0, 0.055)))
 	track.Children(func() {
 		for i, label := range labels {
 			index := i
-			active := *selected == index
+			active := selected == index
 			attrs := []s.Attr{s.Height(24), s.Padding(4, 9), s.Radius(12), s.Align(s.Center), s.Justify(s.Center), s.Position(s.Relative)}
 			if active {
 				attrs = append(attrs, s.Background(s.RGBA(0, 0, 0, 0)))
@@ -261,7 +266,7 @@ func (a *nativeApp) optSegmented(labels []string, selected *int) {
 				ui.Text(label).Style(labelAttrs...)
 			})
 			seg.OnClick(func() {
-				*selected = index
+				apply(index)
 				a.invalidate()
 			})
 		}
@@ -309,8 +314,9 @@ func (a *nativeApp) petOptionsDetailPage(query string, first bool) bool {
 				if collapsed {
 					selected = 1
 				}
-				a.optSegmented([]string{"展开", "收起"}, &selected)
-				st.config.DetailCollapsed = selected == 1
+				a.optSegmentedAction([]string{"展开", "收起"}, selected, func(value int) {
+					st.config.DetailCollapsed = value == 1
+				})
 			})
 		},
 	}}
@@ -323,9 +329,9 @@ func (a *nativeApp) petOptionsDetailPage(query string, first bool) bool {
 			label: label,
 			build: func(first bool) {
 				a.optRowFrame(first, label, func() {
-					on := st.config.DetailSections[key]
-					a.optSwitch(&on)
-					st.config.DetailSections[key] = on
+					a.optSwitchAction(st.config.DetailSections[key], func(value bool) {
+						st.config.DetailSections[key] = value
+					})
 				})
 			},
 		})
@@ -439,12 +445,10 @@ func (a *nativeApp) petOptionsBoxesPage(query string, first bool) bool {
 		label := fmt.Sprintf("%s（%d 只）", box, a.petBoxCount(box))
 		rows = append(rows, petOptRow{label: label, tip: "开启后，该小屋中的所有个体都会获得硬保护。", build: func(first bool) {
 			a.optRowFrame(first, label, func() {
-				on := st.exempt[box]
-				a.optSwitch(&on)
-				if on != st.exempt[box] {
-					st.exempt[box] = on
+				a.optSwitchAction(st.exempt[box], func(value bool) {
+					st.exempt[box] = value
 					st.exemptReset = false
-				}
+				})
 			})
 		}})
 	}

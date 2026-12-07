@@ -1144,10 +1144,13 @@ func (a *nativeApp) planHead(plan *cookPlan) {
 				a.numberField("planHours", &a.homeState.planHours, 1, 48, 62, 13, 30, 8, 4)
 			})
 			ui.Text("小时").Style(s.FontSize(13), s.TextColor(a.pal.muted))
-			motionButton().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accentFill), s.Cursor(s.CursorPointer)).
+			recalc := motionButton().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accentFill), s.Cursor(s.CursorPointer)).
 				Children(func() {
 					ui.Text("重算").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 				})
+			recalc.OnClick(func() {
+				a.invalidate()
+			})
 		})
 	})
 }
@@ -1189,6 +1192,7 @@ func (a *nativeApp) marketStrip() {
 			if v := marketSig.Get(); v != a.homeState.marketLabel {
 				a.homeState.marketLabel = v
 				a.applyMarketLabel()
+				a.invalidate()
 			}
 		})
 		if a.homeState.marketLabel == "手动倍率" {
@@ -1487,16 +1491,16 @@ func (a *nativeApp) productionDialog() {
 						ui.Effect(func() {
 							if v := soilSig.Get(); v != a.homeState.prodSoilLabel {
 								a.homeState.prodSoilLabel = v
+								switch v {
+								case "Ⅱ +0.2 亩产":
+									a.homeState.prodSoil = 2
+								case "Ⅰ +0.1 亩产":
+									a.homeState.prodSoil = 1
+								default:
+									a.homeState.prodSoil = 0
+								}
 							}
 						})
-						switch a.homeState.prodSoilLabel {
-						case "Ⅱ +0.2 亩产":
-							a.homeState.prodSoil = 2
-						case "Ⅰ +0.1 亩产":
-							a.homeState.prodSoil = 1
-						default:
-							a.homeState.prodSoil = 0
-						}
 					})
 				})
 				ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Wrap(true), s.Gap(14), s.Align(s.Center)).Children(func() {

@@ -232,19 +232,18 @@ func (a *nativeApp) petFilterField(label string, width float32, body func()) {
 }
 
 // petFilterSingleSelect 是单选菜单：trigger 显示当前值，弹层里是 radio 行。
-func (a *nativeApp) petFilterSingleSelect(key string, current *string, options []string, width float32) bool {
-	before := *current
+func (a *nativeApp) petFilterSingleSelect(key, current string, options []string, width float32, apply func(string)) {
 	height := float32(len(options)*33 + 2)
-	a.petFilterMenu(key, width, height, *current, false, func() {
+	a.petFilterMenu(key, width, height, current, false, func() {
 		for _, option := range options {
 			value := option
-			a.petFilterOptionRow(width-10, value, value == before, true, func() {
-				*current = value
+			a.petFilterOptionRow(width-10, value, value == current, true, func() {
+				apply(value)
 				a.petsState.filterDraft.Open = ""
+				a.invalidate()
 			})
 		}
 	})
-	return *current != before
 }
 
 func (a *nativeApp) petFilterNumeric(value *string, width float32) {
@@ -291,17 +290,17 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 							if n := atoiSafe(f.High); n > 0 && n < len(labels) {
 								current = labels[n]
 							}
-							if a.petFilterSingleSelect("high", &current, labels, col2) {
-								if current == "不限" {
+							a.petFilterSingleSelect("high", current, labels, col2, func(value string) {
+								if value == "不限" {
 									f.High = ""
 								} else {
 									for i, label := range labels {
-										if label == current {
+										if label == value {
 											f.High = strconv.Itoa(i)
 										}
 									}
 								}
-							}
+							})
 						})
 						a.petFilterField("最低好感等级", col2, func() {
 							a.petFilterNumeric(&f.Favor, col2)
@@ -370,6 +369,7 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 									} else {
 										delete(f.Values["特殊"], kind)
 									}
+									a.invalidate()
 								}
 							})
 						}
@@ -378,9 +378,9 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 							mode = "同时满足"
 						}
 						ui.Box().Style(s.Grow(1))
-						if a.petFilterSingleSelect("specialMode", &mode, []string{"满足任一", "同时满足"}, 120) {
-							f.SpecialAll = mode == "同时满足"
-						}
+						a.petFilterSingleSelect("specialMode", mode, []string{"满足任一", "同时满足"}, 120, func(value string) {
+							f.SpecialAll = value == "同时满足"
+						})
 					})
 					if f.Values["特殊"]["星彩"] && f.Values["特殊"]["异色"] && f.SpecialAll {
 						ui.Text("星彩与异色互斥，同时勾选时按「二选一」处理。").Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
