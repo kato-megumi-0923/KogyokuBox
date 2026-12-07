@@ -111,6 +111,28 @@ func TestSetPetsLiveStopsWatcher(t *testing.T) {
 	}
 }
 
+func TestSetPetsLiveKeepsDetailDefaults(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{}, false)
+	cfg := defaultReleaseConfig()
+	cfg.DetailCollapsed = false
+	cfg.DetailSections["genes"] = true
+	app.releaseConfig = cfg
+	app.petsState.live = true
+	app.petsState.detailOpen = false
+	app.petsState.sections["genes"] = false
+
+	app.setPetsLive(false)
+
+	saved := loadReleaseConfig()
+	if saved.DetailCollapsed != false {
+		t.Fatal("实时同步开关不该把详情收起状态写成默认值")
+	}
+	if !saved.DetailSections["genes"] {
+		t.Fatal("实时同步开关不该覆盖详情区块默认值")
+	}
+}
+
 func TestReloadPetsDropsMissingSelection(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "data.json")

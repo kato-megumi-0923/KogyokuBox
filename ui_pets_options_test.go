@@ -111,7 +111,7 @@ func TestPetFilterSpecialHintRefreshesImmediately(t *testing.T) {
 	if !app.petsState.filterDraft.SpecialAll {
 		t.Fatal("special mode did not switch to all")
 	}
-	if _, ok := tt.Find("星彩与异色互斥，同时勾选时按「二选一」处理。"); !ok {
+	if _, ok := tt.Find("星彩与异色互斥，同时满足时按「二选一」处理。"); !ok {
 		t.Fatal("mutual exclusion hint did not refresh immediately")
 	}
 }

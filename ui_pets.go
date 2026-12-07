@@ -1224,9 +1224,8 @@ func (a *nativeApp) setPetsLive(on bool) {
 	a.liveDotAt = time.Now()
 	cfg := a.releaseConfig
 	cfg.LiveSync = on
-	// 顺带把详情卡当前状态写实，免得只翻个开关就把卡片状态写成默认值。
-	cfg.DetailCollapsed = !a.petsState.detailOpen
-	cfg.DetailSections = copyBoolMap(a.petsState.sections)
+	// 详情卡的默认展开状态只由「仓库选项 → 保存」写入；这里不能顺带把
+	// 当前临时展开/收起固化成默认值，main 的 setPetsLive 也没有这个副作用。
 	a.releaseConfig = cfg
 	_ = saveReleaseConfig(cfg)
 	if !on {

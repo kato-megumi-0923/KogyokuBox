@@ -734,35 +734,74 @@ func (a *nativeApp) settingsLinkRow(first bool, label, url string) {
 }
 
 func (a *nativeApp) settingsUpdateHint() string {
+	// 设置页的提示比弹窗短，main 是单独一份文案。
 	switch a.updateStatus.State {
-	case "downloading", "ready", "applied":
-		return a.updateHintFor(a.updateStatus)
+	case "downloading":
+		return "正在后台下载新版本…"
+	case "ready":
+		return "新版本已下载完成，下次启动将自动更新。"
+	case "applied":
+		return "新版本已就位，请关闭并重新打开程序。"
 	}
 	return ""
 }
 
+func updateProgressPercent(st UpdateStatus) int {
+	if st.Total <= 0 {
+		return 0
+	}
+	pct := int((st.Downloaded*100 + st.Total/2) / st.Total)
+	if pct < 0 {
+		return 0
+	}
+	if pct > 100 {
+		return 100
+	}
+	return pct
+}
+
+func formatUpdateMB(bytes int64) string {
+	return fmt.Sprintf("%.1f MB", float64(bytes)/(1024*1024))
+}
+
+// updateHintFor 是检查更新弹窗的状态句，文案照 main 的 renderUpdateStatus。
 func (a *nativeApp) updateHintFor(st UpdateStatus) string {
 	switch st.State {
 	case "checking":
 		return "正在检查 GitHub Releases…"
 	case "downloading":
 		if st.Total > 0 {
-			return fmt.Sprintf("正在后台下载新版本… %.0f%%", float64(st.Downloaded)*100/float64(st.Total))
+			return fmt.Sprintf("发现新版本，正在静默下载（%d%% · %s / %s）",
+				updateProgressPercent(st), formatUpdateMB(st.Downloaded), formatUpdateMB(st.Total))
 		}
-		return "正在后台下载新版本…"
+		return "发现新版本，正在静默下载…"
 	case "ready":
-		return "新版本已下载完成，下次启动将自动更新。"
+		return "新版本已下载完成，下次启动时将自动更新。"
 	case "up_to_date":
-		return "已是最新版本。"
+		return "当前已是最新版本。"
 	case "applied":
-		return "新版本已就位，请关闭并重新打开程序。"
+		return "新版本已替换就位，请手动关闭并重新打开小玉工具箱。"
 	case "error":
-		if st.Error != "" {
-			return "检查更新失败：" + st.Error
-		}
-		return "检查更新失败。"
+		return "检查更新未完成。"
 	}
 	return "点击下方按钮检查新版本。"
+}
+
+func updateErrorFor(st UpdateStatus) string {
+	switch st.State {
+	case "ready", "applied":
+		return st.Error
+	case "error":
+		if st.Error != "" {
+			return st.Error
+		}
+		return "连接 GitHub 失败，请稍后重试。"
+	}
+	return ""
+}
+
+func updateRecheckDisabled(st UpdateStatus) bool {
+	return st.State == "checking" || st.State == "downloading" || st.State == "applied"
 }
 
 func (a *nativeApp) startUpdateCheck() {
@@ -794,7 +833,7 @@ func (a *nativeApp) runUpdateCheck() {
 			}
 			a.invalidate()
 		})
-		if status.State == "downloading" {
+		if status.State == "downloading" || status.State == "checking" {
 			a.pollUpdateProgress()
 		}
 	}()
@@ -807,7 +846,7 @@ func (a *nativeApp) pollUpdateProgress() {
 	a.updatePolling = true
 	go func() {
 		defer func() { a.updatePolling = false }()
-		ticker := time.NewTicker(500 * time.Millisecond)
+		ticker := time.NewTicker(400 * time.Millisecond)
 		defer ticker.Stop()
 		for range ticker.C {
 			status := (UpdateService{}).Status()
@@ -834,9 +873,19 @@ func (a *nativeApp) updateModal() {
 	if !a.updateOpen.Get() {
 		return
 	}
+	st := a.updateStatus
+	statusText := a.updateHintFor(st)
+	if a.updateHint != "" {
+		statusText = a.updateHint
+	}
+	errorText := updateErrorFor(st)
+	linkURL := st.ReleaseURL
+	if linkURL == "" {
+		linkURL = "https://github.com/kato-megumi-0923/KogyokuBox/releases/latest"
+	}
 	ui.Dialog(a.updateOpen, func(panel ui.Element) {
 		panel.Children(func() {
-			ui.Column().Style(mygostyle.Width(540), mygostyle.Margin(-20, -20, -20, -20), mygostyle.Padding(20), mygostyle.Background(a.pal.paper), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(20), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
+			ui.Column().Style(mygostyle.Width(540), mygostyle.Margin(-20, -20, -20, -20), mygostyle.Padding(20), mygostyle.Background(a.pal.paper), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(20), mygostyle.Overflow(mygostyle.Clip)).Label("update-panel").Children(func() {
 				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Align(mygostyle.Center), mygostyle.Margin(0, 0, 12, 0)).Children(func() {
 					ui.Text("检查更新").Style(mygostyle.FontSize(20), mygostyle.FontWeight(mygostyle.Bold))
 					ui.Box().Style(mygostyle.Grow(1))
@@ -844,25 +893,57 @@ func (a *nativeApp) updateModal() {
 						a.updateOpen.Set(false)
 					})
 				})
-				hint := a.updateHint
-				if hint == "" {
-					hint = "点击下方按钮检查新版本。"
-				}
-				ui.Text(hint).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.ink), mygostyle.Width(mygostyle.Fill), mygostyle.LineHeight(1.6))
-				meta := "当前：" + a.build.Display
-				if a.updateStatus.LatestLabel != "" {
-					meta += " · 最新：" + a.updateStatus.LatestLabel
-				}
-				ui.Text(meta).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(4, 0, 0, 0))
-				if a.updateStatus.Error != "" {
-					ui.Text(a.updateStatus.Error).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.accent), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(8, 0, 0, 0))
-				}
-				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Margin(16, 0, 0, 0), mygostyle.Align(mygostyle.Center)).Children(func() {
-					a.settingsAction("发布页 ↗", func() {
-						_ = (SettingsService{}).OpenExternal("https://github.com/kato-megumi-0923/KogyokuBox/releases/latest")
+
+				// 正文照 main 的 .update-body：状态句、版本、进度、更新说明、错误各占一行。
+				ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(8)).Children(func() {
+					ui.Text(statusText).Style(mygostyle.FontSize(14), mygostyle.FontWeight(mygostyle.Bold), mygostyle.Width(mygostyle.Fill), mygostyle.LineHeight(1.45))
+					current := st.CurrentDisplay
+					if current == "" {
+						current = a.build.Display
+					}
+					meta := ""
+					if current != "" {
+						meta = "当前：" + current
+					}
+					if st.LatestLabel != "" {
+						if meta != "" {
+							meta += " · 最新：" + st.LatestLabel
+						} else {
+							meta = "最新：" + st.LatestLabel
+						}
+					}
+					if meta != "" {
+						ui.Text(meta).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill))
+					}
+					if st.State == "downloading" {
+						pct := updateProgressPercent(st)
+						ui.Box().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(6), mygostyle.Background(a.pal.line), mygostyle.Radius(3), mygostyle.Overflow(mygostyle.Clip)).Draw(func(p *ui.Painter, r ui.Rect) {
+							if pct <= 0 {
+								return
+							}
+							p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * float32(pct) / 100, H: r.H}, a.pal.accent, 3)
+						})
+					}
+					if st.Notes != "" {
+						ui.ScrollView().Style(mygostyle.Width(mygostyle.Fill), mygostyle.MaxHeight(220), mygostyle.MinHeight(0), mygostyle.Margin(4, 0, 0, 0), mygostyle.Padding(10, 12), mygostyle.Background(a.pal.surface), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(10)).Children(func() {
+							ui.Text(st.Notes).Style(mygostyle.FontSize(12.5), mygostyle.LineHeight(1.55), mygostyle.Width(mygostyle.Fill))
+						})
+					}
+					if errorText != "" {
+						ui.Text(errorText).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.accent), mygostyle.Width(mygostyle.Fill), mygostyle.LineHeight(1.5), mygostyle.Margin(7, 0, 0, 0))
+					}
+				})
+
+				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Margin(16, 0, 0, 0), mygostyle.Padding(13, 0, 0, 0), mygostyle.BorderWidth(1, 0, 0, 0), mygostyle.BorderColor(a.pal.line), mygostyle.Align(mygostyle.Center), mygostyle.Gap(5)).Children(func() {
+					link := motionButton().Style(mygostyle.Height(28), mygostyle.Padding(0), mygostyle.Background(mygostyle.Transparent), mygostyle.NoShrink(true), mygostyle.Radius(8)).Children(func() {
+						ui.Text("发布页 ↗").Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Hover(mygostyle.TextColor(a.pal.ink), mygostyle.Underline(true)))
+					})
+					link.OnClick(func() {
+						_ = (SettingsService{}).OpenExternal(linkURL)
 					})
 					ui.Box().Style(mygostyle.Grow(1))
-					a.settingsAction("重新检查", func() {
+					disabled := updateRecheckDisabled(st)
+					a.updateQuietButton("重新检查", disabled, func() {
 						if a.updateChecking {
 							return
 						}
@@ -872,25 +953,27 @@ func (a *nativeApp) updateModal() {
 						a.invalidate()
 						a.runUpdateCheck()
 					})
-					if a.updateStatus.State == "ready" {
-						a.settingsAction("立即重启更新", func() {
+					if st.State == "ready" {
+						a.updatePrimaryButton("立即重启更新", func() {
 							if a.updateChecking {
 								return
 							}
 							a.updateChecking = true
 							a.updateHint = "正在重启并应用更新…"
+							a.invalidate()
 							go func() {
 								err := (UpdateService{}).ApplyNow(context.Background())
 								if a.win != nil {
 									a.win.Update(func() {
 										a.updateChecking = false
 										if err != nil {
-											a.updateHint = err.Error()
+											a.updateStatus.Error = err.Error()
+											a.updateHint = a.updateHintFor(a.updateStatus)
 											a.invalidate()
 											return
 										}
 										a.updateStatus.State = "applied"
-										a.updateHint = "新版本已替换就位，请手动关闭并重新打开小玉工具箱。"
+										a.updateHint = a.updateHintFor(a.updateStatus)
 										a.invalidate()
 									})
 								}
@@ -901,4 +984,33 @@ func (a *nativeApp) updateModal() {
 			})
 		})
 	})
+}
+
+// updateQuietButton 照 main 的 .quiet：透明底、灰字；不可用时只压淡，不接点击。
+func (a *nativeApp) updateQuietButton(label string, disabled bool, action func()) {
+	attrs := []mygostyle.Attr{
+		mygostyle.Height(34), mygostyle.Padding(8, 11), mygostyle.Radius(8),
+		mygostyle.Background(mygostyle.Transparent), mygostyle.NoShrink(true),
+	}
+	if disabled {
+		attrs = append(attrs, mygostyle.Opacity(0.35))
+	} else {
+		attrs = append(attrs, mygostyle.Hover(mygostyle.Background(a.pal.hover)))
+	}
+	b := motionButton().Style(attrs...).Children(func() {
+		ui.Text(label).Style(mygostyle.FontSize(13.5), mygostyle.TextColor(a.pal.muted))
+	})
+	if !disabled && action != nil {
+		b.OnClick(action)
+	}
+}
+
+// updatePrimaryButton 照 main 的 .primary：强调色实底、白字。
+func (a *nativeApp) updatePrimaryButton(label string, action func()) {
+	b := motionButton().Style(mygostyle.Height(38), mygostyle.Padding(10, 15), mygostyle.Radius(8), mygostyle.Background(a.pal.accentFill), mygostyle.NoShrink(true), mygostyle.Hover(mygostyle.Background(a.pal.accent))).Children(func() {
+		ui.Text(label).Style(mygostyle.FontSize(13.5), mygostyle.FontWeight(mygostyle.Bold), mygostyle.TextColor(mygostyle.Hex("#ffffff")))
+	})
+	if action != nil {
+		b.OnClick(action)
+	}
 }

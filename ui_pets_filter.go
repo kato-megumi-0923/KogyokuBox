@@ -383,7 +383,7 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 						})
 					})
 					if f.Values["特殊"]["星彩"] && f.Values["特殊"]["异色"] && f.SpecialAll {
-						ui.Text("星彩与异色互斥，同时勾选时按「二选一」处理。").Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
+						ui.Text("星彩与异色互斥，同时满足时按「二选一」处理。").Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
 					}
 				})
 			})

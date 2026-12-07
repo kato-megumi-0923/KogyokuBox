@@ -226,6 +226,7 @@ type nativeHomeState struct {
 	planAllowAux   bool
 	planBoosted    bool
 	marketMode     int
+	marketMult     float64
 	multiplier     float64
 	multiApplied   float64
 	productionOpen *ui.Signal[bool]
@@ -673,7 +674,7 @@ func (a *nativeApp) topBar() {
 		ui.Box().Style(s.Grow(1))
 		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
 			a.pinButton()
-			a.settingsAnchor = a.iconButton(iconGear, "设置", false, func() { a.openSettings() })
+			a.settingsAnchor = a.settingsButton()
 			ui.Box().Style(s.Width(1), s.Height(22), s.Background(a.pal.line), s.Margin(6, 8, 6, 4))
 			a.iconButton(iconMinimize, "最小化", false, func() {
 				if a.win != nil {
@@ -753,6 +754,25 @@ func (a *nativeApp) pinButton() {
 		}
 		a.invalidate()
 	})
+}
+
+// settingsButton 照 main 的 settings-trigger：齿轮旁在 ready/applied 时点一颗
+// 7×7 的绿色更新提示点。
+func (a *nativeApp) settingsButton() ui.Element {
+	showDot := a.updateStatus.State == "ready" || a.updateStatus.State == "applied"
+	b := motionButton().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+		ui.Row().Style(s.Gap(2), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Icon(iconGear).Style(s.Width(17), s.Height(17), s.TextColor(a.pal.muted))
+			if showDot {
+				ui.Box().Style(s.Width(7), s.Height(7), s.Radius(999), s.NoShrink(true), s.Background(s.Hex("#3f8a63")))
+			}
+		})
+	})
+	b.Label("设置")
+	b.OnClick(func() {
+		a.openSettings()
+	})
+	return b
 }
 
 func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action func()) ui.Element {

@@ -1238,8 +1238,13 @@ func (a *nativeApp) applyMarketLabel() {
 	boosts := map[string]float64{}
 	switch want {
 	case 0:
+		// main 切回今日实价时用同步接口返回的 marketMult，只有明日预估固定 1.35。
+		mult := a.homeState.marketMult
+		if mult <= 0 {
+			mult = 1.35
+		}
 		for _, tag := range a.settings.TodayMarketTags {
-			boosts[tag] = 1.35
+			boosts[tag] = mult
 		}
 	case 1:
 		for _, tag := range a.settings.TomorrowTags {
@@ -1292,6 +1297,7 @@ func (a *nativeApp) syncMarket() {
 	a.settings.MarketDate = result.Date
 	a.settings.TodayMarketTags = result.TodayTags
 	a.settings.TomorrowTags = result.TomorrowTags
+	a.homeState.marketMult = result.DefaultMult
 	a.homeState.onlinePrices = result.ItemPrices
 	a.homeState.noticeText = fmt.Sprintf("已同步 %s：%s（×%.2f）", result.Date, strings.Join(tags, "、"), result.DefaultMult)
 	a.saveCookSettings()

@@ -604,6 +604,26 @@ func TestPreview(t *testing.T) {
 		}
 		tt.Advance(200 * time.Millisecond)
 		tt.Frame()
+	case "update-downloading":
+		app.updateStatus = UpdateStatus{
+			State: "downloading", CurrentDisplay: "0.4.21", LatestLabel: "0.4.22",
+			Downloaded: 12_400_000, Total: 20_000_000,
+			Notes: "修复详情卡滚动与顶栏置顶状态。\n补齐检查更新弹窗的进度、更新说明和错误提示。",
+		}
+		app.updateHint = app.updateHintFor(app.updateStatus)
+		app.updateOpen.Set(true)
+		app.invalidate()
+		tt.Frame()
+	case "update-ready":
+		app.updateStatus = UpdateStatus{
+			State: "ready", CurrentDisplay: "0.4.21", LatestLabel: "0.4.22",
+			Downloaded: 20_000_000, Total: 20_000_000,
+			Notes: "修复详情卡滚动与顶栏置顶状态。\n补齐检查更新弹窗的进度、更新说明和错误提示。",
+		}
+		app.updateHint = app.updateHintFor(app.updateStatus)
+		app.updateOpen.Set(true)
+		app.invalidate()
+		tt.Frame()
 	case "settings-data":
 		app.openSettings()
 		tt.Frame()
