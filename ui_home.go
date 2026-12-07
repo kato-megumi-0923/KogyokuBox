@@ -54,10 +54,8 @@ func (a *nativeApp) homeHeader() {
 				sub = fmt.Sprintf("本地数据 · %d 料理 / %d 种子",
 					a.homestead.Counts.Foods, a.homestead.Counts.Seeds)
 			}
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(sub).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("田地与科技只影响收益和作物；行情与特价在「推荐」页；库存统一在顶部「仓库」页看。").
 			Style(s.Width(520), s.FontSize(12), s.TextColor(a.pal.muted), s.TextAlign(s.End), s.LineHeight(1.6))
 	})
@@ -194,7 +192,6 @@ func (a *nativeApp) homeIncome(detailMaxHeight float32) {
 	if a.homeState.selected != "" && selected == nil {
 		a.homeState.selected = ""
 	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width := c.Size().Get().Width
 	detailWidth := width * 0.34
 	if detailWidth < 320 {
@@ -219,37 +216,27 @@ func (a *nativeApp) homeIncome(detailMaxHeight float32) {
 				a.dishPanel(selected, detailWidth, detailMaxHeight)
 			}
 		})
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("售价按当前行情计算；全田估算取榜首料理满负荷，未扣种子成本，也未计加工瓶颈。").
 			Style(s.FontSize(12), s.TextColor(a.pal.muted))
 	})
 }
 
 func (a *nativeApp) homeParams() {
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(14), s.Padding(12, 16), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Wrap(true)).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("常规田").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 			a.numberField("normal", &a.homeState.normal, 0, 200, 52, 13, 30, 8, 4)
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("良田").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 			a.numberField("fertile", &a.homeState.fertile, 0, 200, 52, 13, 30, 8, 4)
 		})
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		b := ui.ButtonBase().Style(s.Padding(7, 14), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("奇波与科技").Style(s.FontSize(13), s.TextColor(a.pal.ink))
 		})
 		b.OnClick(func() {
 			a.openProduction()
 		})
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Ellipsis(a.productionSummary()) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(a.productionSummary()).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Grow(1), s.TextAlign(s.End), s.NoWrap(true), s.Ellipsis(a.productionSummary()))
 	})
 }
@@ -266,10 +253,6 @@ func (a *nativeApp) numberField(key string, value *float64, lo, hi float64, widt
 		a.numText[key] = text
 		a.numLast[key] = *value
 	}
-	// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep text in a *ui.Signal and pass it
-	// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	textSig := ui.NewSignal(text)
 	input := ui.TextInput(textSig).Style(s.Width(width), s.MinWidth(width), s.NoShrink(true), s.Height(height), s.Padding(padY, padX), s.FontSize(fontSize), s.TextColor(a.pal.ink), s.Background(a.pal.canvas), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(7))
 	input.OnChange(func() {
@@ -385,16 +368,12 @@ func (a *nativeApp) homeMetrics(rows []*cookFoodRow, contentWidth float32) {
 			fmt.Sprintf("按 %d 块田（常规 %d + 良田 %d）%s", total, a.settings.NormalPlots, a.settings.FertilePlots, source), metricWidth)
 		a.homeMetric("行情模式", mode, hint, metricWidth)
 		ui.Box().Style(s.Width(metricWidth), s.NoShrink(true), s.Height(s.Fill)).Children(func() {
-			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 16), s.Gap(6), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("计划时长").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
 					ui.Box().Style(s.Width(70), s.NoShrink(true)).Children(func() {
 						a.numberField("metricHours", &a.homeState.planHours, 1, 48, 62, 16, 26, 6, 2)
 					})
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("小时").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				})
 			})
@@ -404,13 +383,9 @@ func (a *nativeApp) homeMetrics(rows []*cookFoodRow, contentWidth float32) {
 
 func (a *nativeApp) homeMetric(label, value, sub string, width float32) {
 	ui.Box().Style(s.Width(width), s.NoShrink(true), s.Height(s.Fill)).Children(func() {
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 16), s.Gap(6), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 			ui.Text(value).Style(s.FontSize(21), s.FontWeight(s.Bold), s.NoWrap(true), s.Ellipsis(value))
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(fallback(sub, " ")).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(sub), s.MaxWidth(280))
 		})
 	})
@@ -429,7 +404,6 @@ func (a *nativeApp) homeIncomeToolbar(rightWidth float32) {
 		})
 		ui.Box().Style(s.Grow(1))
 		ui.Row().Style(s.Width(rightWidth), s.Align(s.Center), s.Gap(8)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("品阶").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 			a.incomeTierSelect()
 			querySig := ui.NewSignal(a.homeState.query)
@@ -477,10 +451,7 @@ func (a *nativeApp) cookChip(label string, selected bool, action func()) {
 		border = a.pal.accent
 		color = a.pal.accent
 	}
-	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	b := ui.ButtonBase().Style(s.Padding(3, 10), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		labelAttrs := []s.Attr{s.FontSize(12.5), s.TextColor(color), s.NoWrap(true)}
 		if selected {
 			labelAttrs = append(labelAttrs, s.FontWeight(s.Bold))
@@ -514,11 +485,7 @@ func (a *nativeApp) foodTable(rows []*cookFoodRow, width float32) {
 	if liftWidth < 60 {
 		liftWidth = 60
 	}
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			a.sortHeader("料理", nameWidth, false, "")
 			a.sortHeader("售价", priceWidth, true, "effectivePrice")
@@ -529,7 +496,6 @@ func (a *nativeApp) foodTable(rows []*cookFoodRow, width float32) {
 			a.sortHeader("加工增值", liftWidth, true, "valueMultiplier")
 		})
 		if len(rows) == 0 {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("没有匹配的料理，换个关键词或筛选条件。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.TextAlign(s.Center), s.Padding(12, 14))
 			return
 		}
@@ -555,7 +521,6 @@ func (a *nativeApp) sortHeader(label string, width float32, right bool, key stri
 		align = s.End
 	}
 	b := ui.ButtonBase().Style(s.Width(width), s.Padding(10, 14), s.Align(s.Center), s.Justify(align)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(text).Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.muted), s.NoWrap(true), s.Hover(s.TextColor(a.pal.accent)))
 	})
 	if key != "" {
@@ -577,9 +542,6 @@ func (a *nativeApp) foodRow(row *cookFoodRow, nameWidth, priceWidth, plotWidth, 
 	if selected {
 		background = mixColor(a.pal.accentSoft, a.pal.paper, 0.7)
 	}
-	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .BorderWidth(borderBottom(last)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, borderBottom(last), 0), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.55)))).Children(func() {
 		ui.Box().Style(s.Width(nameWidth), s.Padding(11, 14), s.Overflow(s.Clip)).Children(func() {
 			ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
@@ -589,14 +551,9 @@ func (a *nativeApp) foodRow(row *cookFoodRow, nameWidth, priceWidth, plotWidth, 
 					if selected {
 						nameColor = a.pal.accent
 					}
-					// TODO(mygo 1.0): .TextColor(nameColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Ellipsis(row.Food.Name) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(row.Food.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(nameColor), s.Ellipsis(row.Food.Name))
 					ui.Row().Style(s.Gap(6)).Children(func() {
-						// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						// TODO(mygo 1.0): .Background(a.pal.canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text(cookTierLabel(row.Food.TierLevel)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Padding(1, 7), s.Radius(999), s.Background(a.pal.canvas))
-						// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 						if row.MarketMult > 1 {
 							tag := "行情"
 							if row.MatchedTag != "" {
@@ -611,9 +568,7 @@ func (a *nativeApp) foodRow(row *cookFoodRow, nameWidth, priceWidth, plotWidth, 
 		ui.Box().Style(s.Width(priceWidth), s.Padding(11, 14), s.Align(s.End)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
 				ui.Text(a.fmtCount(row.EffectivePrice)).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextAlign(s.End))
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if row.MarketMult > 1 {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("原 "+a.fmtCount(row.Food.SellPrice)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.TextAlign(s.End), s.NoWrap(true))
 				}
 			})
@@ -633,13 +588,10 @@ func (a *nativeApp) foodRow(row *cookFoodRow, nameWidth, priceWidth, plotWidth, 
 		})
 		ui.Box().Style(s.Width(stockWidth), s.Padding(11, 14), s.Align(s.End)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if row.InventoryCraftable > 0 {
 					ui.Textf("%s 份", a.fmtCount(row.InventoryCraftable)).Style(s.FontSize(13), s.TextAlign(s.End))
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(a.fmtCount(row.InventoryValue)+" 币").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.TextAlign(s.End))
 				} else {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("—").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.TextAlign(s.End))
 				}
 			})
@@ -696,19 +648,12 @@ func cookTrimFloat(value float64, digits int) string {
 
 // dishPanel 是收益页右侧的料理详情，和加工页详情同一套版式习惯。
 func (a *nativeApp) dishPanel(row *cookFoodRow, width, maxHeight float32) {
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("料理详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
-				// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				b := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 				})
 				b.OnClick(func() {
@@ -729,35 +674,27 @@ func (a *nativeApp) dishPanel(row *cookFoodRow, width, maxHeight float32) {
 }
 
 func (a *nativeApp) dishHero(row *cookFoodRow) {
-	// TODO(mygo 1.0): .Background(a.pal.accentSoft) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12), s.Padding(14, 16), s.Height(120), s.Background(a.pal.accentSoft), s.Radius(14)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("料理 · "+cookTierLabel(row.Food.TierLevel)).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
 			ui.Text(row.Food.Name).Style(s.FontSize(19), s.FontWeight(s.Bold), s.LineHeight(1.3), s.Margin(4, 0, 5, 0))
 			meta := fmt.Sprintf("售价 %s 币", a.fmtCount(row.EffectivePrice))
 			if row.MarketMult > 1 {
 				meta = fmt.Sprintf("售价 %s 币 · 原价 %s 币", a.fmtCount(row.EffectivePrice), a.fmtCount(row.BasePrice))
 			}
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(meta).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Margin(0, 0, 8, 0))
 			ui.Row().Style(s.Wrap(true), s.Gap(5)).Children(func() {
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if row.MarketMult > 1 {
 					tag := "行情"
 					if row.MatchedTag != "" {
 						tag = row.MatchedTag
 					}
-					// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Background(mixColor(a.pal.paper, a.pal.accentSoft, 0.72)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Textf("%s ×%.2f", tag, row.MarketMult).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.accent), s.Padding(1, 7), s.Radius(999), s.Background(mixColor(a.pal.paper, a.pal.accentSoft, 0.72)))
 				}
 				label := "含辅料"
 				if row.IsPureFarm {
 					label = "纯种植"
 				}
-				// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(mixColor(a.pal.paper, a.pal.accentSoft, 0.72)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(label).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.accent), s.Padding(1, 7), s.Radius(999), s.Background(mixColor(a.pal.paper, a.pal.accentSoft, 0.72)))
 			})
 		})
@@ -768,7 +705,6 @@ func (a *nativeApp) dishHero(row *cookFoodRow) {
 }
 
 func (a *nativeApp) dishThumb(path, name string, size, radius float32) {
-	// TODO(mygo 1.0): .Background(a.pal.canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Box().Style(s.Width(size), s.Height(size), s.Background(a.pal.canvas), s.Radius(radius), s.Overflow(s.Clip)).Children(func() {
 		a.image(nativeDataImagePath(path), size, size, nativeInitial(name))
 	})
@@ -789,16 +725,12 @@ func (a *nativeApp) dishFlags(row *cookFoodRow) {
 }
 
 func (a *nativeApp) dishFlag(label, value, suffix string) {
-	// TODO(mygo 1.0): .Background(a.pal.canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Align(s.Center), s.Padding(2, 9), s.Radius(7), s.Background(a.pal.canvas)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 		if value != "" {
-			// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(value).Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
 		}
 		if suffix != "" {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(suffix).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 		}
 	})
@@ -807,7 +739,6 @@ func (a *nativeApp) dishFlag(label, value, suffix string) {
 func (a *nativeApp) dishInfoSection(row *cookFoodRow) {
 	plan := a.recipePlan(row.Food.ID, 1, false)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("烹制参数").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
 		info := [][2]string{
 			{"售价", a.fmtCount(row.EffectivePrice) + " 币"},
@@ -828,7 +759,6 @@ func (a *nativeApp) dishInfoSection(row *cookFoodRow) {
 		for _, crop := range row.Crops {
 			crops = append(crops, crop.Name)
 		}
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i := 0; i < len(info); i += 2 {
 			begin := i
 			ui.Row().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
@@ -843,9 +773,7 @@ func (a *nativeApp) dishInfoSection(row *cookFoodRow) {
 
 func (a *nativeApp) dishInfoCell(label, value string) {
 	ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-		// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Padding(7, 0), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(label).Style(s.Width(72), s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 			ui.Text(value).Style(s.Grow(1), s.FontSize(13))
 		})
@@ -853,9 +781,7 @@ func (a *nativeApp) dishInfoCell(label, value string) {
 }
 
 func (a *nativeApp) dishInfoWide(label, value string) {
-	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Padding(7, 0), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.Width(72), s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 		ui.Text(value).Style(s.Grow(1), s.FontSize(13))
 	})
@@ -863,13 +789,9 @@ func (a *nativeApp) dishInfoWide(label, value string) {
 
 func (a *nativeApp) dishCraftSection(row *cookFoodRow) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("制作份数").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(s.Fill), s.Padding(10, 12), s.Gap(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Align(s.Center), s.Wrap(true)).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("份数").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 				ui.Box().Style(s.Width(60), s.NoShrink(true)).Children(func() {
 					a.numberField("crafts", &a.homeState.crafts, 1, 999, 52, 13, 30, 8, 4)
@@ -882,7 +804,6 @@ func (a *nativeApp) dishCraftSection(row *cookFoodRow) {
 					a.homeState.deduct = v
 				}
 			})
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Textf("合计 %s · %s 币", cookPlotHoursText(row.TotalPlotHours*a.homeState.crafts),
 				a.fmtCount(row.EffectivePrice*a.homeState.crafts)).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 		})
@@ -892,25 +813,18 @@ func (a *nativeApp) dishCraftSection(row *cookFoodRow) {
 func (a *nativeApp) dishMaterialSection(row *cookFoodRow) {
 	plan := a.recipePlan(row.Food.ID, a.homeState.crafts, a.homeState.deduct)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("配方材料").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if plan == nil {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("这个料理没有配方数据。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			return
 		}
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
-			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				a.dishHeadCell("材料", 46, false)
 				a.dishHeadCell("需要", 18, true)
 				a.dishHeadCell("库存", 18, true)
 				a.dishHeadCell("还缺", 18, true)
 			})
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, item := range plan.Rows {
 				need := item.Qty
 				stock := 0.0
@@ -924,8 +838,6 @@ func (a *nativeApp) dishMaterialSection(row *cookFoodRow) {
 					}
 					missing = math.Max(0, need-stock)
 				}
-				// TODO(mygo 1.0): .BorderWidth(borderBottom(i == len(plan.Rows)-1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Width(s.Fill), s.Height(40), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(i == len(plan.Rows)-1), 0)).Children(func() {
 					a.dishCell(item.Name, 46, false)
 					a.dishCell(cookFmtQty(need), 18, true)
@@ -957,7 +869,6 @@ func (a *nativeApp) dishHeadCell(text string, percent float32, right bool) {
 		boxAttrs = append(boxAttrs, s.Align(s.End))
 	}
 	ui.Box().Style(boxAttrs...).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		textAttrs := []s.Attr{s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(text)}
 		if right {
 			textAttrs = append(textAttrs, s.TextAlign(s.End))
@@ -983,27 +894,20 @@ func (a *nativeApp) dishCell(text string, percent float32, right bool) {
 func (a *nativeApp) dishShortageSection(row *cookFoodRow) {
 	plan := a.recipePlan(row.Food.ID, a.homeState.crafts, a.homeState.deduct)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("缺料的底层来源").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
 		if plan == nil {
 			return
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(plan.Shortage) == 0 {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("库存够做，没有缺料。").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(6, 0))
 			return
 		}
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
-			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				a.dishHeadCell("材料", 56, false)
 				a.dishHeadCell("类型", 22, false)
 				a.dishHeadCell("还缺", 22, true)
 			})
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, item := range plan.Shortage {
 				kind := "材料"
 				switch item.Kind {
@@ -1012,8 +916,6 @@ func (a *nativeApp) dishShortageSection(row *cookFoodRow) {
 				case "semi":
 					kind = "半成品"
 				}
-				// TODO(mygo 1.0): .BorderWidth(borderBottom(i == len(plan.Shortage)-1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Width(s.Fill), s.Height(40), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(i == len(plan.Shortage)-1), 0)).Children(func() {
 					a.dishCell(item.Name, 56, false)
 					a.dishCell(kind, 22, false)
@@ -1088,11 +990,7 @@ func (a *nativeApp) homeCrops() {
 			})
 
 		})
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
-			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				a.cropHeaderCell("种子", 30, false)
 				a.cropHeaderCell("田地", 16, false)
@@ -1101,22 +999,15 @@ func (a *nativeApp) homeCrops() {
 				a.cropHeaderCell("田·时 / 份", 22, true)
 			})
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for i, seed := range rows {
-					// TODO(mygo 1.0): .BorderWidth(borderBottom(i == len(rows)-1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(i == len(rows)-1), 0)).Children(func() {
 						ui.Box().Style(s.Grow(30), s.Padding(11, 14)).Children(func() {
 							ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
-								// TODO(mygo 1.0): .Ellipsis(seed.Seed.Name) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 								ui.Text(seed.Seed.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(seed.Seed.Name))
-								// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-								// TODO(mygo 1.0): .Ellipsis(seed.Metrics.CropName) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 								ui.Text(seed.Metrics.CropName).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Ellipsis(seed.Metrics.CropName))
 							})
 						})
 						ui.Box().Style(s.Grow(16), s.Padding(11, 14)).Children(func() {
-							// TODO(mygo 1.0): .Ellipsis(strings.Join(seed.Seed.Fields, " / ")) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(strings.Join(seed.Seed.Fields, " / ")).Style(s.FontSize(13), s.NoWrap(true), s.Ellipsis(strings.Join(seed.Seed.Fields, " / ")))
 						})
 						ui.Box().Style(s.Grow(16), s.Padding(11, 14), s.Align(s.End)).Children(func() {
@@ -1140,7 +1031,6 @@ func (a *nativeApp) homeCrops() {
 				}
 			})
 		})
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("有效亩产已按当前良田比例、土壤科技折算；生长时间为提速后的估算。").
 			Style(s.FontSize(12), s.TextColor(a.pal.muted))
 	})
@@ -1152,7 +1042,6 @@ func (a *nativeApp) cropHeaderCell(label string, weight float32, right bool) {
 		boxAttrs = append(boxAttrs, s.Align(s.End))
 	}
 	ui.Box().Style(boxAttrs...).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		textAttrs := []s.Attr{s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.muted), s.NoWrap(true)}
 		if right {
 			textAttrs = append(textAttrs, s.TextAlign(s.End))
@@ -1169,12 +1058,9 @@ func (a *nativeApp) homePlan() {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
 		a.planHead(plan)
 		a.marketStrip()
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.homeState.noticeText != "" {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(a.homeState.noticeText).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		}
-		// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 		width := c.Size().Get().Width
 		planMetricWidth := (width - 80 - 12) / 2
 		ui.Row().Style(s.Width(s.Fill), s.Height(100), s.Margin(5, 0, 5, 0), s.Gap(12), s.Align(s.Stretch)).Children(func() {
@@ -1183,8 +1069,6 @@ func (a *nativeApp) homePlan() {
 				fmt.Sprintf("%d 块 × %.0f 小时", a.settings.NormalPlots+a.settings.FertilePlots, a.homeState.planHours), planMetricWidth)
 		})
 		ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
-			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Wrap(true), s.Gap(14), s.Align(s.Center)).Children(func() {
 				stockSig := ui.NewSignal(a.homeState.planUseStock)
 				seedSig := ui.NewSignal(a.homeState.planShopSeeds)
@@ -1208,7 +1092,6 @@ func (a *nativeApp) homePlan() {
 						a.invalidate()
 					}
 				})
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Textf("%d 种料理 · %d 种种子", len(plan.Dishes), len(plan.Plants)).
 					Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
@@ -1217,7 +1100,6 @@ func (a *nativeApp) homePlan() {
 				a.planPlantPanel(plan, width/2-6)
 			})
 		})
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("推荐按「单位田·时收益」贪心排产，受地块剩余时间、每日买种上限和库存约束；出现截断时只排得下一部分。").
 			Style(s.FontSize(12), s.TextColor(a.pal.muted))
 	})
@@ -1231,18 +1113,14 @@ func (a *nativeApp) planHead(plan *cookPlan) {
 			if plan.Truncated {
 				summary = "排到计划上限后被截断，下面的结果是已排下的部分。"
 			}
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(summary).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("计划时长").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 			ui.Box().Style(s.Width(70), s.NoShrink(true)).Children(func() {
 				a.numberField("planHours", &a.homeState.planHours, 1, 48, 62, 13, 30, 8, 4)
 			})
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("小时").Style(s.FontSize(13), s.TextColor(a.pal.muted))
-			// TODO(mygo 1.0): .Background(a.pal.accentFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ButtonBase().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accentFill), s.Cursor(s.CursorPointer)).
 				Children(func() {
 					ui.Text("重算").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
@@ -1252,10 +1130,7 @@ func (a *nativeApp) planHead(plan *cookPlan) {
 }
 
 func (a *nativeApp) marketStrip() {
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Wrap(true), s.Gap(8), s.Padding(10, 14), s.Margin(6, 0, 16, 0), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("今日特价").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 		var tags []string
 		for tag, value := range a.settings.MarketBoosts {
@@ -1265,28 +1140,22 @@ func (a *nativeApp) marketStrip() {
 		}
 		sort.Strings(tags)
 		if len(tags) == 0 {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("没有加成").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		} else {
 			for _, tag := range tags {
-				// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(a.pal.accentSoft) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(tag).Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(a.pal.accent), s.Padding(0, 7), s.Radius(999), s.Background(a.pal.accentSoft))
 			}
 		}
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("明日").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		tomorrow := "—"
 		if len(a.settings.TomorrowTags) > 0 {
 			tomorrow = strings.Join(a.settings.TomorrowTags, " · ")
 		}
-		// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(tomorrow).Style(s.FontSize(12.5), s.TextColor(a.pal.ink))
 		date := "未同步"
 		if a.settings.MarketDate != "" {
 			date = "同步 " + a.settings.MarketDate
 		}
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(date).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		ui.Box().Style(s.Grow(1))
 		labels := []string{"今日实价", "明日预估", "手动倍率"}
@@ -1302,21 +1171,15 @@ func (a *nativeApp) marketStrip() {
 		if a.homeState.marketLabel == "手动倍率" {
 			a.numberField("multiplier", &a.homeState.multiplier, 1, 3, 64, 12, 26, 6, 2)
 		}
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		sync := ui.ButtonBase().Style(s.Padding(4, 10), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("同步").Style(s.FontSize(12), s.TextColor(a.pal.ink))
 		})
 		sync.OnClick(func() {
 			a.syncMarket()
 		})
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		clear := ui.ButtonBase().Style(s.Padding(4, 10), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(s.Transparent), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("清空").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
-		// TODO(mygo 1.0): this handler changes a.settings.MarketBoosts, a.settings.MarketDate, a.settings.TodayMarketTags, a.settings.TomorrowTags, a.homeState.onlinePrices, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		clear.OnClick(func() {
 			a.settings.MarketBoosts = map[string]float64{}
 			a.settings.MarketDate = ""
@@ -1409,12 +1272,8 @@ func (a *nativeApp) syncMarket() {
 }
 
 func (a *nativeApp) planDishPanel(plan *cookPlan, width float32) {
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(width), s.Padding(14, 16), s.Gap(10), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
 		ui.Text("排产料理").Style(s.FontSize(14), s.FontWeight(s.Bold))
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			a.planHeadCell("料理", 52, false)
 			a.planHeadCell("份数", 16, true)
@@ -1422,13 +1281,11 @@ func (a *nativeApp) planDishPanel(plan *cookPlan, width float32) {
 			a.planHeadCell("来源", 16, true)
 		})
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(plan.Dishes) == 0 {
 				reason := "当前条件下排不出料理，试试放宽库存或买种限制。"
 				if a.homeState.planBoosted {
 					reason = "「只看行情加成」开着，但当前没有命中加成标签的料理。"
 				}
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(reason).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				return
 			}
@@ -1436,7 +1293,6 @@ func (a *nativeApp) planDishPanel(plan *cookPlan, width float32) {
 			if lastDish > 12 {
 				lastDish = 12
 			}
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, item := range plan.Dishes {
 				if i >= 12 {
 					break
@@ -1447,8 +1303,6 @@ func (a *nativeApp) planDishPanel(plan *cookPlan, width float32) {
 				} else if item.FarmCrafts > 0 {
 					origin = "新种植"
 				}
-				// TODO(mygo 1.0): .BorderWidth(borderBottom(i == lastDish-1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Width(s.Fill), s.Height(40), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(i == lastDish-1), 0)).Children(func() {
 					name := item.Food.Food.Name
 					deal := item.Food.MatchedTag != "" && item.Food.MarketMult > 1
@@ -1463,12 +1317,8 @@ func (a *nativeApp) planDishPanel(plan *cookPlan, width float32) {
 }
 
 func (a *nativeApp) planPlantPanel(plan *cookPlan, width float32) {
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(width), s.Padding(14, 16), s.Gap(10), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
 		ui.Text("需要种的种子").Style(s.FontSize(14), s.FontWeight(s.Bold))
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			a.planHeadCell("种子", 44, false)
 			a.planHeadCell("播种", 14, true)
@@ -1477,9 +1327,7 @@ func (a *nativeApp) planPlantPanel(plan *cookPlan, width float32) {
 			a.planHeadCell("建议块数", 14, true)
 		})
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(plan.Plants) == 0 {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("这一轮不需要新种植。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				return
 			}
@@ -1487,7 +1335,6 @@ func (a *nativeApp) planPlantPanel(plan *cookPlan, width float32) {
 			if lastPlant > 12 {
 				lastPlant = 12
 			}
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, item := range plan.Plants {
 				if i >= 12 {
 					break
@@ -1496,8 +1343,6 @@ func (a *nativeApp) planPlantPanel(plan *cookPlan, width float32) {
 				if item.FromShop > 0 {
 					buy = fmt.Sprintf("%.0f 包 / %s 币", item.ShopPacks, a.fmtCount(item.ShopCost))
 				}
-				// TODO(mygo 1.0): .BorderWidth(borderBottom(i == lastPlant-1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Width(s.Fill), s.Height(40), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(i == lastPlant-1), 0)).Children(func() {
 					a.planCell(item.Seed.Seed.Name, 44, false)
 					a.planCell(a.fmtCount(item.SeedsUsed), 14, true)
@@ -1516,7 +1361,6 @@ func (a *nativeApp) planHeadCell(text string, percent float32, right bool) {
 		boxAttrs = append(boxAttrs, s.Align(s.End))
 	}
 	ui.Box().Style(boxAttrs...).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		attrs := []s.Attr{s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(text)}
 		if right {
 			attrs = append(attrs, s.TextAlign(s.End))
@@ -1530,8 +1374,6 @@ func (a *nativeApp) planDishNameCell(name string, deal bool, percent float32) {
 		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
 			ui.Text(name).Style(s.FontSize(13), s.NoWrap(true), s.Ellipsis(name))
 			if deal {
-				// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(a.pal.accentSoft) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("特价").Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.accent), s.Padding(0, 6), s.Radius(999), s.Background(a.pal.accentSoft))
 			}
 		})
@@ -1558,7 +1400,6 @@ func (a *nativeApp) planCellMuted(text string, percent float32, right bool) {
 		boxAttrs = append(boxAttrs, s.Align(s.End))
 	}
 	ui.Box().Style(boxAttrs...).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		attrs := []s.Attr{s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(text)}
 		if right {
 			attrs = append(attrs, s.TextAlign(s.End))
@@ -1596,17 +1437,11 @@ func (a *nativeApp) openProduction() {
 
 func (a *nativeApp) productionDialog() {
 	ui.Dialog(a.homeState.productionOpen, func(panel ui.Element) {
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		panel.Style(s.Width(588), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
-			// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Width(s.Fill), s.Padding(14, 18), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				ui.Text("奇波与科技").Style(s.FontSize(20), s.FontWeight(s.Bold))
 				ui.Box().Style(s.Grow(1))
-				// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				close := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 				})
 				close.OnClick(func() {
@@ -1622,7 +1457,6 @@ func (a *nativeApp) productionDialog() {
 					a.productionField("浇水提速 %", "prodWaterSpeed", &a.homeState.prodWaterSpeed, 0, 100)
 					a.productionField("省种 %", "prodSeedSave", &a.homeState.prodSeedSave, 0, 80)
 					ui.Row().Style(s.Width(190), s.Align(s.Center), s.Gap(6)).Children(func() {
-						// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text("土壤科技").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 						soilSig := ui.NewSignal(a.homeState.prodSoilLabel)
 						ui.Select(soilSig, []string{"未解锁", "Ⅰ +0.1 亩产", "Ⅱ +0.2 亩产"}).
@@ -1642,8 +1476,6 @@ func (a *nativeApp) productionDialog() {
 						}
 					})
 				})
-				// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Wrap(true), s.Gap(14), s.Align(s.Center)).Children(func() {
 					a.productionCheck(&a.homeState.prodTool1, "农具改良 Ⅰ")
 					a.productionCheck(&a.homeState.prodTool2, "农具改良 Ⅱ")
@@ -1652,9 +1484,7 @@ func (a *nativeApp) productionDialog() {
 					a.productionCheck(&a.homeState.prodCook2, "加工工具 Ⅱ")
 				})
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Margin(4, 0, 0, 0)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("这些加成同样作用于作物与推荐。").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Grow(1))
-					// TODO(mygo 1.0): .Background(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					done := ui.ButtonBase().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accent), s.Hover(s.Background(a.pal.accentFill))).Children(func() {
 						ui.Text("完成").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 					})
@@ -1669,7 +1499,6 @@ func (a *nativeApp) productionDialog() {
 
 func (a *nativeApp) productionField(label, key string, value *float64, lo, hi float64) {
 	ui.Row().Style(s.Width(190), s.Align(s.Center), s.Gap(6)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 		ui.Box().Style(s.Width(70), s.NoShrink(true)).Children(func() {
 			a.numberField("prod-"+key, value, lo, hi, 62, 13, 30, 8, 4)

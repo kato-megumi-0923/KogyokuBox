@@ -72,11 +72,13 @@ datasource.go           AzurLua / home.inventory 自动检测
 update.go               检查更新与替换
 web/data/               图鉴、图标、地图等本地素材
 web/version.json        构建时写入的版本信息
+web/home/engine.js      烹饪收益的旧版纯计算参考
+web/release.js          放生判定的旧版纯计算参考
 tools/build-engine.py   从旧计算器重新生成 home/engine.js
 tools/check-engine.mjs  用同一份 settings.json 对拍计算结果
 ```
 
-界面全部由 Go 侧的 MyGo 组件树构建，`web/` 只保留数据与图片素材，以及构建脚本写入的 `version.json`。家园收益的计算内核已移植到 Go 的 `ui_home_engine.go`，逻辑对标旧版 `web/home/engine.js`；旧引擎文件保留作对照，仍可用 `tools/check-engine.mjs` 对拍计算结果。
+界面全部由 Go 侧的 MyGo 组件树构建，旧 WebView 的 `index.html`、`app.js`、`pages.js`、`style.css` 和 `home/view.js` 已移除；`web/` 保留数据、图片、`version.json`，以及两份不参与运行的纯计算参考。家园收益的计算内核在 Go 的 `ui_home_engine.go`，逻辑对标 `web/home/engine.js`，仍可用 `tools/check-engine.mjs` 对拍计算结果。
 
 ```powershell
 python tools/build-engine.py
@@ -94,6 +96,11 @@ node tools/check-engine.mjs
 
 ### 0.4.21 · 20261207
 
+- 渲染引擎从 WebView2 切换到 MyGo 1.0，所有页面改为 Go 原生组件树
+- 修复搜索框每输入一个字就丢焦点、只能输入第一个字的问题
+- 设置弹窗改为在窗口内水平、垂直居中，不再偏右下
+- 标题栏图标按钮补上可访问名称，读屏和自动化测试都能识别
+- 移除 `web/` 下已不用的旧 WebView 页面文件，仅保留数据、图标、版本信息和纯计算参考
 - 我的奇波、图鉴、加工、仓库去掉底部残留条，页面内容像烹饪页一样自然贴到底部
 - 我的奇波、加工、仓库改为整页滚动，详情卡片吸顶，空白处滚轮也能带动全页
 - 烹饪、加工、仓库、我的奇波详情卡改为内容自适应高度，默认完整展示；超过视口上限时整张详情卡滚动，滑到底不再截断最后几行

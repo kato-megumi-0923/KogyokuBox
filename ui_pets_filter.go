@@ -217,9 +217,7 @@ const petFilterCardPad = 26
 
 // petFilterCard 是一张分组卡片：标题 + 内容，内边距左右对称。
 func (a *nativeApp) petFilterCard(title string, body func()) {
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Padding(10, petFilterCardPad, 14, petFilterCardPad), s.Gap(10), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(title).Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
 		body()
 	})
@@ -228,7 +226,6 @@ func (a *nativeApp) petFilterCard(title string, body func()) {
 // petFilterField 是「标签 + 控件」的一格，标签与控件之间留 6。
 func (a *nativeApp) petFilterField(label string, width float32, body func()) {
 	ui.Column().Style(s.Width(width), s.Gap(6)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		body()
 	})
@@ -277,7 +274,6 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 		ui.Row().Style(s.Width(522), s.Height(32), s.Margin(0, 0, 13, 0), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text("个体筛选").Style(s.FontSize(20), s.FontWeight(s.Bold))
 			closeBtn := ui.ButtonBase().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("×").Style(s.FontSize(16), s.TextColor(a.pal.muted))
 			})
 			closeBtn.OnClick(func() {
@@ -386,20 +382,16 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 							f.SpecialAll = mode == "同时满足"
 						}
 					})
-					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if f.Values["特殊"]["星彩"] && f.Values["特殊"]["异色"] && f.SpecialAll {
-						// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text("星彩与异色互斥，同时勾选时按「二选一」处理。").Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
 					}
 				})
 			})
 		})
 
-		// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(s.Width(scrollW), s.Height(1), s.Margin(8, 0, 0, 0), s.Background(a.pal.line))
 		ui.Row().Style(s.Width(scrollW), s.Height(51), s.Padding(10, 0, 0, 0), s.Align(s.Start), s.Justify(s.SpaceBetween)).Children(func() {
 			clear := ui.ButtonBase().Style(s.Height(38), s.Padding(11, 0), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("清空条件").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 			})
 			clear.OnClick(func() {
@@ -407,12 +399,9 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 				a.invalidate()
 			})
 
-			// TODO(mygo 1.0): .Background(a.pal.accentFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			apply := ui.ButtonBase().Style(s.Width(108), s.Height(38), s.Padding(15, 0), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("应用筛选").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
 			})
-			// TODO(mygo 1.0): this handler changes a.petsState.filter, a.petsState.collection.lastN, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			apply.OnClick(func() {
 				a.petsState.filter = a.petsState.filterDraft.clone()
 				a.petsState.collection.lastN = -1
@@ -443,15 +432,12 @@ func (a *nativeApp) petChevron(open bool) {
 // petFilterMenu 画 trigger 和它的弹层外壳；rows 在打开时才构建。
 func (a *nativeApp) petFilterMenu(key string, width, height float32, summary string, mutedSummary bool, rows func()) {
 	open := a.petsState.filterDraft.Open == key
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	poppedSig := ui.NewSignal(open)
 	trigger := ui.ButtonBase().Style(s.Width(width), s.Height(38), s.Padding(0, 14), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		color := a.pal.ink
 		if mutedSummary {
 			color = a.pal.muted
 		}
-		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(summary).Style(s.FontSize(13), s.TextColor(color), s.Ellipsis(summary))
 		a.petChevron(open)
 	})
@@ -470,8 +456,6 @@ func (a *nativeApp) petFilterMenu(key string, width, height float32, summary str
 			viewHeight = 240
 		}
 		panel.Style(s.Width(width))
-		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(width), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)})).Children(func() {
 			ui.ScrollView().Style(s.Width(width-10), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
 				ui.Column().Style(s.Width(width-10), s.Height(height), s.Gap(1)).Children(rows)
@@ -503,10 +487,8 @@ func (a *nativeApp) petFilterOptionRow(width float32, label string, checked, rad
 			case !checked:
 				return
 			case radio:
-				// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(a.pal.paper))
 			default:
-				// TODO(mygo 1.0): .TextColor(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("✓").Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
 			}
 		})
@@ -545,7 +527,6 @@ func (a *nativeApp) petFilterMulti(key, emptyLabel string, options []string, wid
 	}
 	a.petFilterMenu(key, width, height, summary, muted, func() {
 		if len(options) == 0 {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("暂无可选项").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.Padding(8, 9))
 			return
 		}
@@ -559,10 +540,8 @@ func (a *nativeApp) petFilterMulti(key, emptyLabel string, options []string, wid
 				}
 			})
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(selected) > 0 {
 			clear := ui.ButtonBase().Style(s.Width(width-10), s.Height(30), s.Padding(8, 0), s.Margin(2, 0, 0, 0), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("清空选择").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
 			clear.OnClick(func() {

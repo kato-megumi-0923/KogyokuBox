@@ -36,14 +36,10 @@ type detailModel struct {
 // detailModel; they do not reproduce the header, stat tiles or scrolling
 // body each time.
 func (a *nativeApp) detailPane(width float32, model detailModel) {
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(width), s.Height(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Padding(18), s.Gap(10)).Children(func() {
 		if model.Title == "" {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(fallback(model.Kicker, "详情")).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 			ui.Text("选择一项").Style(s.FontSize(21), s.FontWeight(s.Bold))
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("点左侧卡片或列表行查看详情。").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			return
 		}
@@ -75,7 +71,6 @@ func (a *nativeApp) detailPane(width float32, model detailModel) {
 					}
 					for _, row := range section.Rows {
 						ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-							// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(row.Label).Style(s.Width(76), s.FontSize(11), s.TextColor(a.pal.muted))
 							ui.Text(fallback(row.Value, "—")).Style(s.FontSize(12), s.Grow(1), s.LineHeight(1.45))
 						})

@@ -34,8 +34,6 @@ type nativePalette struct {
 	petHero    s.Color
 }
 
-// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativeStorageState struct {
 	query      string
 	group      string
@@ -44,8 +42,6 @@ type nativeStorageState struct {
 	detailOpen *ui.Signal[bool]
 }
 
-// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativeCraftState struct {
 	query      string
 	facility   string
@@ -61,7 +57,6 @@ type nativeCatalogFacet struct {
 	Visible bool   `json:"visible"`
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativeCatalogState struct {
 	subview int
 
@@ -107,7 +102,6 @@ type nativeCatalogState struct {
 	guideOpen   map[string]bool
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativePetsState struct {
 	tab         int
 	query       string
@@ -143,7 +137,6 @@ type nativePetsOptionsState struct {
 	speedText    string
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type nativeHomeState struct {
 	tab            int
 	query          string
@@ -530,7 +523,6 @@ func (a *nativeApp) topBar() {
 				}
 			})
 			a.iconButton(iconGear, "设置", false, func() { a.openSettings() })
-			// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(1), s.Height(22), s.Background(a.pal.line), s.Margin(6, 8, 6, 4))
 			a.iconButton(iconMinimize, "最小化", false, func() {
 				if a.win != nil {
@@ -580,6 +572,7 @@ func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action f
 	b := ui.ButtonBase().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Icon(icon).Style(s.Width(17), s.Height(17), s.TextColor(color))
 	})
+	b.Label(label)
 	b.OnClick(func() {
 		action()
 	})

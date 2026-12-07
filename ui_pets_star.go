@@ -137,9 +137,7 @@ func (a *nativeApp) starBuckets(gaps []nativeStarGap) []nativeStarBucket {
 }
 
 func (a *nativeApp) starPage() {
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.catalog == nil || len(a.catalog.Items) == 0 {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("图鉴数据尚未载入。").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 		return
 	}
@@ -175,13 +173,9 @@ func (a *nativeApp) starPage() {
 func (a *nativeApp) starHead(count, total int) {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(16)).Children(func() {
 		ui.Row().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(fmt.Sprint(count)).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(" 个物种未满 · 共差 ").Style(s.FontSize(13), s.TextColor(a.pal.muted))
-			// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(fmt.Sprint(total)).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(" 次星结").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 		})
 
@@ -205,7 +199,6 @@ func (a *nativeApp) starHead(count, total int) {
 
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 			a.starCheckbox(&a.starState.onlyOne)
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("只看差 1 只").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		})
 	})
@@ -243,12 +236,9 @@ func (a *nativeApp) starCheckbox(on *bool) {
 
 func (a *nativeApp) starGroup(bucket nativeStarBucket) {
 	open := a.starState.open[bucket.key]
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
 		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(40), s.Padding(11, 14), s.Gap(8), s.Align(s.Center), s.Justify(s.Start), s.Hover(s.Background(a.pal.surface))).Children(func() {
 			ui.Text(bucket.title).Style(s.FontSize(13), s.FontWeight(s.Bold))
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Textf("%d 个物种", len(bucket.items)).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
 		head.OnClick(func() {
@@ -258,11 +248,9 @@ func (a *nativeApp) starGroup(bucket nativeStarBucket) {
 		if !open {
 			return
 		}
-		// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
 		for i, gap := range bucket.items {
 			if i > 0 {
-				// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
 			}
 			a.starRow(gap)
@@ -275,15 +263,11 @@ func (a *nativeApp) starRow(gap nativeStarGap) {
 	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(48), s.Padding(7, 14), s.Gap(10), s.Align(s.Center), s.Hover(s.Background(a.pal.surface))).Children(func() {
 		a.image(nativeCatalogArtPath(item), 34, 34, nativeInitial(item.Name))
 		ui.Box().Style(s.Width(44), s.NoShrink(true)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(item.Number).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 		})
-		// TODO(mygo 1.0): .Ellipsis(item.Name) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(item.Name).Style(s.FontSize(13.5), s.Grow(1), s.Ellipsis(item.Name))
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Textf("%d/5", gap.count).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		ui.Box().Style(s.Width(46), s.NoShrink(true), s.Align(s.End)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Textf("差 %d", gap.diff).Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
 		})
 	})
@@ -299,19 +283,15 @@ func (a *nativeApp) starEmpty() {
 		text = "没有只差 1 只的物种。"
 	}
 	ui.Box().Style(s.Width(s.Fill), s.Padding(40, 16), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(text).Style(s.FontSize(13.5), s.TextColor(a.pal.muted))
 	})
 }
 
 // starMissingNotice 是「有图鉴、但数据文件里没有 pet_catalog」时的落空提示。
 func (a *nativeApp) starMissingNotice() {
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Box().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Padding(28, 22), s.Align(s.Center)).Children(func() {
 		ui.Column().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
 			ui.Text("还没有星结记录").Style(s.FontSize(14), s.FontWeight(s.Bold))
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("导入含图鉴记录的数据文件后，这里会按物种列出还差几只。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 			a.petToolButton("重新读取", 80, false, func() { a.loadLocalData() })
 		})
@@ -334,11 +314,9 @@ func (a *nativeApp) starDetailModal() {
 		panel.Style(s.Width(440), s.Height(600), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip), s.Align(s.Stretch)).Children(func() {
 			// 旧版详情弹窗是「编号 + 关闭」的工具条压在图鉴正文上方。
 			ui.Row().Style(s.Width(s.Fill), s.Height(49), s.Padding(0, 18, 0, 12), s.Align(s.Center)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("#"+item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
 				close := ui.ButtonBase().Style(s.Width(28), s.Height(28), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("×").Style(s.FontSize(18), s.TextColor(a.pal.muted))
 				})
 				close.OnClick(func() {
@@ -347,7 +325,6 @@ func (a *nativeApp) starDetailModal() {
 					a.invalidate()
 				})
 			})
-			// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
 			ui.Column().Style(s.Grow(1), s.Padding(20, 20, 20, 20), s.Gap(10)).Children(func() {
 				a.catalogDetailContent(item)

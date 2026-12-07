@@ -115,7 +115,6 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 			a.catalogCloseButton(func() { a.catalogState.filterOpen.Set(false) })
 		})
 
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if showSearch {
 			querySig := ui.NewSignal(a.catalogState.filterQuery)
 			a.searchField("搜索选项", querySig).Style(s.Width(innerW), s.Margin(9, 0, 0, 0))
@@ -128,9 +127,7 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 		}
 
 		ui.ScrollView().Style(s.Width(innerW), s.Height(rowsH), s.Margin(13, 0, 0, 0)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(visible) == 0 {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("没有匹配选项").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(10, 4))
 				return
 			}
@@ -138,7 +135,6 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 			ui.Row().Style(s.Padding(4), s.Gap(5), s.Align(s.Start)).Children(func() {
 				// 旧版是 CSS grid，逐行填：第 i 个落在第 i%cols 列，不是整列切分。
 				for col := 0; col < cols; col++ {
-					// TODO(mygo 1.0): .Width(colW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(s.Width(colW), s.Gap(5)).Children(func() {
 						for idx := col; idx < len(visible); idx += cols {
 							a.catalogFilterOptionRow(colW, visible[idx])
@@ -148,16 +144,13 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 			})
 		})
 
-		// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(s.Width(innerW), s.Height(1), s.Background(a.pal.line), s.Margin(8, 0, 0, 0))
 		ui.Row().Style(s.Width(innerW), s.Height(38), s.Margin(13, 0, 0, 0), s.Align(s.Center), s.Gap(8)).Children(func() {
 			all := a.catalogState.filterDraftAll
 			allRow := ui.ButtonBase().Style(s.Height(38), s.Padding(0, 2), s.Align(s.Center), s.Gap(6)).Children(func() {
 				a.checkboxGlyph(all)
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("同时满足所选值").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 			})
-			// TODO(mygo 1.0): this handler changes a.catalogState.filterDraftAll, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			allRow.OnClick(func() {
 				a.catalogState.filterDraftAll = !all
 				a.invalidate()
@@ -198,16 +191,13 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 func (a *nativeApp) catalogFilterOptionRow(width float32, option catalogFilterOption) {
 	value := option.Value
 	checked := a.catalogState.filterDraft[value]
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	rowBG := a.pal.surface
 	if checked {
 		rowBG = a.pal.accentSoft
 	}
 	row := ui.ButtonBase().Style(s.Width(width), s.Height(36), s.Padding(7, 9), s.Radius(9), s.Background(rowBG), s.Align(s.Center), s.Gap(8), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		a.checkboxGlyph(checked)
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if checked {
-			// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(value).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
 		} else {
 			ui.Text(value).Style(s.FontSize(13))
@@ -217,7 +207,6 @@ func (a *nativeApp) catalogFilterOptionRow(width float32, option catalogFilterOp
 		if checked {
 			countColor = a.pal.accent
 		}
-		// TODO(mygo 1.0): .TextColor(countColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(fmt.Sprint(option.Count)).Style(s.FontSize(12), s.TextColor(countColor), s.NoWrap(true))
 	})
 	row.OnClick(func() {
@@ -265,7 +254,6 @@ func (a *nativeApp) catalogCheckbox(on *bool) {
 		bar(cx-2.1, cy+2.4, 4.4, 45)
 		bar(cx+1.6, cy-0.2, 7.4, -45)
 	})
-	// TODO(mygo 1.0): this handler changes *on, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	box.OnClick(func() {
 		*on = !value
 		a.invalidate()
@@ -298,7 +286,6 @@ func (a *nativeApp) checkboxGlyph(on bool) {
 // catalogPrimaryButton 是旧版 .primary：padding 10/15、accent-fill 底、白字 600，
 // hover 压深到 --accent-hover #922437。
 func (a *nativeApp) catalogPrimaryButton(label string, action func()) {
-	// TODO(mygo 1.0): .Background(a.pal.accentFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	b := ui.ButtonBase().Style(s.Height(38), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Hover(s.Background(s.Hex("#922437")))).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 	})
@@ -330,24 +317,18 @@ func (a *nativeApp) catalogConfigDialog(panel ui.Element) {
 
 		ui.ScrollView().Style(s.Width(innerW), s.Height(scrollH), s.Margin(12, 0, 0, 0)).Children(func() {
 			// 旧版是一整块 .settings-card：圆角 14、1px 边、纸白底、左右 12 内边距。
-			// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(cardW), s.Radius(14), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.surface), s.Padding(0, 12)).Children(func() {
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for index := range a.catalogState.configDraft {
 					i := index
 					item := a.catalogState.configDraft[i]
 					if i > 0 {
-						// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Box().Style(s.Width(rowW), s.Height(1), s.Background(a.pal.line))
 					}
 					ui.Row().Style(s.Width(rowW), s.Height(48), s.Padding(4, 2), s.Align(s.Center), s.Gap(10)).Children(func() {
 						// 旧版 label 占满剩余宽度：名称靠左、开关贴右，点名称也能切换。
-						// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						nameBtn := ui.ButtonBase().Style(s.Grow(1), s.Height(40), s.Padding(0), s.Background(a.pal.surface), s.Align(s.Center), s.Justify(s.Start)).Children(func() {
 							ui.Text(item.Name).Style(s.FontSize(13))
 						})
-						// TODO(mygo 1.0): this handler changes a.catalogState.configDraft[i].Visible, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 						nameBtn.OnClick(func() {
 							a.catalogState.configDraft[i].Visible = !a.catalogState.configDraft[i].Visible
 							a.invalidate()
@@ -372,7 +353,6 @@ func (a *nativeApp) catalogConfigDialog(panel ui.Element) {
 			})
 		})
 
-		// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(s.Width(innerW), s.Height(1), s.Background(a.pal.line), s.Margin(8, 0, 0, 0))
 		ui.Row().Style(s.Width(innerW), s.Height(38), s.Margin(10, 0, 0, 0), s.Align(s.Center), s.Gap(8)).Children(func() {
 			a.catalogQuietButton("恢复默认", func() {
@@ -440,10 +420,8 @@ func (a *nativeApp) catalogSwitch(on *bool) {
 // 禁用时沿用旧版 button:disabled 的 opacity .35，不是换色。
 func (a *nativeApp) catalogArrowButton(label, tip string, disabled bool, action func()) {
 	b := ui.ButtonBase().Style(s.Width(32), s.Height(30), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		text := ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.accent))
 		if disabled {
-			// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
 			text.Style(ui.LiveOpacity(0.35))
 		}
 	})

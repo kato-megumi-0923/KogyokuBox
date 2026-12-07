@@ -408,7 +408,6 @@ func (a *nativeApp) catalogDetailCapture(item *nativeCatalogItem) bool {
 		return false
 	}
 	a.catalogSectionTitle("捕捉点位")
-	// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Text("公测地图候选点，坐标为候选记录，实际出现受刷新和解锁条件影响。").
 		Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Margin(-3, 0, 10, 0))
 	for _, group := range groups {
@@ -420,17 +419,14 @@ func (a *nativeApp) catalogDetailCapture(item *nativeCatalogItem) bool {
 
 func (a *nativeApp) captureRegionCard(item *nativeCatalogItem, group nativeCaptureGroup) {
 	refs := capturePointRefs(group.Points)
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(10), s.Padding(11), s.Margin(0, 0, 8, 0)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(10), s.Margin(0, 0, 8, 0)).Children(func() {
 			ui.Column().Style(s.Gap(2)).Children(func() {
 				ui.Text(group.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.NoWrap(true))
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Textf("%d 个点位", len(group.Points)).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 			})
 		})
 
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(refs) > 0 {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 				for _, cluster := range captureClusters(refs) {
@@ -449,8 +445,6 @@ func (a *nativeApp) captureRegionCard(item *nativeCatalogItem, group nativeCaptu
 
 // capturePreviewButton 是 340×217 的局部地图缩略图，点开看大图。
 func (a *nativeApp) capturePreviewButton(item *nativeCatalogItem, group nativeCaptureGroup, crop *captureCrop) {
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	button := ui.ButtonBase().Style(s.Width(captureThumbW), s.Height(captureThumbH), s.Padding(0), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Overflow(s.Clip), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(func(p *ui.Painter, r ui.Rect) {
 			a.captureDraw(p, r, crop, 8, false)
@@ -489,10 +483,8 @@ func (a *nativeApp) capturePointList(item *nativeCatalogItem, group nativeCaptur
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Margin(10, 0, 0, 0)).Children(func() {
 			more := ui.ButtonBase().Style(s.Padding(5, 12), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
-			// TODO(mygo 1.0): this handler changes a.catalogState.captureExpanded, a.catalogState.captureExpanded[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			more.OnClick(func() {
 				if a.catalogState.captureExpanded == nil {
 					a.catalogState.captureExpanded = map[string]bool{}
@@ -506,28 +498,18 @@ func (a *nativeApp) capturePointList(item *nativeCatalogItem, group nativeCaptur
 
 func (a *nativeApp) capturePointCell(item *nativeCatalogItem, group nativeCaptureGroup, index int) {
 	point := group.Points[index]
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Box().Style(s.Grow(1), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(9), s.Background(a.pal.paper), s.Padding(8, 10)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
-				// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(s.Height(18), s.MinWidth(18), s.Radius(5), s.Background(a.pal.surface), s.Align(s.Center), s.Justify(s.Center), s.Padding(0, 4)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Textf("%d", index+1).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
 				})
-				// TODO(mygo 1.0): .Ellipsis(capturePositionText(point)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(capturePositionText(point)).Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.NoWrap(true), s.Ellipsis(capturePositionText(point)))
 			})
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if point.Type != "" && point.Type != "可捕捉奇波" && point.Type != item.Name {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Ellipsis(point.Type) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(point.Type).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Ellipsis(point.Type))
 			}
 			if point.Appearance != "" {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Ellipsis(point.Appearance) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(point.Appearance).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Ellipsis(point.Appearance))
 			}
 		})
@@ -553,19 +535,16 @@ func (a *nativeApp) catalogMapDialog(panel ui.Element) {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(14, 16, 10, 16), s.Align(s.Start), s.Gap(12)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Gap(3)).Children(func() {
 				ui.Text(a.catalogState.mapTitle).Style(s.FontSize(17), s.FontWeight(s.Bold))
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(a.catalogState.mapMeta).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
 			a.catalogCloseButton(func() { a.catalogState.mapOpen.Set(false) })
 		})
 		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 16)).Children(func() {
 			crop := a.catalogState.mapPreview
-			// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(captureViewWidth), s.Height(captureViewHeight), s.Radius(10), s.Overflow(s.Clip), s.Background(a.pal.surface)).Draw(func(p *ui.Painter, r ui.Rect) {
 				a.captureDraw(p, r, crop, 12, true)
 			})
 		})
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("底图与点位：内置地图数据").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(9, 16, 14, 16))
 	})
 }

@@ -23,9 +23,7 @@ func (a *nativeApp) catalogDetailDialog(panel ui.Element) {
 	)
 	panel.Style(s.Width(panelW), s.Height(panelH), s.Padding(0), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip),
 		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
-		// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(panelW), s.Height(toolbar), s.Padding(0, 12, 0, 18), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("图鉴编号 "+item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Grow(1))
 			a.catalogCloseButton(func() { a.catalogState.detailOpen.Set(false) })
 		})
@@ -59,16 +57,13 @@ func (a *nativeApp) catalogDetailDialog(panel ui.Element) {
 func (a *nativeApp) catalogDetailHero(item *nativeCatalogItem, width float32) {
 	element := firstFacet(item, "元素")
 	tones := elementPalette(element, a.dark)
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(width), s.Radius(20), s.Background(a.pal.surface), s.Padding(18, 14), s.Gap(14)).Children(func() {
-		// TODO(mygo 1.0): .Background(tones.tint) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(s.Width(s.Fill), s.Height(152), s.Radius(14), s.Background(tones.tint), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 			a.image(nativeCatalogArtPath(*item), 150, 142, nativeInitial(item.Name))
 		})
 		ui.Text(item.Name).Style(s.FontSize(23), s.FontWeight(s.Bold), s.NoWrap(true))
 		a.cardTags(item.Facets["对决标签"])
 		chips := item.Facets["元素"]
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(chips) > 0 {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 				for _, chip := range chips {
@@ -101,15 +96,11 @@ func (a *nativeApp) catalogSectionTitle(text string) {
 // 中间是 Lv 条件与材料的小箭头；点别的节点直接换到那只奇波。
 func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 	chain := a.evolutions[item.ID]
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(chain) < 2 {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("无进化路线（独立形态）").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Margin(0, 0, 24, 0))
 		return
 	}
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(s.Fill), s.Padding(8), s.Radius(14), s.Background(a.pal.surface), s.Align(s.Center), s.Gap(6), s.Margin(0, 0, 24, 0)).Children(func() {
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for index, step := range chain {
 			target := a.catalogItemByID(step.ID)
 			current := step.ID == item.ID
@@ -125,7 +116,6 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 				stage = firstFacet(target, "阶段")
 				art = target
 			}
-			// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			node := ui.ButtonBase().Style(s.Width(112), s.Padding(0), s.Radius(11), s.Background(bg)).Children(func() {
 				ui.Column().Style(s.Width(s.Fill), s.Padding(9, 10), s.Gap(3), s.Align(s.Center)).Children(func() {
 					if art != nil {
@@ -135,7 +125,6 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 					}
 					ui.Text(name).Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.NoWrap(true))
 					if stage != "" {
-						// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text(stage).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 					}
 				})
@@ -152,15 +141,10 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 			}
 			ui.Column().Style(s.Width(56), s.Gap(2), s.Align(s.Center)).Children(func() {
 				if step.Level > 0 {
-					// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Textf("Lv.%d", step.Level).Style(s.FontSize(10), s.FontWeight(s.Bold), s.NoWrap(true), s.Padding(1, 6), s.Radius(999), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper))
 				}
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("→").Style(s.FontSize(14), s.TextColor(a.pal.muted))
 				if step.Material != "" {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Ellipsis(step.Material) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(step.Material).Style(s.FontSize(10), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(step.Material))
 				}
 			})
@@ -201,7 +185,6 @@ func (a *nativeApp) catalogDetailFields(item *nativeCatalogItem) {
 	}
 
 	a.catalogSectionTitle("图鉴资料")
-	// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Gap(1), s.Radius(14), s.Background(a.pal.line), s.Overflow(s.Clip), s.Margin(0, 0, 24, 0)).
 		Children(func() {
 			for i := 0; i < len(fields); i += 2 {
@@ -216,10 +199,8 @@ func (a *nativeApp) catalogDetailFields(item *nativeCatalogItem) {
 }
 
 func (a *nativeApp) catalogFieldCell(label, value string) {
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Box().Style(s.Grow(1), s.Background(a.pal.surface), s.Padding(8, 10)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(3)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 			ui.Text(value).Style(s.FontSize(13), s.NoWrap(true), s.Ellipsis(value))
 		})
@@ -246,19 +227,16 @@ func (a *nativeApp) catalogDetailStrength(item *nativeCatalogItem) bool {
 	}
 	a.catalogSectionTitle("强度")
 	ui.Row().Style(s.Width(s.Fill), s.Gap(9), s.Margin(0, 0, 24, 0), s.Align(s.Start)).Children(func() {
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, e := range entries {
 			label := e.label
 			rating := e.rating
 			ok := e.ok
-			// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(s.Grow(1), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(10), s.Padding(11, 12), s.Gap(0)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.End), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
 					ui.Text(label).Style(s.FontSize(13), s.FontWeight(s.Bold))
 					if ok {
 						a.cardBadgeModel(cardBadgeModel{Text: tierText(label, rating), Tier: rating.Tier})
 					} else {
-						// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text("暂无").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 					}
 				})
@@ -267,7 +245,6 @@ func (a *nativeApp) catalogDetailStrength(item *nativeCatalogItem) bool {
 						ui.Text(rating.Note).Style(s.FontSize(13), s.Margin(6, 0, 0, 0))
 					}
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Margin(7, 0, 0, 0)).Children(func() {
-						// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text(rating.Scope).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 						a.catalogLink("查看来源 ↗", rating.Source, 12)
 					})
@@ -305,11 +282,9 @@ func (a *nativeApp) catalogTeamCard(team nativeTeam, currentID string) {
 	if team.Mode == "duel" {
 		mode = "奇波对决"
 	}
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(10), s.Padding(11, 12)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.End), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
 			ui.Text(team.Name).Style(s.FontSize(13), s.FontWeight(s.Bold))
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(mode).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 		})
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Margin(8, 0, 8, 0)).Children(func() {
@@ -320,9 +295,7 @@ func (a *nativeApp) catalogTeamCard(team nativeTeam, currentID string) {
 					bg = a.pal.accentSoft
 				}
 				slot := slot
-				// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(s.Grow(1), s.Background(bg), s.Radius(6), s.Padding(7, 8), s.Gap(3)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(slot.Character).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
 					ui.Text(a.catalogNameByID(slot.Kibo)).Style(s.FontSize(13), s.FontWeight(s.Bold), s.NoWrap(true))
 					if len(slot.Alternatives) > 0 {
@@ -330,7 +303,6 @@ func (a *nativeApp) catalogTeamCard(team nativeTeam, currentID string) {
 						for _, id := range slot.Alternatives {
 							names = append(names, a.catalogNameByID(id))
 						}
-						// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text("可替换："+strings.Join(names, "、")).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
 					}
 				})
@@ -341,7 +313,6 @@ func (a *nativeApp) catalogTeamCard(team nativeTeam, currentID string) {
 			if team.Mode == "duel" {
 				scope += " · 队员为奇波"
 			}
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(scope).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			a.catalogLink("查看来源 ↗", team.Source, 12)
 		})

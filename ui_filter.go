@@ -163,7 +163,6 @@ func (a *nativeApp) filterBar(groups []filterGroup, state *filterState) {
 				}
 			})
 		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if state.activeCount() > 0 {
 			ui.Button("清除筛选").OnClick(func() {
 				state.clear()
@@ -182,9 +181,7 @@ func (a *nativeApp) filterTray(groups []filterGroup, state *filterState) {
 			}
 		}
 	}
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Width(style.Fill), style.Height(42), style.Padding(7, 8), style.Align(style.Center), style.Background(a.pal.surface), style.Radius(9)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("点击上方条件展开筛选，支持多选组合。").Style(style.FontSize(11), style.TextColor(a.pal.muted))
 	})
 }
@@ -203,9 +200,7 @@ func (a *nativeApp) filterChip(group filterGroup, state *filterState) {
 		bg = a.pal.accentSoft
 		color = a.pal.accent
 	}
-	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	b := ui.ButtonBase().Style(style.Padding(6, 10), style.Radius(8), style.Background(bg), style.Hover(style.Background(a.pal.hover))).Children(func() {
-		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(style.FontSize(12), style.TextColor(color))
 	})
 	b.OnClick(func() {
@@ -232,9 +227,7 @@ func (a *nativeApp) filterPanel(group filterGroup, state *filterState) {
 			break
 		}
 	}
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Width(style.Fill), style.Padding(7, 8), style.Gap(8), style.Align(style.Center), style.Background(a.pal.surface), style.Radius(9)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(group.Label).Style(style.FontSize(11), style.TextColor(a.pal.muted), style.Width(46))
 		currentSig := ui.NewSignal(current)
 		ui.Select(currentSig, labels).Style(style.Width(240))

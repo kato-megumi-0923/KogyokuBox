@@ -26,7 +26,6 @@ func (a *nativeApp) catalogGuideContent() {
 		return
 	}
 	owned := a.guideOwnedCounts()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width := c.Size().Get().Width
 	avail := width - 80
 	columns := int((avail + guideGridGap) / (guideMinCard + guideGridGap))
@@ -47,9 +46,7 @@ func (a *nativeApp) catalogGuideContent() {
 					a.catalogState.guideTab = i
 					a.invalidate()
 				})
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if status := a.guideHomeStatus(); status != "" {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(status).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 				}
 			})
@@ -145,22 +142,17 @@ func (a *nativeApp) guideRanchOccupancy() (used int, observed int, collector boo
 }
 
 func (a *nativeApp) guideOverview(title string, paragraphs, pills []string) {
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Background(a.pal.paper), s.Padding(16, 18), s.Gap(8)).Children(func() {
 		ui.Text(title).Style(s.FontSize(18), s.FontWeight(s.Bold))
 		for _, text := range paragraphs {
 			if strings.TrimSpace(text) == "" {
 				continue
 			}
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(text).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.LineHeight(1.55))
 		}
 		if len(pills) > 0 {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Margin(2, 0, 0, 0)).Children(func() {
 				for _, text := range pills {
-					// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Background(a.pal.accentSoft) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(text).Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.accent), s.Padding(4, 10), s.Radius(999), s.Background(a.pal.accentSoft))
 				}
 			})
@@ -196,8 +188,6 @@ func (a *nativeApp) guideCard(collector bool, body func()) {
 		border = mixColor(a.pal.accent, a.pal.line, 0.42)
 		background = mixColor(a.pal.accentSoft, a.pal.paper, 0.32)
 	}
-	// TODO(mygo 1.0): .Border(border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(border), s.Radius(14), s.Background(background), s.Padding(14, 16), s.Gap(10)).Children(body)
 }
 
@@ -211,7 +201,6 @@ func (a *nativeApp) guideCardHead(title, note, badge string, accentBadge bool) {
 		ui.Row().Style(s.Align(s.End), s.Gap(8), s.Overflow(s.Clip)).Children(func() {
 			ui.Text(title).Style(s.FontSize(15), s.FontWeight(s.Bold), s.NoWrap(true))
 			if note != "" {
-				// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(note).Style(s.FontSize(15), s.FontWeight(s.Bold), s.TextColor(a.pal.accent), s.NoWrap(true))
 			}
 		})
@@ -228,8 +217,6 @@ func (a *nativeApp) guideBadge(text string, accent bool) {
 		background = a.pal.accentSoft
 		color = a.pal.accent
 	}
-	// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Text(text).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(color), s.NoWrap(true), s.Padding(2, 8), s.Radius(999), s.Background(background))
 }
 
@@ -248,12 +235,9 @@ func (a *nativeApp) guideKibo(id string, owned map[int]int) {
 		return
 	}
 	count := owned[item.PetIDValue()]
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	button := ui.ButtonBase().Style(s.Padding(4, 9, 4, 5), s.Radius(10), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.surface), s.Align(s.Center), s.Gap(6), s.Hover(s.BorderColor(a.pal.accent), s.Background(a.pal.accentSoft))).Children(func() {
 		a.image(nativeCatalogArtPath(*item), 28, 28, nativeInitial(item.Name))
 		ui.Text(item.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.NoWrap(true))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if count > 0 {
 			ui.Textf("已有 %d", count).Style(s.FontSize(10.5), s.FontWeight(s.Bold), s.NoWrap(true), s.TextColor(s.Hex("#2f6b47")), s.Padding(1, 5), s.Radius(5), s.Background(s.Hex("#e4f0e8")))
 		}
@@ -274,20 +258,16 @@ func (a *nativeApp) guideReason(text string) {
 	if text == "" {
 		return
 	}
-	// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Text(text).Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.LineHeight(1.55))
 }
 
 func (a *nativeApp) guideMetrics(rows [][2]string) {
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.surface), s.Radius(9), s.Padding(8, 10), s.Gap(4)).Children(func() {
 		for _, row := range rows {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Baseline), s.Gap(8)).Children(func() {
 				ui.Box().Style(s.Width(56)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(row[0]).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 				})
-				// TODO(mygo 1.0): .Ellipsis(row[1]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(row[1]).Style(s.FontSize(12), s.Grow(1), s.NoWrap(true), s.Ellipsis(row[1]))
 			})
 		}
@@ -506,10 +486,8 @@ func (a *nativeApp) guideJobReference(job nativeHomesteadJob, owned map[int]int)
 		arrow = "▾"
 	}
 	head := ui.ButtonBase().Style(s.Padding(0), s.Background(s.Transparent), s.Justify(s.Start)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(arrow+" 物种参考").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 	})
-	// TODO(mygo 1.0): this handler changes a.catalogState.guideOpen, a.catalogState.guideOpen[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	head.OnClick(func() {
 		if a.catalogState.guideOpen == nil {
 			a.catalogState.guideOpen = map[string]bool{}
@@ -517,7 +495,6 @@ func (a *nativeApp) guideJobReference(job nativeHomesteadJob, owned map[int]int)
 		a.catalogState.guideOpen[key] = !open
 		a.invalidate()
 	})
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if open {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(7), s.Margin(7, 0, 0, 0)).Children(func() {
 			a.guideKibos(job.Kibos, owned)
@@ -579,7 +556,6 @@ func (a *nativeApp) guideCandidates(job nativeHomesteadJob) {
 			label += " · 锻造先锋单列，叠加规则待核"
 		}
 		ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(label).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 			render(targets[0])
 		})
@@ -889,7 +865,6 @@ func (a *nativeApp) guideCandidateRow(row guideCandidateOutput) {
 		scoreText += fmt.Sprintf(" · 基础 +%d%%", int(math.Floor(row.Output.Base*100+1e-7)))
 	}
 
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	button := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 9), s.Radius(9), s.Background(a.pal.surface), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Align(s.Start), s.Gap(7), s.Hover(s.BorderColor(a.pal.accent), s.Background(a.pal.accentSoft))).Children(func() {
 		ui.Box().Style(s.Width(32), s.Height(34)).Children(func() {
 			if item != nil {
@@ -898,16 +873,12 @@ func (a *nativeApp) guideCandidateRow(row guideCandidateOutput) {
 		})
 		ui.Column().Style(s.Grow(1), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.End), s.Justify(s.SpaceBetween), s.Gap(7)).Children(func() {
-				// TODO(mygo 1.0): .Ellipsis(name) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Grow(1), s.Ellipsis(name))
 				ui.Column().Style(s.Gap(0), s.Align(s.End)).Children(func() {
 					ui.Text(totalText).Style(s.FontSize(13), s.FontWeight(s.Bold), s.NoWrap(true))
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(scoreText).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
 				})
 			})
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Ellipsis(location) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Ellipsis(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(location).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis(location))
 			if len(candidate.Talents) > 0 {
 				ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(4)).Children(func() {

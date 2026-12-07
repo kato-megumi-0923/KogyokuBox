@@ -64,7 +64,6 @@ func (a *nativeApp) petOptionsPage(panel ui.Element) {
 		ui.Row().Style(s.Width(petOptInnerW), s.Height(28), s.Margin(0, 0, 12, 0), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text("仓库选项").Style(s.FontSize(20), s.FontWeight(s.Bold))
 			closeBtn := ui.ButtonBase().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("×").Style(s.FontSize(16), s.TextColor(a.pal.muted))
 			})
 			closeBtn.OnClick(func() {
@@ -83,7 +82,6 @@ func (a *nativeApp) petOptionsPage(panel ui.Element) {
 
 func (a *nativeApp) petOptionsSidebar() {
 	st := &a.petsOptions
-	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(petOptSidebar), s.Height(514), s.Padding(3, 14, 3, 3), s.Gap(10), s.BorderColor(a.pal.line), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 		querySig := ui.NewSignal(st.query)
 		a.searchField("搜索仓库选项", querySig).
@@ -165,10 +163,8 @@ func (a *nativeApp) petOptionsContent() {
 }
 
 func (a *nativeApp) petOptionsFooter() {
-	// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(petOptInnerW), s.Height(46), s.Margin(8, 0, 0, 0), s.Padding(10, 0, 0, 0), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(1, 0, 0, 0)).Children(func() {
 		reset := ui.ButtonBase().Style(s.Height(36), s.Padding(0, 7), s.Radius(8), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("恢复默认").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 		})
 		reset.OnClick(func() {
@@ -176,9 +172,7 @@ func (a *nativeApp) petOptionsFooter() {
 			a.invalidate()
 		})
 
-		// TODO(mygo 1.0): .Background(a.pal.accentFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		save := ui.ButtonBase().Style(s.Height(36), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.accent))).Children(func() {
-			// TODO(mygo 1.0): .TextColor(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("保存设置").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
 		})
 		save.OnClick(func() {
@@ -195,7 +189,6 @@ func (a *nativeApp) optRowFrame(first bool, label string, control func()) {
 		row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(a.pal.line))
 	}
 	row.Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.ink))
 		control()
 	})
@@ -207,8 +200,6 @@ func (a *nativeApp) optCard(rows []petOptRow, query string, force bool, topMargi
 	if len(visible) == 0 {
 		return false
 	}
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	card := ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface))
 	if topMargin > 0 {
 		card.Style(s.Margin(topMargin, 0, 0, 0))
@@ -235,7 +226,6 @@ func (a *nativeApp) optSwitch(on *bool) {
 	}
 	track.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(2), s.Align(s.Center), s.Justify(justify)).Children(func() {
-			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(22), s.Height(22), s.Radius(11), s.Background(a.pal.paper), s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}))
 		})
 	})
@@ -298,7 +288,6 @@ func (a *nativeApp) optPageHeader(title string, first bool) {
 
 // optH4 是卡片上方的小标题。
 func (a *nativeApp) optH4(title string) {
-	// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Text(title).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.muted), s.Margin(16, 0, 8, 0))
 }
 
@@ -410,8 +399,6 @@ func (a *nativeApp) petOptionsProtectionPage(query string, first bool) bool {
 // optSummaryCard 是「当前生效规则」那一块：点一行展开摘要。
 func (a *nativeApp) optSummaryCard(force bool) {
 	st := &a.petsOptions
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface), s.Margin(12, 0, 0, 0)).Children(func() {
 		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(13, 0), s.Radius(12), s.Align(s.Center)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
@@ -420,22 +407,18 @@ func (a *nativeApp) optSummaryCard(force bool) {
 				if st.summaryOpen {
 					chevron = "⌃"
 				}
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(chevron).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
 		})
-		// TODO(mygo 1.0): this handler changes st.summaryOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		head.OnClick(func() {
 			st.summaryOpen = !st.summaryOpen
 			a.invalidate()
 		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if st.summaryOpen {
 			rankNames := map[string]string{}
 			if a.pets != nil {
 				rankNames = a.pets.ComprehensionRank
 			}
-			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(releaseConfigSummary(st.config, rankNames)).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Margin(2, 0, 8, 0), s.LineHeight(1.5))
 		}
 	})
@@ -462,13 +445,11 @@ func (a *nativeApp) petOptionsBoxesPage(query string, first bool) bool {
 		}})
 	}
 
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(rows) == 0 {
 		if !pageMatch {
 			return false
 		}
 		a.optPageHeader("免检小屋", first)
-		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text("载入仓库数据后即可设置免检小屋。").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Margin(6, 0, 0, 0))
 		return true
 	}
@@ -490,8 +471,6 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 	}
 
 	a.optPageHeader("物种保护白名单", first)
-	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface)).Children(func() {
 		a.optRowFrame(true, "添加保护物种", func() {
 			speciesSig := ui.NewSignal(st.speciesQuery)
@@ -505,12 +484,10 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 			})
 		})
 
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if q := strings.ToLower(strings.TrimSpace(st.speciesQuery)); q != "" {
 			matches := a.petSpeciesMatches(q)
 			ui.Column().Style(s.Width(s.Fill), s.Gap(1), s.Padding(0, 2, 8, 2)).Children(func() {
 				if len(matches) == 0 {
-					// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text("没有匹配的物种").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(5, 8))
 				}
 				for _, item := range matches {
@@ -526,7 +503,6 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 					row := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(32), s.Padding(7, 8), s.Radius(9), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 						ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 							ui.Text(label).Style(s.FontSize(13), s.Grow(1))
-							// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(note).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 						})
 					})
@@ -543,22 +519,17 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 
 		// 白名单标签：横向滚动一行，和详情卡里的判定依据同一套做法。
 		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 2, 10, 2)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(st.whitelist) == 0 {
-				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("暂无自选保护物种").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				return
 			}
 			ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Height(26)).Children(func() {
 				ui.Row().Style(s.Gap(6)).Children(func() {
-					// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					for _, id := range st.whitelist {
 						species := id
-						// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						chip := ui.Row().Style(s.Height(26), s.Padding(0, 3, 0, 10), s.Radius(13), s.Background(a.pal.paper), s.Align(s.Center)).Children(func() {
 							ui.Text(a.petSpeciesName(species)).Style(s.FontSize(12))
 							remove := ui.ButtonBase().Style(s.Width(18), s.Height(18), s.Radius(9), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-								// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 								ui.Text("×").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 							})
 							remove.OnClick(func() {
