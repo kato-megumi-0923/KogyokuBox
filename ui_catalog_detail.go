@@ -21,8 +21,8 @@ func (a *nativeApp) catalogDetailDialog(panel ui.Element) {
 		sideW   float32 = 216
 		toolbar float32 = 49
 	)
-	panel.Width(panelW).Height(panelH).Padding(0).Background(a.pal.paper).Radius(18).Clip().
-		Shadow(0, 12, 36, 0, s.RGBA(0, 0, 0, 0.32)).Children(func() {
+	panel.Style(s.Width(panelW), s.Height(panelH), s.Padding(0), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip),
+		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
 		// TODO(mygo 1.0): .BorderColor(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(panelW), s.Height(toolbar), s.Padding(0, 12, 0, 18), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
@@ -84,16 +84,10 @@ func (a *nativeApp) catalogLink(label, url string, size float32) {
 	if strings.TrimSpace(url) == "" {
 		return
 	}
-	var link ui.Element
 	b := ui.ButtonBase().Style(s.Padding(0), s.Background(s.Transparent)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		link = ui.Text(label).Style(s.FontSize(size), s.TextColor(a.pal.accent))
+		ui.Text(label).Style(s.FontSize(size), s.TextColor(a.pal.accent), s.Hover(s.TextColor(a.pal.accentFill), s.Underline(true)))
 	})
 	b.Role(ui.RoleLink)
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() {
-		link.TextColor(a.pal.accentFill).Underline()
-	}
 	b.OnClick(func() {
 		_ = (SettingsService{}).OpenExternal(url)
 	})
@@ -137,7 +131,7 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 					if art != nil {
 						a.image(nativeCatalogArtPath(*art), 48, 48, nativeInitial(art.Name))
 					} else {
-						ui.Box().Size(48, 48)
+						ui.Box().Style(s.Width(48), s.Height(48))
 					}
 					ui.Text(name).Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.NoWrap(true))
 					if stage != "" {
@@ -146,14 +140,11 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 					}
 				})
 			})
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if node.Hovered() && !current && art != nil {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				node.Background(a.pal.hover)
-			}
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if node.Clicked() && !current && art != nil {
-				a.catalogState.selected = art.ID
+			if !current && art != nil {
+				node.Style(s.Hover(s.Background(a.pal.hover)))
+				node.OnClick(func() {
+					a.catalogState.selected = art.ID
+				})
 			}
 			if index == len(chain)-1 {
 				continue

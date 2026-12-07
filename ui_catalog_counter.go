@@ -78,7 +78,7 @@ func (a *nativeApp) counterHeaderRow() {
 }
 
 func (a *nativeApp) counterRow(element string, strong, weak []string, last bool) {
-	row := ui.Row().Style(s.Width(s.Fill), s.Padding(9, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+	row := ui.Row().Style(s.Width(s.Fill), s.Padding(9, 14), s.Gap(10), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Row().Style(s.Width(96), s.Align(s.Center)).Children(func() {
 			a.counterPill(element)
 		})
@@ -90,14 +90,7 @@ func (a *nativeApp) counterRow(element string, strong, weak []string, last bool)
 		})
 	})
 	if !last {
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-		row.BorderWidth(0, 0, 1, 0).BorderColor(a.pal.line)
-	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if row.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(a.pal.hover)
+		row.Style(s.BorderWidth(0, 0, 1, 0), s.BorderColor(a.pal.line))
 	}
 }
 

@@ -27,7 +27,7 @@ func (a *nativeApp) catalogGuideContent() {
 	}
 	owned := a.guideOwnedCounts()
 	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	width, _ := c.Size()
+	width := c.Size().Get().Width
 	avail := width - 80
 	columns := int((avail + guideGridGap) / (guideMinCard + guideGridGap))
 	if columns < 1 {
@@ -166,7 +166,7 @@ func (a *nativeApp) guideOverview(title string, paragraphs, pills []string) {
 }
 
 // guideGrid 按固定列数排卡片，最后一行补空位撑住宽度。
-func (a *nativeApp) guideGrid(cards []func(*ui.Context), columns int, cardWidth float32) {
+func (a *nativeApp) guideGrid(cards []func(), columns int, cardWidth float32) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(guideGridGap)).Children(func() {
 		for i := 0; i < len(cards); i += columns {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(guideGridGap), s.Align(s.Stretch)).Children(func() {
@@ -247,7 +247,7 @@ func (a *nativeApp) guideKibo(id string, owned map[int]int) {
 	count := owned[item.PetIDValue()]
 	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	button := ui.ButtonBase().Style(s.Padding(4, 9, 4, 5), s.Radius(10), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.surface), s.Align(s.Center), s.Gap(6)).Children(func() {
+	button := ui.ButtonBase().Style(s.Padding(4, 9, 4, 5), s.Radius(10), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.surface), s.Align(s.Center), s.Gap(6), s.Hover(s.BorderColor(a.pal.accent), s.Background(a.pal.accentSoft))).Children(func() {
 		a.image(nativeCatalogArtPath(*item), 28, 28, nativeInitial(item.Name))
 		ui.Text(item.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.NoWrap(true))
 		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
@@ -255,13 +255,6 @@ func (a *nativeApp) guideKibo(id string, owned map[int]int) {
 			ui.Textf("已有 %d", count).Style(s.FontSize(10.5), s.FontWeight(s.Bold), s.NoWrap(true), s.TextColor(s.Hex("#2f6b47")), s.Padding(1, 5), s.Radius(5), s.Background(s.Hex("#e4f0e8")))
 		}
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if button.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		button.BorderColor(a.pal.accent).Background(a.pal.accentSoft)
-	}
-	// TODO(mygo 1.0): this handler changes a.catalogState.selected, a.catalogState.detailOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	button.OnClick(func() {
 		a.catalogState.selected = id
 		a.catalogState.detailOpen.Set(true)
@@ -363,7 +356,7 @@ func (a *nativeApp) guideRanchContent(owned map[int]int, columns int, cardWidth 
 		a.guideKibos(ranch.Collector.Kibos, owned)
 		a.guideReason(ranch.Collector.Reason)
 	})
-	cards := make([]func(*ui.Context), 0, len(plan))
+	cards := make([]func(), 0, len(plan))
 	for _, allocation := range plan {
 		allocation := allocation
 		cards = append(cards, func() {
@@ -478,7 +471,7 @@ func (a *nativeApp) guideHomesteadContent(owned map[int]int, columns int, cardWi
 	}
 	a.guideOverview(guide.Title, paragraphs, nil)
 
-	cards := make([]func(*ui.Context), 0, len(guide.Jobs))
+	cards := make([]func(), 0, len(guide.Jobs))
 	for _, job := range guide.Jobs {
 		job := job
 		cards = append(cards, func() {
@@ -595,16 +588,20 @@ func (a *nativeApp) guideCandidates(job nativeHomesteadJob) {
 	}
 	current := target.Label
 	before := current
+	currentSig := ui.NewSignal(current)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill)).Children(func() {
-			// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep current in a *ui.Signal and pass it
-			ui.Select(&current, labels).Style(s.FontSize(12.5))
+			ui.Select(currentSig, labels).Style(s.FontSize(12.5))
 		})
 		render(target)
 	})
-	if current != before {
+	ui.Effect(func() {
+		picked := currentSig.Get()
+		if picked == before {
+			return
+		}
 		for _, candidate := range targets {
-			if candidate.Label == current {
+			if candidate.Label == picked {
 				if a.catalogState.guideTarget == nil {
 					a.catalogState.guideTarget = map[int]int{}
 				}
@@ -612,7 +609,7 @@ func (a *nativeApp) guideCandidates(job nativeHomesteadJob) {
 				break
 			}
 		}
-	}
+	})
 }
 
 type guideCandidate struct {
@@ -888,7 +885,7 @@ func (a *nativeApp) guideCandidateRow(row guideCandidateOutput) {
 	}
 
 	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	button := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 9), s.Radius(9), s.Background(a.pal.surface), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Align(s.Start), s.Gap(7)).Children(func() {
+	button := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 9), s.Radius(9), s.Background(a.pal.surface), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Align(s.Start), s.Gap(7), s.Hover(s.BorderColor(a.pal.accent), s.Background(a.pal.accentSoft))).Children(func() {
 		ui.Box().Style(s.Width(32), s.Height(34)).Children(func() {
 			if item != nil {
 				a.image(nativeCatalogArtPath(*item), 32, 34, nativeInitial(name))
@@ -920,12 +917,6 @@ func (a *nativeApp) guideCandidateRow(row guideCandidateOutput) {
 			}
 		})
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if button.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		button.BorderColor(a.pal.accent).Background(a.pal.accentSoft)
-	}
 	button.OnClick(func() {
 		a.jumpToPetGUID(pet.GUID)
 	})

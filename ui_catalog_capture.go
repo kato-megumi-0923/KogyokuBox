@@ -363,7 +363,8 @@ func (a *nativeApp) captureDraw(p *ui.Painter, rect ui.Rect, crop *captureCrop, 
 				return
 			}
 			span := ui.Span{Text: label, Style: s.Of(s.FontSize(labelSize), s.FontWeight(700), s.TextColor(s.RGBA(255, 255, 255, 1)))}
-			width, height := p.MeasureText(radius*3, span)
+			lay := ui.ShapeText(label, s.Of(s.FontSize(labelSize), s.FontWeight(700)), radius*3)
+			width, height := lay.Width, lay.Height
 			p.RichText(cx-width/2, cy-height/2, radius*3, span)
 		}
 		if crop.landmark != nil {
@@ -372,7 +373,8 @@ func (a *nativeApp) captureDraw(p *ui.Painter, rect ui.Rect, crop *captureCrop, 
 			dot(lx, ly, dotRadius-1.5, s.Hex("#2f6fd0"), "", 0)
 			if showLabel {
 				span := ui.Span{Text: crop.landmark.name, Style: s.Of(s.FontSize(14), s.FontWeight(600), s.TextColor(a.pal.ink))}
-				width, height := p.MeasureText(160, span)
+				lay := ui.ShapeText(crop.landmark.name, s.Of(s.FontSize(14), s.FontWeight(600)), 160)
+				width, height := lay.Width, lay.Height
 				bx := lx + dotRadius + 4
 				if bx+width+8 > rect.X+rect.W {
 					bx = lx - dotRadius - 4 - width - 8
@@ -449,19 +451,13 @@ func (a *nativeApp) captureRegionCard(item *nativeCatalogItem, group nativeCaptu
 func (a *nativeApp) capturePreviewButton(item *nativeCatalogItem, group nativeCaptureGroup, crop *captureCrop) {
 	// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	button := ui.ButtonBase().Style(s.Width(captureThumbW), s.Height(captureThumbH), s.Padding(0), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Overflow(s.Clip)).Children(func() {
+	button := ui.ButtonBase().Style(s.Width(captureThumbW), s.Height(captureThumbH), s.Padding(0), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Overflow(s.Clip), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(func(p *ui.Painter, r ui.Rect) {
 			a.captureDraw(p, r, crop, 8, false)
 		})
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if button.Hovered() {
-		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		button.BorderColor(a.pal.accent)
-	}
-	// TODO(mygo 1.0): this handler changes a.catalogState.mapOpen, a.catalogState.mapPreview, a.catalogState.mapTitle, a.catalogState.mapMeta, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	button.OnClick(func() {
-		a.catalogState.mapOpen = true
+		a.catalogState.mapOpen.Set(true)
 		a.catalogState.mapPreview = crop
 		a.catalogState.mapTitle = item.Name + " · " + group.Name
 		a.catalogState.mapMeta = fmt.Sprintf("%d 个点位", len(crop.points))
@@ -492,15 +488,10 @@ func (a *nativeApp) capturePointList(item *nativeCatalogItem, group nativeCaptur
 			label = "收起点位"
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Margin(10, 0, 0, 0)).Children(func() {
-			more := ui.ButtonBase().Style(s.Padding(5, 12), s.Radius(8), s.Background(s.Transparent)).Children(func() {
+			more := ui.ButtonBase().Style(s.Padding(5, 12), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if more.Hovered() {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				more.Background(a.pal.hover)
-			}
 			// TODO(mygo 1.0): this handler changes a.catalogState.captureExpanded, a.catalogState.captureExpanded[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			more.OnClick(func() {
 				if a.catalogState.captureExpanded == nil {
@@ -556,15 +547,15 @@ func capturePositionText(point nativeCapturePoint) string {
 // catalogMapDialog 是点缩略图后的大图弹窗：1060 宽，标题、画布、来源三段。
 func (a *nativeApp) catalogMapDialog(panel ui.Element) {
 	const panelW = 1060
-	panel.Width(panelW).Padding(0).Radius(18).Background(a.pal.paper).Clip().
-		Shadow(0, 12, 36, 0, s.RGBA(0, 0, 0, 0.32)).Children(func() {
+	panel.Style(s.Width(panelW), s.Padding(0), s.Radius(18), s.Background(a.pal.paper), s.Overflow(s.Clip),
+		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(14, 16, 10, 16), s.Align(s.Start), s.Gap(12)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Gap(3)).Children(func() {
 				ui.Text(a.catalogState.mapTitle).Style(s.FontSize(17), s.FontWeight(s.Bold))
 				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(a.catalogState.mapMeta).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
-			a.catalogCloseButton(func() { a.catalogState.mapOpen = false })
+			a.catalogCloseButton(func() { a.catalogState.mapOpen.Set(false) })
 		})
 		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 16)).Children(func() {
 			crop := a.catalogState.mapPreview
