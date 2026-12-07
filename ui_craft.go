@@ -5,7 +5,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -280,18 +279,30 @@ func (a *nativeApp) craftFacilityRail() {
 	var scroller ui.Element
 	opts := ui.DraggableOptions{
 		Axis:      s.Horizontal,
-		Animation: ui.Animation{Duration: time.Millisecond},
-		OnDragEnd: func(ui.Point) {
+		Animation: ui.Snappy,
+		OnDragEnd: func(velocity ui.Point) {
 			offset := drag.Peek().X
-			x := scroll.X() - offset
-			if x < 0 {
-				x = 0
+			max := scroll.MaxX()
+			base := scroll.X() - offset
+			if base < 0 {
+				base = 0
 			}
-			if max := scroll.MaxX(); x > max {
-				x = max
+			if base > max {
+				base = max
+			}
+			target := base
+			// 甩一下时按 main / iOS 的减速曲线继续滑一段；不甩就停在松手处。
+			if velocity.X < -20 || velocity.X > 20 {
+				target = ui.Project(base, -velocity.X)
+			}
+			if target < 0 {
+				target = 0
+			}
+			if target > max {
+				target = max
 			}
 			drag.Set(ui.Point{})
-			scroller.ScrollTo(x, 0)
+			scroller.ScrollTo(target, 0, ui.Snappy)
 		},
 	}
 	ui.ScrollView().Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
