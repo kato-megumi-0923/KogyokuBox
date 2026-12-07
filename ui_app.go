@@ -322,7 +322,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		},
 		starState:     newNativeStarState(),
 		releaseConfig: defaultReleaseConfig(),
-		storage:       nativeStorageState{group: "all"},
+		storage:       nativeStorageState{group: "all", detailOpen: ui.NewSignal(false)},
 		craft:         nativeCraftState{tier: "全部", facility: "all", detailOpen: ui.NewSignal(false)},
 	}
 }
