@@ -137,26 +137,26 @@ func (a *nativeApp) settingsPathLabel(path string) string {
 }
 
 func (a *nativeApp) settingsModal() {
-	if !a.settingsOpen.Get() {
-		return
-	}
 	ui.Dialog(a.settingsOpen, func(panel ui.Element) {
 		panel.Children(func() {
-			// Modal 自带 20px 面板内边距；把内容卡片反向撑满这层内边距，
-			// 外观上才会是一张 850×640 的设置卡片，而不是卡里再套一张卡。
-			// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(mygostyle.Width(850), mygostyle.Height(640), mygostyle.Margin(-20, -20, -20, -20), mygostyle.Padding(18, 20, 14, 20), mygostyle.Background(a.pal.paper), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(20), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
-				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Align(mygostyle.Center), mygostyle.Margin(0, 0, 12, 0)).Children(func() {
-					ui.Text("设置").Style(mygostyle.FontSize(20), mygostyle.FontWeight(mygostyle.Bold))
-					ui.Box().Style(mygostyle.Grow(1))
-					a.settingsCloseButton()
-				})
-				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.Align(mygostyle.Stretch)).Children(func() {
-					a.settingsSidebar()
-					ui.ScrollView().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.MinHeight(0), mygostyle.Padding(4, 6, 10, 20)).Children(func() {
-						ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
-							a.settingsPages()
+			ui.Dynamic(func() {
+				_ = a.rev.Get()
+				// Modal 自带 20px 面板内边距；把内容卡片反向撑满这层内边距，
+				// 外观上才会是一张 850×640 的设置卡片，而不是卡里再套一张卡。
+				// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(mygostyle.Width(850), mygostyle.Height(640), mygostyle.Margin(-20, -20, -20, -20), mygostyle.Padding(18, 20, 14, 20), mygostyle.Background(a.pal.paper), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(20), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
+					ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Align(mygostyle.Center), mygostyle.Margin(0, 0, 12, 0)).Children(func() {
+						ui.Text("设置").Style(mygostyle.FontSize(20), mygostyle.FontWeight(mygostyle.Bold))
+						ui.Box().Style(mygostyle.Grow(1))
+						a.settingsCloseButton()
+					})
+					ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.Align(mygostyle.Stretch)).Children(func() {
+						a.settingsSidebar()
+						ui.ScrollView().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.MinHeight(0), mygostyle.Padding(4, 6, 10, 20)).Children(func() {
+							ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
+								a.settingsPages()
+							})
 						})
 					})
 				})
