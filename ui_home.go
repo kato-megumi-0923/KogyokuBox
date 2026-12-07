@@ -431,7 +431,7 @@ func (a *nativeApp) homeIncomeToolbar(rightWidth float32) {
 			a.incomeTierSelect()
 			querySig := ui.NewSignal(a.homeState.query)
 			ui.SearchField(querySig).
-				Placeholder("搜索料理名、原料或行情标签").Style(s.Grow(1), s.MinWidth(0), s.Height(32), s.FontSize(13), s.Background(a.pal.canvas), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(8), s.Padding(7, 10))
+				Placeholder("搜索料理名、原料或行情标签").Style(s.Grow(1), s.MinWidth(0), s.Height(32), s.FontSize(13), s.Background(a.pal.canvas), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(8), s.Padding(7, 10, 7, 30))
 			ui.Effect(func() {
 				if v := querySig.Get(); v != a.homeState.query {
 					a.homeState.query = v
@@ -1071,7 +1071,7 @@ func (a *nativeApp) homeCrops() {
 			ui.Box().Style(s.Grow(1))
 			cropQuerySig := ui.NewSignal(a.homeState.cropQuery)
 			ui.SearchField(cropQuerySig).
-				Placeholder("搜索作物或种子").Style(s.Width(280), s.Height(32), s.FontSize(13), s.Background(a.pal.canvas), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(8), s.Padding(7, 10))
+				Placeholder("搜索作物或种子").Style(s.Width(280), s.Height(32), s.FontSize(13), s.Background(a.pal.canvas), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(8), s.Padding(7, 10, 7, 30))
 			ui.Effect(func() {
 				if v := cropQuerySig.Get(); v != a.homeState.cropQuery {
 					a.homeState.cropQuery = v
