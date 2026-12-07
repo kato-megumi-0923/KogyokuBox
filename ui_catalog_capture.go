@@ -445,7 +445,7 @@ func (a *nativeApp) captureRegionCard(item *nativeCatalogItem, group nativeCaptu
 
 // capturePreviewButton 是 340×217 的局部地图缩略图，点开看大图。
 func (a *nativeApp) capturePreviewButton(item *nativeCatalogItem, group nativeCaptureGroup, crop *captureCrop) {
-	button := ui.ButtonBase().Style(s.Width(captureThumbW), s.Height(captureThumbH), s.Padding(0), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Overflow(s.Clip), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+	button := motionButton().Style(s.Width(captureThumbW), s.Height(captureThumbH), s.Padding(0), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Overflow(s.Clip), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(func(p *ui.Painter, r ui.Rect) {
 			a.captureDraw(p, r, crop, 8, false)
 		})
@@ -482,7 +482,7 @@ func (a *nativeApp) capturePointList(item *nativeCatalogItem, group nativeCaptur
 			label = "收起点位"
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Margin(10, 0, 0, 0)).Children(func() {
-			more := ui.ButtonBase().Style(s.Padding(5, 12), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			more := motionButton().Style(s.Padding(5, 12), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
 			more.OnClick(func() {

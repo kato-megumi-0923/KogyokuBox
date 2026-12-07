@@ -485,7 +485,7 @@ func (a *nativeApp) guideJobReference(job nativeHomesteadJob, owned map[int]int)
 	if open {
 		arrow = "▾"
 	}
-	head := ui.ButtonBase().Style(s.Padding(0), s.Background(s.Transparent), s.Justify(s.Start)).Children(func() {
+	head := motionButton().Style(s.Padding(0), s.Background(s.Transparent), s.Justify(s.Start)).Children(func() {
 		ui.Text(arrow+" 物种参考").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 	})
 	head.OnClick(func() {
@@ -865,7 +865,7 @@ func (a *nativeApp) guideCandidateRow(row guideCandidateOutput) {
 		scoreText += fmt.Sprintf(" · 基础 +%d%%", int(math.Floor(row.Output.Base*100+1e-7)))
 	}
 
-	button := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 9), s.Radius(9), s.Background(a.pal.surface), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Align(s.Start), s.Gap(7), s.Hover(s.BorderColor(a.pal.accent), s.Background(a.pal.accentSoft))).Children(func() {
+	button := motionButton().Style(s.Width(s.Fill), s.Padding(7, 9), s.Radius(9), s.Background(a.pal.surface), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Align(s.Start), s.Gap(7), s.Hover(s.BorderColor(a.pal.accent), s.Background(a.pal.accentSoft))).Children(func() {
 		ui.Box().Style(s.Width(32), s.Height(34)).Children(func() {
 			if item != nil {
 				a.image(nativeCatalogArtPath(*item), 32, 34, nativeInitial(name))

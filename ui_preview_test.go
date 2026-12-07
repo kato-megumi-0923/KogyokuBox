@@ -578,15 +578,17 @@ func TestPreview(t *testing.T) {
 	case "craft-chip-click":
 		app.setPage(nativePageCraft)
 		tt.Frame()
-		if err := tt.Click("熔炉 4"); err != nil {
-			t.Fatalf("click 熔炉: %v", err)
+		tt.Advance(300 * time.Millisecond)
+		tt.Frame()
+		if err := tt.Click("工作室 30"); err != nil {
+			t.Fatalf("click 工作室: %v", err)
 		}
 		tt.Frame()
-		if app.craft.facility != "熔炉" {
-			t.Fatalf("点熔炉后 facility = %q, want 熔炉", app.craft.facility)
+		if app.craft.facility != "工作室" {
+			t.Fatalf("点工作室后 facility = %q, want 工作室", app.craft.facility)
 		}
-		if got := len(app.filteredCraftItems()); got != 4 {
-			t.Fatalf("熔炉筛选后产物 = %d, want 4", got)
+		if got := len(app.filteredCraftItems()); got != 30 {
+			t.Fatalf("工作室筛选后产物 = %d, want 30", got)
 		}
 	case "craft-card-click":
 		app.setPage(nativePageCraft)
@@ -805,6 +807,10 @@ func TestPreview(t *testing.T) {
 	default:
 		t.Fatalf("unknown scene %q", name)
 	}
+
+	// 预览图落在动效结束后的稳定帧，避免 Router 的页面过渡把整页拍成半透明。
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
 
 	out := filepath.Join("build", "preview")
 	if err := os.MkdirAll(out, 0o755); err != nil {

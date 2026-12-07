@@ -168,7 +168,7 @@ func (a *nativeApp) settingsModal() {
 }
 
 func (a *nativeApp) settingsCloseButton() {
-	b := ui.ButtonBase().Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.Radius(16), mygostyle.Background(mygostyle.RGBA(128, 128, 128, 0.11)), mygostyle.Hover(mygostyle.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.Radius(16), mygostyle.Background(mygostyle.RGBA(128, 128, 128, 0.11)), mygostyle.Hover(mygostyle.Background(a.pal.hover))).Children(func() {
 		ui.Icon(iconClose).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(a.pal.muted))
 	})
 	b.OnClick(func() {
@@ -195,7 +195,7 @@ func (a *nativeApp) settingsSidebar() {
 				if selected {
 					background = a.pal.accentSoft
 				}
-				b := ui.ButtonBase().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(36), mygostyle.Padding(4, 10), mygostyle.Radius(8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Start), mygostyle.Background(background), mygostyle.Hover(mygostyle.Background(a.pal.surface)))
+				b := motionButton().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(36), mygostyle.Padding(4, 10), mygostyle.Radius(8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Start), mygostyle.Background(background), mygostyle.Hover(mygostyle.Background(a.pal.surface)))
 				b.Children(func() {
 					attrs := []mygostyle.Attr{mygostyle.FontSize(13)}
 					if selected {
@@ -291,7 +291,7 @@ func (a *nativeApp) settingsValue(value string, accent bool) {
 }
 
 func (a *nativeApp) settingsAction(label string, action func()) {
-	b := ui.ButtonBase().Style(mygostyle.Height(30), mygostyle.Padding(4, 7), mygostyle.Radius(8), mygostyle.NoShrink(true), mygostyle.Background(mygostyle.Transparent), mygostyle.Hover(mygostyle.Background(a.pal.hover))).
+	b := motionButton().Style(mygostyle.Height(30), mygostyle.Padding(4, 7), mygostyle.Radius(8), mygostyle.NoShrink(true), mygostyle.Background(mygostyle.Transparent), mygostyle.Hover(mygostyle.Background(a.pal.hover))).
 		Children(func() {
 			ui.Text(label).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.accent))
 		})
@@ -445,19 +445,17 @@ func (a *nativeApp) settingsAppearancePage(title, query string) bool {
 // settingsSegmented 是按 main 的分段控件尺寸复刻的版本：整组由文字撑开，
 // 内层 3px 轨道、30px 高，白色滑块只在选中项下面。
 func (a *nativeApp) settingsSegmented(labels, values []string, selected *string, onChange func(string)) {
+	group := "settings-seg:" + strings.Join(values, "|")
 	ui.Row().Style(mygostyle.Height(30), mygostyle.Padding(3), mygostyle.Radius(15), mygostyle.Gap(0), mygostyle.NoShrink(true), mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.055))).Children(func() {
 		for i, label := range labels {
 			value := values[i]
 			active := *selected == value
 			background := mygostyle.Transparent
-			if active {
-				background = a.pal.paper
-			}
-			seg := ui.ButtonBase().Style(mygostyle.Height(24), mygostyle.Padding(4, 9), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(background), mygostyle.Hover(mygostyle.Background(a.pal.surface)))
-			if active {
-				seg.Style(mygostyle.Shadow(mygostyle.BoxShadow{Y: 1, Blur: 4, Color: mygostyle.RGBA(0, 0, 0, 0.16)}))
-			}
+			seg := motionButton().Style(mygostyle.Height(24), mygostyle.Padding(4, 9), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(background), mygostyle.Hover(mygostyle.Background(a.pal.surface)), mygostyle.Position(mygostyle.Relative))
 			seg.Children(func() {
+				if active {
+					a.selectionPill(group, 12, a.pal.paper, mygostyle.Shadow(mygostyle.BoxShadow{Y: 1, Blur: 4, Color: mygostyle.RGBA(0, 0, 0, 0.16)}))
+				}
 				attrs := []mygostyle.Attr{mygostyle.FontSize(12)}
 				if active {
 					attrs = append(attrs, mygostyle.TextColor(a.pal.ink), mygostyle.FontWeight(mygostyle.Bold))
@@ -544,7 +542,7 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 			for _, variant := range iconVariants {
 				value := variant.value
 				selected := a.settingsIconDraft == value
-				tile := ui.ButtonBase().Style(mygostyle.Width(tileW), mygostyle.Height(110), mygostyle.NoShrink(true), mygostyle.Padding(10, 5, 10, 5), mygostyle.Radius(14))
+				tile := motionButton().Style(mygostyle.Width(tileW), mygostyle.Height(110), mygostyle.NoShrink(true), mygostyle.Padding(10, 5, 10, 5), mygostyle.Radius(14))
 				if selected {
 					tile.Style(mygostyle.Background(a.pal.accentSoft))
 				} else {

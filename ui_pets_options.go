@@ -63,7 +63,7 @@ func (a *nativeApp) petOptionsPage(panel ui.Element) {
 		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
 		ui.Row().Style(s.Width(petOptInnerW), s.Height(28), s.Margin(0, 0, 12, 0), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text("仓库选项").Style(s.FontSize(20), s.FontWeight(s.Bold))
-			closeBtn := ui.ButtonBase().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
+			closeBtn := motionButton().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
 				ui.Text("×").Style(s.FontSize(16), s.TextColor(a.pal.muted))
 			})
 			closeBtn.OnClick(func() {
@@ -108,7 +108,7 @@ func (a *nativeApp) petOptionsSidebar() {
 				} else {
 					attrs = append(attrs, s.Hover(s.Background(a.pal.surface)))
 				}
-				item := ui.ButtonBase().Style(attrs...).Children(func() {
+				item := motionButton().Style(attrs...).Children(func() {
 					labelAttrs := []s.Attr{s.FontSize(13)}
 					if active {
 						labelAttrs = append(labelAttrs, s.TextColor(a.pal.accent), s.FontWeight(s.Bold))
@@ -164,7 +164,7 @@ func (a *nativeApp) petOptionsContent() {
 
 func (a *nativeApp) petOptionsFooter() {
 	ui.Row().Style(s.Width(petOptInnerW), s.Height(46), s.Margin(8, 0, 0, 0), s.Padding(10, 0, 0, 0), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(1, 0, 0, 0)).Children(func() {
-		reset := ui.ButtonBase().Style(s.Height(36), s.Padding(0, 7), s.Radius(8), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+		reset := motionButton().Style(s.Height(36), s.Padding(0, 7), s.Radius(8), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 			ui.Text("恢复默认").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 		})
 		reset.OnClick(func() {
@@ -172,7 +172,7 @@ func (a *nativeApp) petOptionsFooter() {
 			a.invalidate()
 		})
 
-		save := ui.ButtonBase().Style(s.Height(36), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.accent))).Children(func() {
+		save := motionButton().Style(s.Height(36), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.accent))).Children(func() {
 			ui.Text("保存设置").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
 		})
 		save.OnClick(func() {
@@ -219,7 +219,7 @@ func (a *nativeApp) optSwitch(on *bool) {
 	if value {
 		trackBG = a.pal.accentFill
 	}
-	track := ui.ButtonBase().Style(s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true), s.Background(trackBG))
+	track := motionButton().Style(s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true), s.Background(trackBG))
 	justify := s.Start
 	if value {
 		justify = s.End
@@ -237,17 +237,21 @@ func (a *nativeApp) optSwitch(on *bool) {
 
 // optSegmented 是两段式分段控件（展开 / 收起）。
 func (a *nativeApp) optSegmented(labels []string, selected *int) {
+	group := "opt-seg:" + strings.Join(labels, "|")
 	track := ui.Row().Style(s.Height(30), s.Padding(3), s.Radius(15), s.Gap(0), s.NoShrink(true), s.Background(s.RGBA(0, 0, 0, 0.055)))
 	track.Children(func() {
 		for i, label := range labels {
 			index := i
 			active := *selected == index
-			attrs := []s.Attr{s.Height(24), s.Padding(4, 9), s.Radius(12), s.Align(s.Center), s.Justify(s.Center)}
+			attrs := []s.Attr{s.Height(24), s.Padding(4, 9), s.Radius(12), s.Align(s.Center), s.Justify(s.Center), s.Position(s.Relative)}
 			if active {
-				attrs = append(attrs, s.Background(a.pal.paper), s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.16)}))
+				attrs = append(attrs, s.Background(s.RGBA(0, 0, 0, 0)))
 			}
-			seg := ui.ButtonBase().Style(attrs...)
+			seg := motionButton().Style(attrs...)
 			seg.Children(func() {
+				if active {
+					a.selectionPill(group, 12, a.pal.paper, s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.16)}))
+				}
 				labelAttrs := []s.Attr{s.FontSize(12)}
 				if active {
 					labelAttrs = append(labelAttrs, s.TextColor(a.pal.ink), s.FontWeight(s.Bold))
@@ -400,7 +404,7 @@ func (a *nativeApp) petOptionsProtectionPage(query string, first bool) bool {
 func (a *nativeApp) optSummaryCard(force bool) {
 	st := &a.petsOptions
 	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface), s.Margin(12, 0, 0, 0)).Children(func() {
-		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(13, 0), s.Radius(12), s.Align(s.Center)).Children(func() {
+		head := motionButton().Style(s.Width(s.Fill), s.Padding(13, 0), s.Radius(12), s.Align(s.Center)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 				ui.Text("当前生效规则").Style(s.FontSize(13), s.Grow(1))
 				chevron := "⌄"
@@ -500,7 +504,7 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 					} else if note != "" {
 						note = "No. " + note
 					}
-					row := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(32), s.Padding(7, 8), s.Radius(9), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+					row := motionButton().Style(s.Width(s.Fill), s.Height(32), s.Padding(7, 8), s.Radius(9), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 						ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 							ui.Text(label).Style(s.FontSize(13), s.Grow(1))
 							ui.Text(note).Style(s.FontSize(11), s.TextColor(a.pal.muted))
@@ -529,7 +533,7 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 						species := id
 						chip := ui.Row().Style(s.Height(26), s.Padding(0, 3, 0, 10), s.Radius(13), s.Background(a.pal.paper), s.Align(s.Center)).Children(func() {
 							ui.Text(a.petSpeciesName(species)).Style(s.FontSize(12))
-							remove := ui.ButtonBase().Style(s.Width(18), s.Height(18), s.Radius(9), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+							remove := motionButton().Style(s.Width(18), s.Height(18), s.Radius(9), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 								ui.Text("×").Style(s.FontSize(13), s.TextColor(a.pal.muted))
 							})
 							remove.OnClick(func() {
