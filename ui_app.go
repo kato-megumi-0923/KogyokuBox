@@ -20,6 +20,17 @@ const (
 	nativePageStorage
 )
 
+// 一级页切换照 main 的 WAAPI 参数：新页 360ms 从导航方向整幅盖入，
+// 旧页只留 90ms 淡出，位移是 10vw，缓动 innerEase。
+var pageSwapMotion = &ui.Transition{
+	Animation:    ui.Animation{Duration: 360 * time.Millisecond, Ease: ui.CubicBezier(.22, .61, .36, 1)},
+	Pose:         true,
+	Opacity:      true,
+	Shadow:       true,
+	ExitDuration: 90 * time.Millisecond,
+	ExitEase:     ui.CubicBezier(.22, .61, .36, 1),
+}
+
 type nativePalette struct {
 	canvas     s.Color
 	paper      s.Color
@@ -187,6 +198,7 @@ type nativeApp struct {
 	viewportHeight float32
 
 	page                *ui.Signal[nativePage]
+	pageDirection       int
 	rev                 *ui.Signal[int]
 	searchRefocus       string
 	settingsOpen        *ui.Signal[bool]
@@ -398,6 +410,24 @@ func (a *nativeApp) view() {
 		a.startLiveWatcher()
 	}
 
+	// 外壳固定，页面层只按 page 重建；页内数据仍由 rev 重建。
+	// 这样切页时旧页能按 s.Exit 退场、新页按 s.Enter 入场，筛选和搜索不会重播转场。
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
+		ui.DynamicOn(a.page.Get, func(_ nativePage) { a.topBar() })
+		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).ChildExit(s.Dynamic(func() s.Attr {
+			// 旧页往新页来的反方向退场，方向按真正切页的那一刻算。
+			dir := a.pageDirection
+			if dir == 0 {
+				dir = 1
+			}
+			return s.Of(s.TranslatePercent(float32(-dir)*10, 0), s.Opacity(0))
+		})).Children(func() {
+			ui.DynamicOn(func() int { return int(a.page.Get()) }, func(value int) {
+				a.pageSurface(nativePage(value))
+			})
+		})
+	})
+
 	ui.Dynamic(func() {
 		_ = a.rev.Get()
 
@@ -426,28 +456,49 @@ func (a *nativeApp) view() {
 			a.petOptionsPage(panel)
 		})
 
-		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
-			ui.DynamicOn(a.page.Get, func(_ nativePage) { a.topBar() })
-			ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-				ui.DynamicOn(func() [2]int { return [2]int{int(a.page.Get()), a.rev.Get()} }, func(key [2]int) {
-					switch nativePage(key[0]) {
-					case nativePagePets:
-						a.petsPage()
-					case nativePageCatalog:
-						a.catalogPage()
-					case nativePageHome:
-						a.homePage()
-					case nativePageCraft:
-						a.craftPage()
-					case nativePageStorage:
-						a.storagePage()
-					}
-				})
-			})
-		})
 		a.settingsModal()
 		a.updateModal()
 		a.starDetailModal()
+	})
+}
+
+// pageSurface 是一级页的转场壳。main 里目标在右侧时 direction=-1，
+// 新页从左侧整幅盖入；目标在左侧时从右侧盖入，阴影也跟着方向翻转。
+func (a *nativeApp) pageSurface(page nativePage) {
+	dir := a.pageDirection
+	attrs := []s.Attr{
+		s.Width(s.Fill),
+		s.Height(s.Fill),
+		s.Background(a.pal.canvas),
+		s.Overflow(s.Clip),
+		ui.Animate(pageSwapMotion),
+	}
+	// 首屏没有入场方向；第一次切页时退出方向由外层 ChildExit 按切页那一刻补上。
+	if dir != 0 {
+		shadowX := float32(dir) * 18
+		attrs = append(attrs,
+			s.Enter(
+				s.TranslatePercent(float32(dir)*10, 0),
+				s.Shadow(s.BoxShadow{X: shadowX, Y: 0, Blur: 32, Color: s.RGBA(0, 0, 0, 0.12)}),
+			),
+		)
+	}
+	ui.Column().Style(attrs...).Children(func() {
+		ui.Dynamic(func() {
+			_ = a.rev.Get()
+			switch page {
+			case nativePagePets:
+				a.petsPage()
+			case nativePageCatalog:
+				a.catalogPage()
+			case nativePageHome:
+				a.homePage()
+			case nativePageCraft:
+				a.craftPage()
+			case nativePageStorage:
+				a.storagePage()
+			}
+		})
 	})
 }
 
@@ -466,10 +517,16 @@ func (a *nativeApp) invalidateSearch(key string) {
 }
 
 func (a *nativeApp) setPage(page nativePage) {
-	if a.page.Peek() != page {
+	if prev := a.page.Peek(); prev != page {
+		// main 的 tabMotionDirection：目标在右边时 -1，目标在左边时 1。
+		if page > prev {
+			a.pageDirection = -1
+		} else {
+			a.pageDirection = 1
+		}
 		a.searchRefocus = ""
+		a.page.Set(page)
 	}
-	a.page.Set(page)
 	// 旧版只在「我的奇波 / 图鉴」页挂着实时轮询，离开就停。
 	if a.petsState.live {
 		if page == nativePagePets || page == nativePageCatalog {
@@ -481,7 +538,7 @@ func (a *nativeApp) setPage(page nativePage) {
 }
 
 func (a *nativeApp) detailCloseButton(action func()) {
-	b := ui.ButtonBase().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
+	b := closeButton().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
 		ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
 	})
 	b.OnClick(func() {
@@ -556,7 +613,7 @@ func (a *nativeApp) topTab(label string, page nativePage) {
 	if selected {
 		style = append(style, s.Shadow(shadow))
 	}
-	b := ui.ButtonBase().Style(style...).Children(func() {
+	b := motionButton().Style(style...).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(text))
 	})
 	b.OnClick(func() {
@@ -569,7 +626,7 @@ func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action f
 	if active {
 		color = a.pal.accent
 	}
-	b := ui.ButtonBase().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Icon(icon).Style(s.Width(17), s.Height(17), s.TextColor(color))
 	})
 	b.Label(label)

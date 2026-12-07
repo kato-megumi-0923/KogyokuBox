@@ -185,12 +185,15 @@ func (a *nativeApp) storageChip(label string, selected bool, action func()) {
 	color := a.pal.muted
 	bold := false
 	if selected {
-		background = a.pal.accentSoft
-		border = a.pal.accent
+		background = s.RGBA(0, 0, 0, 0)
+		border = s.RGBA(0, 0, 0, 0)
 		color = a.pal.accent
 		bold = true
 	}
-	b := ui.ButtonBase().Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent))).Children(func() {
+	b := motionButton().Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent)), s.Position(s.Relative)).Children(func() {
+		if selected {
+			a.selectionPill("storage-group", 999, a.pal.accentSoft, selectionPillMotion, s.BorderWidth(1), s.BorderColor(a.pal.accent))
+		}
 		attrs := []s.Attr{s.FontSize(12.5), s.TextColor(color), s.NoWrap(true)}
 		if bold {
 			attrs = append(attrs, s.FontWeight(s.Bold))
@@ -208,6 +211,7 @@ func (a *nativeApp) storageSegmented() {
 
 // homeSegmented 是加工 / 仓库共用的「卡片 / 列表」分段控件。
 func (a *nativeApp) homeSegmented(mode *int, labels []string) {
+	group := fmt.Sprintf("home-seg:%d:%s", a.page.Peek(), strings.Join(labels, "|"))
 	ui.Row().Style(s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12), s.Padding(3), s.Gap(2), s.Align(s.Center), s.AlignSelf(s.Start)).Children(func() {
 		for i, label := range labels {
 			index := i
@@ -216,9 +220,12 @@ func (a *nativeApp) homeSegmented(mode *int, labels []string) {
 			background := s.Transparent
 			if selected {
 				textColor = a.pal.accent
-				background = a.pal.accentSoft
+				background = s.RGBA(0, 0, 0, 0)
 			}
-			b := ui.ButtonBase().Style(s.Padding(10, 14), s.Radius(9), s.Background(background), s.Hover(s.Background(a.pal.surface))).Children(func() {
+			b := motionButton().Style(s.Padding(10, 14), s.Radius(9), s.Background(background), s.Hover(s.Background(a.pal.surface)), s.Position(s.Relative)).Children(func() {
+				if selected {
+					a.selectionPill(group, 9, a.pal.accentSoft, selectionPillMotion)
+				}
 				attrs := []s.Attr{s.FontSize(13), s.TextColor(textColor), s.NoWrap(true)}
 				if selected {
 					attrs = append(attrs, s.FontWeight(s.Bold))

@@ -2,6 +2,7 @@ package main
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -13,6 +14,8 @@ func TestCatalogScopeTabsStayPut(t *testing.T) {
 	tt := ui.NewTester(app.view, 1260, 900)
 	app.setPage(nativePageCatalog)
 	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
 
 	allRect, ok := tt.Find("215 / 215 只")
 	if !ok {
@@ -22,6 +25,8 @@ func TestCatalogScopeTabsStayPut(t *testing.T) {
 	if err := tt.Click("未开"); err != nil {
 		t.Fatalf("click 未开: %v", err)
 	}
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
 	lockedRect, ok := tt.Find("29 / 29 只")
 	if !ok {
@@ -34,6 +39,8 @@ func TestCatalogScopeTabsStayPut(t *testing.T) {
 	if err := tt.Click("已开"); err != nil {
 		t.Fatalf("click 已开: %v", err)
 	}
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
 	unlockedRect, ok := tt.Find("186 / 186 只")
 	if !ok {

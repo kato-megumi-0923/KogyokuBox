@@ -5,10 +5,53 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
+
+// main 的按钮按下是 scale .96，240ms ease-out；颜色另走 150ms，
+// 这里用同一条 240ms 曲线兜住，避免再出现自创的弹簧手感。
+var buttonPressMotion = &ui.Transition{
+	Animation: ui.Animation{Duration: 240 * time.Millisecond, Ease: ui.EaseOut},
+	Pose:      true,
+	Colors:    true,
+}
+
+func motionButton() ui.Element {
+	return ui.ButtonBase().Style(ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.96)))
+}
+
+// main 的关闭按钮按下是 .88，比普通按钮压得更深。
+func closeButton() ui.Element {
+	return ui.ButtonBase().Style(ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.88)))
+}
+
+// 选中块照 main 的 tab-indicator / seg-indicator：240ms
+// cubic-bezier(.22, 1, .36, 1)，位置和尺寸一起滑动。
+var selectionPillMotion = ui.Animation{
+	Duration: 240 * time.Millisecond,
+	Ease:     ui.CubicBezier(.22, 1, .36, 1),
+}
+
+// 设置里的分段块是 280ms pane-ease。
+var settingsSegmentMotion = ui.Animation{
+	Duration: 280 * time.Millisecond,
+	Ease:     ui.CubicBezier(.22, .8, .24, 1),
+}
+
+type selectionPillKey string
+
+func (a *nativeApp) selectionPill(key string, radius float32, color s.Color, motion ui.Animation, extra ...s.Attr) ui.Element {
+	attrs := []s.Attr{
+		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+		s.Background(color), s.Radius(radius),
+		ui.Animate(&ui.Transition{Animation: motion, Match: selectionPillKey(key), ScaleContent: true}),
+	}
+	attrs = append(attrs, extra...)
+	return ui.Box().Style(attrs...)
+}
 
 // searchField 给任何搜索框套上重建后的焦点恢复。root view 会整树重建，
 // 没有这层时每输入一个字焦点都会丢，第二次按键就进不来。
@@ -96,7 +139,7 @@ func (a *nativeApp) chip(label string, selected bool, extra string, action func(
 		bg = a.pal.accentSoft
 		text = a.pal.accent
 	}
-	b := ui.ButtonBase().Style(s.Padding(6, 11), s.Radius(8), s.Background(bg), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Padding(6, 11), s.Radius(8), s.Background(bg), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(12), s.TextColor(text))
 	})
 	b.OnClick(func() {

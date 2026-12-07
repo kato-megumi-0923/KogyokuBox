@@ -434,7 +434,7 @@ func (a *nativeApp) petToolButton(label string, width float32, active bool, acti
 		border = a.pal.accent
 		textColor = a.pal.accent
 	}
-	b := ui.ButtonBase().Style(s.Width(width), s.Height(35), s.Padding(4, 8), s.Radius(8), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(width), s.Height(35), s.Padding(4, 8), s.Radius(8), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(11.5), s.TextColor(textColor), s.Ellipsis(label))
 	})
 	b.OnClick(func() {
@@ -443,7 +443,7 @@ func (a *nativeApp) petToolButton(label string, width float32, active bool, acti
 }
 
 func (a *nativeApp) petQuietButton(label string, width float32, action func()) {
-	b := ui.ButtonBase().Style(s.Width(width), s.Height(35), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.BorderWidth(1), s.BorderColor(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(width), s.Height(35), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.BorderWidth(1), s.BorderColor(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Ellipsis(label))
 	})
 	b.OnClick(func() {
@@ -452,7 +452,7 @@ func (a *nativeApp) petQuietButton(label string, width float32, action func()) {
 }
 
 func (a *nativeApp) petHouseButton(label string, action func()) {
-	b := ui.ButtonBase().Style(s.Width(42), s.Height(40), s.Radius(9), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(42), s.Height(40), s.Radius(9), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(24), s.TextColor(a.pal.ink))
 	})
 	b.OnClick(func() {
@@ -471,7 +471,7 @@ func (a *nativeApp) petLiveButton() {
 		text = a.pal.accent
 		bg = a.pal.accentSoft
 	}
-	b := ui.ButtonBase().Style(s.Width(54), s.Height(35), s.Radius(8), s.Padding(8, 6), s.Background(bg), s.BorderWidth(1), s.BorderColor(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(54), s.Height(35), s.Radius(8), s.Padding(8, 6), s.Background(bg), s.BorderWidth(1), s.BorderColor(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 			a.petLiveDot(on)
 			ui.Text("实时").Style(s.FontSize(11.5), s.TextColor(text), s.NoWrap(true))
@@ -1085,7 +1085,7 @@ func (a *nativeApp) petDetailPane(pet *nativePet) {
 		if listed {
 			label = "本物种已在保护白名单"
 		}
-		b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(34), s.Margin(7, 0, 0, 0), s.Radius(8), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		b := motionButton().Style(s.Width(s.Fill), s.Height(34), s.Margin(7, 0, 0, 0), s.Radius(8), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 			ui.Text(label).Style(s.FontSize(11.5), s.TextColor(a.pal.ink))
 		})
 		if !listed {

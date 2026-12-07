@@ -293,12 +293,15 @@ func (a *nativeApp) craftChip(label string, selected bool, action func()) {
 	color := a.pal.muted
 	bold := false
 	if selected {
-		background = a.pal.accentSoft
-		border = a.pal.accent
+		background = s.RGBA(0, 0, 0, 0)
+		border = s.RGBA(0, 0, 0, 0)
 		color = a.pal.accent
 		bold = true
 	}
-	b := ui.ButtonBase().Style(s.Padding(5, 9), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent))).Children(func() {
+	b := motionButton().Style(s.Padding(5, 9), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent)), s.Position(s.Relative)).Children(func() {
+		if selected {
+			a.selectionPill("craft-facility", 999, a.pal.accentSoft, selectionPillMotion, s.BorderWidth(1), s.BorderColor(a.pal.accent))
+		}
 		attrs := []s.Attr{s.FontSize(12), s.TextColor(color), s.NoWrap(true)}
 		if bold {
 			attrs = append(attrs, s.FontWeight(s.Bold))

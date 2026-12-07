@@ -316,7 +316,7 @@ func (a *nativeApp) starDetailModal() {
 			ui.Row().Style(s.Width(s.Fill), s.Height(49), s.Padding(0, 18, 0, 12), s.Align(s.Center)).Children(func() {
 				ui.Text("#"+item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
-				close := ui.ButtonBase().Style(s.Width(28), s.Height(28), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+				close := closeButton().Style(s.Width(28), s.Height(28), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 					ui.Text("×").Style(s.FontSize(18), s.TextColor(a.pal.muted))
 				})
 				close.OnClick(func() {

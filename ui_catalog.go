@@ -477,18 +477,25 @@ type catalogSegment struct {
 // catalogSegmented 是旧版 .views：surface 轨道、圆角 14、内 3px，
 // 选中项是纸白底 + accent 字 + 加粗，hover 出灰底并把字压成墨色。
 func (a *nativeApp) catalogSegmented(selected int, items []catalogSegment, onSelect func(int)) {
+	group := "catalog-seg"
+	for _, item := range items {
+		group += "|" + item.Label
+	}
 	ui.Row().Style(s.Background(a.pal.surface), s.Radius(14), s.Padding(3), s.Gap(3), s.Align(s.Center)).Children(func() {
 		for i := range items {
 			index := i
 			item := items[index]
 			active := selected == index
-			attrs := []s.Attr{s.Height(30), s.Padding(0, 11), s.Radius(9), s.Align(s.Center), s.Gap(4)}
+			attrs := []s.Attr{s.Height(30), s.Padding(0, 11), s.Radius(9), s.Align(s.Center), s.Gap(4), s.Position(s.Relative)}
 			if active {
-				attrs = append(attrs, s.Background(a.pal.paper))
+				attrs = append(attrs, s.Background(s.RGBA(0, 0, 0, 0)))
 			} else {
 				attrs = append(attrs, s.Hover(s.Background(a.pal.hover)))
 			}
-			b := ui.ButtonBase().Style(attrs...).Children(func() {
+			b := motionButton().Style(attrs...).Children(func() {
+				if active {
+					a.selectionPill(group, 9, a.pal.paper, selectionPillMotion)
+				}
 				labelColor := a.pal.muted
 				if active {
 					labelColor = a.pal.accent
@@ -655,7 +662,7 @@ func (a *nativeApp) catalogFacetButton(name, values string, active bool) {
 		border = a.pal.accent
 		text = a.pal.accent
 	}
-	b := ui.ButtonBase().Style(s.Height(34), s.Padding(7, 11), s.Radius(8), s.BorderWidth(1), s.BorderColor(border), s.Background(bg), s.Align(s.Center), s.Gap(8), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Height(34), s.Padding(7, 11), s.Radius(8), s.BorderWidth(1), s.BorderColor(border), s.Background(bg), s.Align(s.Center), s.Gap(8), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(name).Style(s.FontSize(13), s.TextColor(text), s.NoWrap(true))
 		if values != "" {
 			ui.Text(values).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(text), s.NoWrap(true))
@@ -674,7 +681,7 @@ func (a *nativeApp) catalogMoreButton() {
 	if open {
 		label = "收起筛选"
 	}
-	b := ui.ButtonBase().Style(s.Height(34), s.Padding(7, 11), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Gap(7), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Height(34), s.Padding(7, 11), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Gap(7), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 		a.catalogChevron(open)
 	})
@@ -710,7 +717,7 @@ func (a *nativeApp) catalogChevron(open bool) {
 
 // catalogQuietButton 是旧版 .quiet：透明底透明边、muted 字、padding 8/11、hover 出灰底。
 func (a *nativeApp) catalogQuietButton(label string, action func()) {
-	b := ui.ButtonBase().Style(s.Height(34), s.Padding(0, 11), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Height(34), s.Padding(0, 11), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.muted))
 	})
 	b.OnClick(func() {
@@ -721,7 +728,7 @@ func (a *nativeApp) catalogQuietButton(label string, action func()) {
 // catalogOutlineButton 是旧版 .outline：白底细边、墨色字；带 icon 的按钮把图标画出来，
 // 不依赖字体里有没有 ☷ 这类符号。
 func (a *nativeApp) catalogOutlineButton(label string, icon func(), action func()) {
-	b := ui.ButtonBase().Style(s.Height(34), s.Padding(0, 11), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Gap(7), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Height(34), s.Padding(0, 11), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Gap(7), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		if icon != nil {
 			icon()
 		}
@@ -734,7 +741,7 @@ func (a *nativeApp) catalogOutlineButton(label string, icon func(), action func(
 
 // catalogDirectionButton 是旧版 .outline.direction：36 宽、34 高的方形描边按钮。
 func (a *nativeApp) catalogDirectionButton(label string, action func()) {
-	b := ui.ButtonBase().Style(s.Width(36), s.Height(34), s.Padding(0), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(36), s.Height(34), s.Padding(0), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.NoWrap(true))
 	})
 	b.OnClick(func() {

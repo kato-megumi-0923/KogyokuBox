@@ -482,7 +482,7 @@ func (a *nativeApp) capturePointList(item *nativeCatalogItem, group nativeCaptur
 			label = "收起点位"
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Margin(10, 0, 0, 0)).Children(func() {
-			more := ui.ButtonBase().Style(s.Padding(5, 12), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			more := motionButton().Style(s.Padding(5, 12), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 				ui.Text(label).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
 			more.OnClick(func() {

@@ -224,7 +224,8 @@ func (a *nativeApp) catalogCloseButton(action func()) {
 	btn := ui.ButtonBase().Style(s.Width(32), s.Height(32), s.Radius(16),
 		s.Background(s.RGBA(128, 128, 128, 0.11)),
 		s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18))),
-		s.Pressed(s.Background(s.RGBA(128, 128, 128, 0.24))))
+		s.Pressed(s.Background(s.RGBA(128, 128, 128, 0.24)), s.Scale(0.88)),
+		ui.Animate(buttonPressMotion))
 	btn.Draw(func(p *ui.Painter, r ui.Rect) {
 		p.Fill(r, s.RGBA(0, 0, 0, 0), 0)
 		a.drawCloseCross(p, r)
@@ -286,7 +287,7 @@ func (a *nativeApp) checkboxGlyph(on bool) {
 // catalogPrimaryButton 是旧版 .primary：padding 10/15、accent-fill 底、白字 600，
 // hover 压深到 --accent-hover #922437。
 func (a *nativeApp) catalogPrimaryButton(label string, action func()) {
-	b := ui.ButtonBase().Style(s.Height(38), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Hover(s.Background(s.Hex("#922437")))).Children(func() {
+	b := motionButton().Style(s.Height(38), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Hover(s.Background(s.Hex("#922437")))).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 	})
 	b.OnClick(func() {
@@ -419,7 +420,7 @@ func (a *nativeApp) catalogSwitch(on *bool) {
 // catalogArrowButton 是旧版 .settings-action：透明底、无边框、accent 字色的 ↑ / ↓；
 // 禁用时沿用旧版 button:disabled 的 opacity .35，不是换色。
 func (a *nativeApp) catalogArrowButton(label, tip string, disabled bool, action func()) {
-	b := ui.ButtonBase().Style(s.Width(32), s.Height(30), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(32), s.Height(30), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		text := ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.accent))
 		if disabled {
 			text.Style(ui.LiveOpacity(0.35))
