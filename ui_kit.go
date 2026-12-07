@@ -41,6 +41,27 @@ var settingsSegmentMotion = ui.Animation{
 	Ease:     ui.CubicBezier(.22, .8, .24, 1),
 }
 
+// main 的下拉弹层：240ms ease-out，opacity 0 → 1，位移 8px、
+// scale .97 → 1；向下弹从 -8px 起，向上弹从 +8px 起，原点贴住触发按钮。
+var popoverMotion = &ui.Transition{
+	Animation: ui.Animation{Duration: 240 * time.Millisecond, Ease: ui.EaseOut},
+}
+
+func popoverEnter(up bool) []s.Attr {
+	travel := float32(-8)
+	origin := float32(0)
+	if up {
+		travel = 8
+		origin = 1
+	}
+	return []s.Attr{
+		ui.Animate(popoverMotion),
+		s.Origin(0.5, origin),
+		s.Enter(s.Opacity(0), s.Translate(0, travel), s.Scale(0.97)),
+		s.Exit(s.Opacity(0), s.Translate(0, travel), s.Scale(0.97)),
+	}
+}
+
 type selectionPillKey string
 
 func (a *nativeApp) selectionPill(key string, radius float32, color s.Color, motion ui.Animation, extra ...s.Attr) ui.Element {

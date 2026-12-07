@@ -302,7 +302,7 @@ func (a *nativeApp) craftTierMenu() {
 		a.craft.tierOpen = open.Get()
 	})
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
-		panel.Style(s.Width(width))
+		panel.Style(append([]s.Attr{s.Width(width)}, popoverEnter(false)...)...).Label("craft-tier-popover")
 		ui.Column().Style(s.Width(width), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)})).Children(func() {
 			for _, option := range options {
 				value := option

@@ -718,7 +718,7 @@ func (a *nativeApp) petToolbarPopover(key string, width, panelWidth, height floa
 	ui.PopoverBase(trigger, poppedSig, func(panel ui.Element) {
 		panelWidth = max32(panelWidth, width)
 		viewHeight := min32(height, 240)
-		panel.Style(s.Width(panelWidth))
+		panel.Style(append([]s.Attr{s.Width(panelWidth)}, popoverEnter(false)...)...).Label("pet-toolbar-popover")
 		ui.Column().Style(s.Width(panelWidth), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)})).Children(func() {
 			ui.ScrollView().Style(s.Width(panelWidth-10), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
 				ui.Column().Style(s.Width(panelWidth-10), s.Height(height), s.Gap(1)).Children(func() {

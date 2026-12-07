@@ -455,7 +455,7 @@ func (a *nativeApp) petFilterMenu(key string, width, height float32, summary str
 		if viewHeight > 240 {
 			viewHeight = 240
 		}
-		panel.Style(s.Width(width))
+		panel.Style(append([]s.Attr{s.Width(width)}, popoverEnter(false)...)...).Label("pet-filter-popover")
 		ui.Column().Style(s.Width(width), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)})).Children(func() {
 			ui.ScrollView().Style(s.Width(width-10), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
 				ui.Column().Style(s.Width(width-10), s.Height(height), s.Gap(1)).Children(rows)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -129,6 +130,30 @@ func TestCollapsedPetListKeepsDetailClosed(t *testing.T) {
 	}
 	if _, ok := tt.Find("pets-detail-panel"); ok {
 		t.Fatal("collapsed detail pane appeared after clicking a list row")
+	}
+}
+
+// 工具条下拉必须照 main 播放入场：240ms 后落定。
+func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
+	app.loadLocalData()
+	app.petsState.filterDraft = app.petsState.filter.clone()
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+	if err := tt.Click("全部元素"); err != nil {
+		t.Fatalf("open element menu: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.Find("pet-toolbar-popover"); !ok {
+		t.Fatal("element menu did not open")
+	}
+	if !tt.Animating() {
+		t.Fatal("element menu opened without enter motion")
+	}
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if tt.Animating() {
+		t.Fatal("element menu is still animating after 240ms")
 	}
 }
 
