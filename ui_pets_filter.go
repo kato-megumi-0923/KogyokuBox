@@ -481,28 +481,14 @@ func (a *nativeApp) petFilterMenu(key string, width, height float32, summary str
 		// TODO(mygo 1.0): .Background(a.pal.paper) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		// TODO(mygo 1.0): .Border(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(width), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)})).Children(func() {
-			ui.List(a.petFilterListState(key), 1, func(int) {
+			ui.ScrollView().Style(s.Width(width-10), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
 				ui.Column().Style(s.Width(width-10), s.Height(height), s.Gap(1)).Children(rows)
-			}).Style(s.Height(viewHeight))
+			})
 		})
 	})
 	if !popped && a.petsState.filterDraft.Open == key {
 		a.petsState.filterDraft.Open = ""
 	}
-}
-
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-// petFilterListState 让每个选择弹层有自己的滚动位置，重建弹层时不丢。
-func (a *nativeApp) petFilterListState(key string) *ui.ListState {
-	if a.petsState.menus == nil {
-		a.petsState.menus = map[string]*ui.ListState{}
-	}
-	state := a.petsState.menus[key]
-	if state == nil {
-		state = &ui.ListState{}
-		a.petsState.menus[key] = state
-	}
-	return state
 }
 
 // petFilterOptionRow 是一整行可点的选择项：左侧方框或圆环，选中整行浅粉底 + 红字。

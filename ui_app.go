@@ -42,8 +42,6 @@ type nativeStorageState struct {
 	mode       int
 	selected   string
 	detailOpen bool
-	grid       ui.GridState
-	list       ui.ListState
 }
 
 // TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
@@ -55,8 +53,6 @@ type nativeCraftState struct {
 	mode       int
 	selected   string
 	detailOpen bool
-	grid       ui.GridState
-	list       ui.ListState
 }
 
 // nativeCatalogFacet 是「配置筛选」里的一行：显示哪个 facet、是否展示。
@@ -90,7 +86,6 @@ type nativeCatalogState struct {
 	filterDraft    map[string]bool
 	filterDraftAll bool
 	filterQuery    string
-	filterList     ui.ListState
 
 	// 配置筛选弹窗草稿
 	configOpen  bool
@@ -127,7 +122,6 @@ type nativePetsState struct {
 	detailOpen  bool
 	filter      filterState
 	filterDraft filterState
-	menus       map[string]*ui.ListState
 	sections    map[string]bool
 	collection  collectionView
 }
@@ -153,7 +147,6 @@ type nativePetsOptionsState struct {
 type nativeHomeState struct {
 	tab            int
 	query          string
-	list           ui.ListState
 	foodFilter     int
 	tier           string
 	sortKey        string
