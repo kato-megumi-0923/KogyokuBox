@@ -483,7 +483,11 @@ func (a *nativeApp) view() {
 	// 外壳固定，页面层只按 page 重建；页内数据仍由 rev 重建。
 	// 这样切页时旧页能按 s.Exit 退场、新页按 s.Enter 入场，筛选和搜索不会重播转场。
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
-		ui.DynamicOn(a.page.Get, func(_ nativePage) { a.topBar() })
+		ui.Dynamic(func() {
+			_ = a.page.Get()
+			_ = a.rev.Get()
+			a.topBar()
+		})
 		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).ChildExit(s.Dynamic(func() s.Attr {
 			// 旧页往新页来的反方向退场，方向按真正切页的那一刻算。
 			dir := a.pageDirection
