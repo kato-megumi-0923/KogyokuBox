@@ -247,8 +247,10 @@ func (a *nativeApp) petsPage() {
 }
 
 func (a *nativeApp) petsToolbar() {
+	c := ui.Current()
+	toolbarWidth := c.Size().Get().Width - 84
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+		ui.Row().Style(s.Width(toolbarWidth), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 			querySig := ui.NewSignal(a.petsState.query)
 			ui.SearchField(querySig).Placeholder("搜索名称、编号或词条").Style(s.Width(204), s.Height(35), s.FontSize(11.5))
 			ui.Effect(func() {

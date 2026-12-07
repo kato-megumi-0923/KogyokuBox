@@ -46,6 +46,7 @@ func (a *nativeApp) openSettings() {
 	a.settingsError = ""
 	a.refreshSettingsStatus()
 	a.settingsOpen.Set(true)
+	a.invalidate()
 }
 
 // refreshSettingsStatus 与 main 的「重新检测」走同一个 Go 入口，检测完顺手

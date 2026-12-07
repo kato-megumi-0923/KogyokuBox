@@ -388,6 +388,12 @@ func nativeTheme(p nativePalette, dark bool) *ui.Theme {
 func (a *nativeApp) view() {
 	c := ui.Current()
 	a.viewportHeight = c.Size().Get().Height
+	// 1.0 的视图只运行一次：窗口尺寸变化时按新宽度重建，卡片列数和详情栏才会跟着走。
+	ui.Watch(func() float32 { return c.Size().Get().Width }, func(w, prev float32) {
+		if w != prev {
+			a.invalidate()
+		}
+	})
 	dark := c.Theme() != nil && c.Theme().Dark
 	a.dark = dark
 	a.pal = nativePaletteFor(dark)
@@ -398,53 +404,57 @@ func (a *nativeApp) view() {
 		a.startLiveWatcher()
 	}
 
-	ui.DialogBase(a.petsState.filterOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-		a.petFilterPage(panel)
-	})
-	ui.DialogBase(a.catalogState.filterOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-		a.catalogFilterDialog(panel)
-	})
-	ui.DialogBase(a.catalogState.configOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-		a.catalogConfigDialog(panel)
-	})
-	ui.DialogBase(a.catalogState.detailOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-		a.catalogDetailDialog(panel)
-	})
-	ui.DialogBase(a.catalogState.mapOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-		a.catalogMapDialog(panel)
-	})
-	ui.DialogBase(a.petsOptions.open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-		a.petOptionsPage(panel)
-	})
+	ui.Dynamic(func() {
+		_ = a.rev.Get()
 
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
-		ui.DynamicOn(a.page.Get, func(_ nativePage) { a.topBar() })
-		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-			ui.DynamicOn(func() [2]int { return [2]int{int(a.page.Get()), a.rev.Get()} }, func(key [2]int) {
-				switch nativePage(key[0]) {
-				case nativePagePets:
-					a.petsPage()
-				case nativePageCatalog:
-					a.catalogPage()
-				case nativePageHome:
-					a.homePage()
-				case nativePageCraft:
-					a.craftPage()
-				case nativePageStorage:
-					a.storagePage()
-				}
+		ui.DialogBase(a.petsState.filterOpen, func(backdrop, panel ui.Element) {
+			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+			a.petFilterPage(panel)
+		})
+		ui.DialogBase(a.catalogState.filterOpen, func(backdrop, panel ui.Element) {
+			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+			a.catalogFilterDialog(panel)
+		})
+		ui.DialogBase(a.catalogState.configOpen, func(backdrop, panel ui.Element) {
+			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+			a.catalogConfigDialog(panel)
+		})
+		ui.DialogBase(a.catalogState.detailOpen, func(backdrop, panel ui.Element) {
+			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+			a.catalogDetailDialog(panel)
+		})
+		ui.DialogBase(a.catalogState.mapOpen, func(backdrop, panel ui.Element) {
+			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+			a.catalogMapDialog(panel)
+		})
+		ui.DialogBase(a.petsOptions.open, func(backdrop, panel ui.Element) {
+			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
+			a.petOptionsPage(panel)
+		})
+
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
+			ui.DynamicOn(a.page.Get, func(_ nativePage) { a.topBar() })
+			ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
+				ui.DynamicOn(func() [2]int { return [2]int{int(a.page.Get()), a.rev.Get()} }, func(key [2]int) {
+					switch nativePage(key[0]) {
+					case nativePagePets:
+						a.petsPage()
+					case nativePageCatalog:
+						a.catalogPage()
+					case nativePageHome:
+						a.homePage()
+					case nativePageCraft:
+						a.craftPage()
+					case nativePageStorage:
+						a.storagePage()
+					}
+				})
 			})
 		})
+		a.settingsModal()
+		a.updateModal()
+		a.starDetailModal()
 	})
-	a.settingsModal()
-	a.updateModal()
-	a.starDetailModal()
 }
 
 // invalidate 让当前页整页重建：1.0 的视图只运行一次，筛选、排序这类

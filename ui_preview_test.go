@@ -462,18 +462,22 @@ func TestPreview(t *testing.T) {
 	case "settings-appearance":
 		app.openSettings()
 		app.settingsTab = settingsPageAppearance
+		app.invalidate()
 		tt.Frame()
 	case "settings-icon":
 		app.openSettings()
 		app.settingsTab = settingsPageIcon
+		app.invalidate()
 		tt.Frame()
 	case "settings-about":
 		app.openSettings()
 		app.settingsTab = settingsPageAbout
+		app.invalidate()
 		tt.Frame()
 	case "settings-search":
 		app.openSettings()
 		app.settingsQuery = "主题"
+		app.invalidate()
 		tt.Frame()
 	case "craft":
 		app.setPage(nativePageCraft)
