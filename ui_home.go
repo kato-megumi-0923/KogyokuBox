@@ -48,7 +48,6 @@ func (a *nativeApp) homePage(c *ui.Context) {
 func (a *nativeApp) homeHeader(c *ui.Context) {
 	ui.Row(c).FillWidth().AlignItems(ui.End).Gap(24).Padding(8, 0, 0, 0).Children(func() {
 		ui.Column(c).Grow(1).Gap(1).Children(func() {
-			ui.Text(c, "烹饪收益").FontSize(30).Bold().LineHeight(1.2)
 			sub := "蓝色星原：旅谣 · 数据加载中…"
 			if a.homestead != nil {
 				sub = fmt.Sprintf("蓝色星原：旅谣 · %s · %d 料理 / %d 种子",

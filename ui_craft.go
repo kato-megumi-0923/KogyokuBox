@@ -201,7 +201,6 @@ func (a *nativeApp) craftEmptyNotice(c *ui.Context, message string) {
 func (a *nativeApp) craftHeader(c *ui.Context) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(24).Padding(4, 0, 0, 0).Children(func() {
 		ui.Column(c).Grow(1).Gap(4).Children(func() {
-			ui.Text(c, "加工").FontSize(26).Bold().LineHeight(1.2)
 			sub := "家园加工设施 · 数据加载中…"
 			if a.crafting != nil {
 				who := "未读到存档"

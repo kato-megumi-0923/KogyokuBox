@@ -240,7 +240,6 @@ func (a *nativeApp) petsPage(c *ui.Context) {
 					ui.Text(c, fmt.Sprintf("%d只 · %d种", len(pets), len(unique))).FontSize(11).TextColor(a.pal.muted)
 				}
 			})
-			ui.Text(c, "我的奇波").FontSize(26).Bold().LineHeight(1.1)
 			if a.pets == nil {
 				a.notice(c, "奇波数据没有载入。"+a.errorSuffix(a.petsErr))
 				return

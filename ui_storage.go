@@ -100,7 +100,6 @@ func (a *nativeApp) storagePage(c *ui.Context) {
 func (a *nativeApp) storageHeader(c *ui.Context) {
 	ui.Row(c).FillWidth().AlignItems(ui.End).Gap(24).Padding(8, 0, 0, 0).Children(func() {
 		ui.Column(c).Grow(1).Gap(4).Children(func() {
-			ui.Text(c, "仓库").FontSize(26).Bold().LineHeight(1.2)
 			sub := "读自家园存档 · 数据加载中…"
 			if a.inventory != nil {
 				sub = fmt.Sprintf("读自 %s · 家园 Lv.%d · 道具 %d 条 + 种子仓 %d 条",
