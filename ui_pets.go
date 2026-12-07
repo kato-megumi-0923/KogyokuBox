@@ -784,6 +784,7 @@ func (a *nativeApp) petHouseNav() {
 				}
 				a.petsState.box = boxes[prev]
 				a.petsState.selected = ""
+				a.invalidate()
 			}
 		})
 		ui.Box().Style(s.Grow(1)).Children(func() {
@@ -800,6 +801,7 @@ func (a *nativeApp) petHouseNav() {
 				}
 				a.petsState.box = boxes[next]
 				a.petsState.selected = ""
+				a.invalidate()
 			}
 		})
 	})
