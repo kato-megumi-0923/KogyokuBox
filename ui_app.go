@@ -259,6 +259,7 @@ type nativeApp struct {
 	pageDirection       int
 	innerDirection      int
 	petsHouseSlide      *ui.Animated
+	pinTilt             *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
 	rev                 *ui.Signal[int]
@@ -473,6 +474,13 @@ func (a *nativeApp) view() {
 	// 小屋卡片切换的动画值挂在根视图上创建，避免随页面 Dynamic 重建被回收。
 	if a.petsHouseSlide == nil {
 		a.petsHouseSlide = ui.NewAnimated(1, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
+	}
+	if a.pinTilt == nil {
+		tilt := float32(-45)
+		if a.pinned {
+			tilt = 0
+		}
+		a.pinTilt = ui.NewAnimated(tilt, ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.CubicBezier(.22, .8, .24, 1)})
 	}
 
 	// 上次退出时实时是开的：等窗口就绪后接着轮询。
@@ -712,18 +720,19 @@ func (a *nativeApp) topTab(label string, page nativePage) {
 // pinButton 照 main 的 .pin-trigger：未钉住时图钉斜放 -45°、中性色；
 // 钉住后转正、换成强调色和强调底色。状态以窗口实际返回为准。
 func (a *nativeApp) pinButton() {
+	if a.pinTilt == nil {
+		a.pinTilt = ui.NewAnimated(-45, ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.CubicBezier(.22, .8, .24, 1)})
+	}
 	color := a.pal.muted
 	background := s.Transparent
 	hover := a.pal.hover
-	angle := float32(-45)
 	if a.pinned {
 		color = a.pal.accent
 		background = a.pal.accentSoft
 		hover = a.pal.accentSoft
-		angle = 0
 	}
 	b := motionButton().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(background), s.Hover(s.Background(hover))).Children(func() {
-		ui.Icon(iconPin).Style(s.Width(17), s.Height(17), s.TextColor(color), s.Rotate(angle))
+		ui.Icon(iconPin).Style(s.Width(17), s.Height(17), s.TextColor(color), s.Rotate(a.pinTilt.Get()))
 	})
 	b.Label("窗口置顶")
 	b.OnClick(func() {
@@ -734,6 +743,11 @@ func (a *nativeApp) pinButton() {
 			actual = a.win.IsAlwaysOnTop()
 		}
 		a.pinned = actual
+		if actual {
+			a.pinTilt.Set(0)
+		} else {
+			a.pinTilt.Set(-45)
+		}
 		if err := writeAlwaysOnTop(actual); err != nil {
 			log.Printf("无法保存置顶状态：%v", err)
 		}

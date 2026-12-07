@@ -602,6 +602,7 @@ func TestPreview(t *testing.T) {
 		if err := tt.Click("窗口置顶"); err != nil {
 			t.Fatal(err)
 		}
+		tt.Advance(200 * time.Millisecond)
 		tt.Frame()
 	case "settings-data":
 		app.openSettings()
