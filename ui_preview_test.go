@@ -65,6 +65,22 @@ func TestPreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
+	case "pets-house-all":
+		tt.Frame()
+		if err := tt.Click("主力 · 19/30"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if err := tt.Click("全部小屋"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if app.petsState.box != "" {
+			t.Fatalf("切到全部小屋后 box = %q, want empty", app.petsState.box)
+		}
+		if got := len(app.filteredPets()); got != 473 {
+			t.Fatalf("全部小屋数量 = %d, want 473", got)
+		}
 	case "pets-live":
 		app.petsState.live = true
 		tt.Frame()
@@ -480,6 +496,28 @@ func TestPreview(t *testing.T) {
 		app.settingsQuery = "主题"
 		app.invalidate()
 		tt.Frame()
+	case "settings-click-appearance":
+		app.openSettings()
+		tt.Frame()
+		if err := tt.Click("外观"); err != nil {
+			t.Fatalf("click 外观: %v", err)
+		}
+		tt.Frame()
+		if app.settingsTab != settingsPageAppearance {
+			t.Fatalf("点外观后 tab = %q, want %q", app.settingsTab, settingsPageAppearance)
+		}
+	case "settings-theme-dark":
+		app.openSettings()
+		app.settingsTab = settingsPageAppearance
+		app.invalidate()
+		tt.Frame()
+		if err := tt.Click("深色"); err != nil {
+			t.Fatalf("click 深色: %v", err)
+		}
+		tt.Frame()
+		if app.settings.Theme != "dark" {
+			t.Fatalf("点深色后 theme = %q, want dark", app.settings.Theme)
+		}
 	case "craft":
 		app.setPage(nativePageCraft)
 		tt.Frame()
