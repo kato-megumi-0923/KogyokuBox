@@ -421,7 +421,10 @@ func (a *nativeApp) homeIncomeToolbar(rightWidth float32) {
 		ui.Row().Style(s.Gap(6)).Children(func() {
 			for i, label := range []string{"全部料理", "纯种植", "含辅助料", "库存可做"} {
 				index := i
-				a.cookChip(label, a.homeState.foodFilter == index, func() { a.homeState.foodFilter = index })
+				a.cookChip(label, a.homeState.foodFilter == index, func() {
+					a.homeState.foodFilter = index
+					a.invalidate()
+				})
 			}
 		})
 		ui.Box().Style(s.Grow(1))
@@ -435,6 +438,7 @@ func (a *nativeApp) homeIncomeToolbar(rightWidth float32) {
 			ui.Effect(func() {
 				if v := querySig.Get(); v != a.homeState.query {
 					a.homeState.query = v
+					a.invalidate()
 				}
 			})
 
@@ -459,6 +463,7 @@ func (a *nativeApp) incomeTierSelect() {
 	ui.Effect(func() {
 		if v := tierSig.Get(); v != a.homeState.tier {
 			a.homeState.tier = v
+			a.invalidate()
 		}
 	})
 }
@@ -561,6 +566,7 @@ func (a *nativeApp) sortHeader(label string, width float32, right bool, key stri
 				a.homeState.sortKey = key
 				a.homeState.sortDesc = true
 			}
+			a.invalidate()
 		})
 	}
 }
@@ -650,6 +656,7 @@ func (a *nativeApp) foodRow(row *cookFoodRow, nameWidth, priceWidth, plotWidth, 
 		a.homeState.selected = row.Food.ID
 		a.homeState.crafts = 10
 		a.homeState.deduct = true
+		a.invalidate()
 	})
 }
 
@@ -706,6 +713,7 @@ func (a *nativeApp) dishPanel(row *cookFoodRow, width, maxHeight float32) {
 				})
 				b.OnClick(func() {
 					a.homeState.selected = ""
+					a.invalidate()
 				})
 			})
 			ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16, 18, 16), s.Gap(12)).Children(func() {
@@ -1186,10 +1194,18 @@ func (a *nativeApp) homePlan() {
 				ui.Checkbox(auxSig, "允许缺辅助料")
 				ui.Checkbox(boostSig, "只看行情加成")
 				ui.Effect(func() {
-					a.homeState.planUseStock = stockSig.Get()
-					a.homeState.planShopSeeds = seedSig.Get()
-					a.homeState.planAllowAux = auxSig.Get()
-					a.homeState.planBoosted = boostSig.Get()
+					useStock := stockSig.Get()
+					shopSeeds := seedSig.Get()
+					allowAux := auxSig.Get()
+					boosted := boostSig.Get()
+					if useStock != a.homeState.planUseStock || shopSeeds != a.homeState.planShopSeeds ||
+						allowAux != a.homeState.planAllowAux || boosted != a.homeState.planBoosted {
+						a.homeState.planUseStock = useStock
+						a.homeState.planShopSeeds = shopSeeds
+						a.homeState.planAllowAux = allowAux
+						a.homeState.planBoosted = boosted
+						a.invalidate()
+					}
 				})
 				// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Textf("%d 种料理 · %d 种种子", len(plan.Dishes), len(plan.Plants)).
@@ -1307,6 +1323,7 @@ func (a *nativeApp) marketStrip() {
 			a.settings.TomorrowTags = nil
 			a.homeState.onlinePrices = nil
 			a.saveCookSettings()
+			a.invalidate()
 		})
 	})
 }
@@ -1366,6 +1383,7 @@ func (a *nativeApp) syncMarket() {
 	result, err := (InventoryService{}).SyncOnlineMarket()
 	if err != nil {
 		a.homeState.noticeText = "行情同步失败：" + err.Error()
+		a.invalidate()
 		return
 	}
 	if result.DefaultMult <= 0 {
@@ -1386,6 +1404,7 @@ func (a *nativeApp) syncMarket() {
 	a.homeState.onlinePrices = result.ItemPrices
 	a.homeState.noticeText = fmt.Sprintf("已同步 %s：%s（×%.2f）", result.Date, strings.Join(tags, "、"), result.DefaultMult)
 	a.saveCookSettings()
+	a.invalidate()
 }
 
 func (a *nativeApp) planDishPanel(plan *cookPlan, width float32) {

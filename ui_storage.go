@@ -178,6 +178,7 @@ func (a *nativeApp) storageToolbar() {
 			ui.Row().Style(s.Gap(6)).Children(func() {
 				a.storageChip("全部 "+a.fmtCount(a.totalStorageCount()), a.storage.group == "" || a.storage.group == "all", func() {
 					a.storage.group = "all"
+					a.invalidate()
 				})
 				for _, group := range nativeStorageGroupOrder {
 					count, ok := a.storageGroups[group]
@@ -187,6 +188,7 @@ func (a *nativeApp) storageToolbar() {
 					g := group
 					a.storageChip(group+" "+a.fmtCount(count), a.storage.group == g, func() {
 						a.storage.group = g
+						a.invalidate()
 					})
 				}
 			})

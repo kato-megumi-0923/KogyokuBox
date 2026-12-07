@@ -167,6 +167,7 @@ func (a *nativeApp) filterBar(groups []filterGroup, state *filterState) {
 		if state.activeCount() > 0 {
 			ui.Button("清除筛选").OnClick(func() {
 				state.clear()
+				a.invalidate()
 			})
 		}
 	})
@@ -213,6 +214,7 @@ func (a *nativeApp) filterChip(group filterGroup, state *filterState) {
 		} else {
 			state.Open = group.Key
 		}
+		a.invalidate()
 	})
 }
 

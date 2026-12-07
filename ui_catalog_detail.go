@@ -144,6 +144,7 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 				node.Style(s.Hover(s.Background(a.pal.hover)))
 				node.OnClick(func() {
 					a.catalogState.selected = art.ID
+					a.invalidate()
 				})
 			}
 			if index == len(chain)-1 {

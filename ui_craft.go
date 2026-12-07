@@ -210,6 +210,7 @@ func (a *nativeApp) craftHeader() {
 		ui.Effect(func() {
 			if v := querySig.Get(); v != a.craft.query {
 				a.craft.query = v
+				a.invalidate()
 			}
 		})
 	})
@@ -275,11 +276,13 @@ func (a *nativeApp) craftToolbar() {
 			ui.Row().Style(s.Gap(6)).Children(func() {
 				a.craftChip("全部设施 "+fmt.Sprint(len(a.itemsOrEmpty())), a.craft.facility == "" || a.craft.facility == "all" || a.craft.facility == "全部设施", func() {
 					a.craft.facility = "all"
+					a.invalidate()
 				})
 				for _, facility := range a.craftFacilityCounts() {
 					f := facility
 					a.craftChip(fmt.Sprintf("%s %d", f.Name, f.Count), a.craft.facility == f.Name, func() {
 						a.craft.facility = f.Name
+						a.invalidate()
 					})
 				}
 			})
@@ -292,6 +295,7 @@ func (a *nativeApp) craftToolbar() {
 			ui.Effect(func() {
 				if v := tierSig.Get(); v != a.craft.tier {
 					a.craft.tier = v
+					a.invalidate()
 				}
 			})
 		})
@@ -697,6 +701,7 @@ func (a *nativeApp) jumpCraftTarget(id string, items []*nativeCraftItem) {
 	for _, item := range items {
 		if item.ID == id {
 			a.craft.selected = id
+			a.invalidate()
 			return
 		}
 	}

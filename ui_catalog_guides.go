@@ -40,9 +40,12 @@ func (a *nativeApp) catalogGuideContent() {
 	ui.ScrollView().Style(s.Grow(1)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(14), s.Padding(16, 0, 36, 0)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
-				a.catalogSegmented(&a.catalogState.guideTab, []catalogSegment{
+				a.catalogSegmented(a.catalogState.guideTab, []catalogSegment{
 					{Label: a.guides.Homestead.Title},
 					{Label: a.guideRanchLabel()},
+				}, func(i int) {
+					a.catalogState.guideTab = i
+					a.invalidate()
 				})
 				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if status := a.guideHomeStatus(); status != "" {
@@ -512,6 +515,7 @@ func (a *nativeApp) guideJobReference(job nativeHomesteadJob, owned map[int]int)
 			a.catalogState.guideOpen = map[string]bool{}
 		}
 		a.catalogState.guideOpen[key] = !open
+		a.invalidate()
 	})
 	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if open {
@@ -606,6 +610,7 @@ func (a *nativeApp) guideCandidates(job nativeHomesteadJob) {
 					a.catalogState.guideTarget = map[int]int{}
 				}
 				a.catalogState.guideTarget[job.LaborID] = candidate.ID
+				a.invalidate()
 				break
 			}
 		}

@@ -498,6 +498,7 @@ func (a *nativeApp) capturePointList(item *nativeCatalogItem, group nativeCaptur
 					a.catalogState.captureExpanded = map[string]bool{}
 				}
 				a.catalogState.captureExpanded[key] = !expanded
+				a.invalidate()
 			})
 		})
 	}

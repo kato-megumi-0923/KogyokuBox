@@ -454,8 +454,11 @@ func (a *nativeApp) catalogPage() {
 // catalogHero 是图鉴首行：三个分区 tab，右侧是资料版本号。旧版没有大标题。
 func (a *nativeApp) catalogHero() {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
-		a.catalogSegmented(&a.catalogState.subview, []catalogSegment{
+		a.catalogSegmented(a.catalogState.subview, []catalogSegment{
 			{Label: "奇波一览"}, {Label: "属性克制"}, {Label: "家园配置"},
+		}, func(i int) {
+			a.catalogState.subview = i
+			a.invalidate()
 		})
 		ui.Box().Style(s.Grow(1))
 		version := "图鉴数据 · web/data/catalog.json"
@@ -474,13 +477,13 @@ type catalogSegment struct {
 
 // catalogSegmented 是旧版 .views：surface 轨道、圆角 14、内 3px，
 // 选中项是纸白底 + accent 字 + 加粗，hover 出灰底并把字压成墨色。
-func (a *nativeApp) catalogSegmented(selected *int, items []catalogSegment) {
+func (a *nativeApp) catalogSegmented(selected int, items []catalogSegment, onSelect func(int)) {
 	// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Background(a.pal.surface), s.Radius(14), s.Padding(3), s.Gap(3), s.Align(s.Center)).Children(func() {
 		for i := range items {
 			index := i
 			item := items[index]
-			active := *selected == index
+			active := selected == index
 			attrs := []s.Attr{s.Height(30), s.Padding(0, 11), s.Radius(9), s.Align(s.Center), s.Gap(4)}
 			if active {
 				attrs = append(attrs, s.Background(a.pal.paper))
@@ -509,7 +512,7 @@ func (a *nativeApp) catalogSegmented(selected *int, items []catalogSegment) {
 			})
 			// TODO(mygo 1.0): this handler changes *selected, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			b.OnClick(func() {
-				*selected = index
+				onSelect(index)
 			})
 		}
 	})
@@ -629,6 +632,7 @@ func (a *nativeApp) catalogFilterCard() {
 				ui.Effect(func() {
 					if v := querySig.Get(); v != a.catalogState.query {
 						a.catalogState.query = v
+						a.invalidate()
 					}
 				})
 				a.catalogQuietButton("重置", func() {
@@ -640,6 +644,7 @@ func (a *nativeApp) catalogFilterCard() {
 					a.catalogState.sortScope = "自动"
 					a.catalogState.descending = false
 					a.catalogState.scope = "全部"
+					a.invalidate()
 				})
 				a.catalogOutlineButton("配置筛选", a.catalogTrigramIcon, func() { a.catalogState.configOpen.Set(true) })
 			})
@@ -690,6 +695,7 @@ func (a *nativeApp) catalogMoreButton() {
 	})
 	b.OnClick(func() {
 		a.catalogState.showMore = !open
+		a.invalidate()
 	})
 }
 
@@ -808,11 +814,13 @@ func (a *nativeApp) catalogResultBar(found int) {
 		ui.Text("奇波一览").Style(s.FontSize(22), s.FontWeight(s.Bold), s.NoWrap(true))
 		// TODO(mygo 1.0): .TextColor(a.pal.muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Textf("%d / %d 只", found, scopeTotal).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
-		a.catalogSegmented(&scopeIndex, scopeItems)
+		a.catalogSegmented(scopeIndex, scopeItems, func(i int) {
+			a.catalogState.scope = nativeCatalogScopes[i]
+			a.invalidate()
+		})
 		if !available {
 			scopeIndex = 0
 		}
-		a.catalogState.scope = nativeCatalogScopes[scopeIndex]
 
 		ui.Box().Style(s.Grow(1))
 
@@ -824,11 +832,13 @@ func (a *nativeApp) catalogResultBar(found int) {
 		ui.Effect(func() {
 			if v := strengthSig.Get(); v != a.catalogState.strength {
 				a.catalogState.strength = v
+				a.invalidate()
 			}
 		})
 		ui.Effect(func() {
 			if v := sortKeySig.Get(); v != a.catalogState.sortKey {
 				a.catalogState.sortKey = v
+				a.invalidate()
 			}
 		})
 		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
@@ -842,6 +852,7 @@ func (a *nativeApp) catalogResultBar(found int) {
 			ui.Effect(func() {
 				if v := sortScopeSig.Get(); v != a.catalogState.sortScope {
 					a.catalogState.sortScope = v
+					a.invalidate()
 				}
 			})
 		}
@@ -855,8 +866,14 @@ func (a *nativeApp) catalogResultBar(found int) {
 		if a.catalogState.descending {
 			arrow = "↓"
 		}
-		a.catalogDirectionButton(arrow, func() { a.catalogState.descending = !a.catalogState.descending })
-		a.catalogSegmented(&a.catalogState.view, []catalogSegment{{Label: "卡片"}, {Label: "列表"}})
+		a.catalogDirectionButton(arrow, func() {
+			a.catalogState.descending = !a.catalogState.descending
+			a.invalidate()
+		})
+		a.catalogSegmented(a.catalogState.view, []catalogSegment{{Label: "卡片"}, {Label: "列表"}}, func(i int) {
+			a.catalogState.view = i
+			a.invalidate()
+		})
 	})
 }
 

@@ -91,6 +91,7 @@ func (a *nativeApp) petOptionsSidebar() {
 		ui.Effect(func() {
 			if v := querySig.Get(); v != st.query {
 				st.query = v
+				a.invalidate()
 			}
 		})
 
@@ -121,6 +122,7 @@ func (a *nativeApp) petOptionsSidebar() {
 				item.OnClick(func() {
 					st.tab = key
 					st.query = ""
+					a.invalidate()
 				})
 			}
 		})
@@ -171,6 +173,7 @@ func (a *nativeApp) petOptionsFooter() {
 		})
 		reset.OnClick(func() {
 			a.petOptionsResetDraft()
+			a.invalidate()
 		})
 
 		// TODO(mygo 1.0): .Background(a.pal.accentFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
@@ -180,6 +183,7 @@ func (a *nativeApp) petOptionsFooter() {
 		})
 		save.OnClick(func() {
 			a.petOptionsSave()
+			a.invalidate()
 		})
 	})
 }
@@ -237,6 +241,7 @@ func (a *nativeApp) optSwitch(on *bool) {
 	})
 	track.OnClick(func() {
 		*on = !value
+		a.invalidate()
 	})
 }
 
@@ -263,6 +268,7 @@ func (a *nativeApp) optSegmented(labels []string, selected *int) {
 			})
 			seg.OnClick(func() {
 				*selected = index
+				a.invalidate()
 			})
 		}
 	})
@@ -275,6 +281,7 @@ func (a *nativeApp) optNumber(text *string) {
 	ui.Effect(func() {
 		if v := sig.Get(); v != *text {
 			*text = v
+			a.invalidate()
 		}
 	})
 }
@@ -420,6 +427,7 @@ func (a *nativeApp) optSummaryCard(force bool) {
 		// TODO(mygo 1.0): this handler changes st.summaryOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		head.OnClick(func() {
 			st.summaryOpen = !st.summaryOpen
+			a.invalidate()
 		})
 		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if st.summaryOpen {
@@ -492,6 +500,7 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 			ui.Effect(func() {
 				if v := speciesSig.Get(); v != st.speciesQuery {
 					st.speciesQuery = v
+					a.invalidate()
 				}
 			})
 		})
@@ -525,6 +534,7 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 						row.OnClick(func() {
 							st.whitelist = append(st.whitelist, id)
 							st.speciesQuery = ""
+							a.invalidate()
 						})
 					}
 				}
@@ -553,6 +563,7 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 							})
 							remove.OnClick(func() {
 								st.removeWhitelist(species)
+								a.invalidate()
 							})
 						})
 						_ = chip

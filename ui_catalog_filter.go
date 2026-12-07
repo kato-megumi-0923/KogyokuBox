@@ -122,6 +122,7 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 			ui.Effect(func() {
 				if v := querySig.Get(); v != a.catalogState.filterQuery {
 					a.catalogState.filterQuery = v
+					a.invalidate()
 				}
 			})
 		}
@@ -159,6 +160,7 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 			// TODO(mygo 1.0): this handler changes a.catalogState.filterDraftAll, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			allRow.OnClick(func() {
 				a.catalogState.filterDraftAll = !all
+				a.invalidate()
 			})
 			if len(a.catalogState.filterDraft) <= 1 {
 				a.catalogState.filterDraftAll = false
@@ -168,6 +170,7 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 				a.catalogQuietButton("清空选择", func() {
 					a.catalogState.filterDraft = map[string]bool{}
 					a.catalogState.filterDraftAll = false
+					a.invalidate()
 				})
 				a.catalogPrimaryButton("应用筛选", func() {
 					name := a.catalogState.filterName
@@ -182,6 +185,7 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 							delete(a.catalogState.allOf, name)
 						}
 					}
+					a.invalidate()
 					a.catalogState.filterOpen.Set(false)
 				})
 			})
@@ -222,6 +226,7 @@ func (a *nativeApp) catalogFilterOptionRow(width float32, option catalogFilterOp
 		} else {
 			a.catalogState.filterDraft[value] = true
 		}
+		a.invalidate()
 	})
 }
 
@@ -263,6 +268,7 @@ func (a *nativeApp) catalogCheckbox(on *bool) {
 	// TODO(mygo 1.0): this handler changes *on, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	box.OnClick(func() {
 		*on = !value
+		a.invalidate()
 	})
 }
 
@@ -335,7 +341,6 @@ func (a *nativeApp) catalogConfigDialog(panel ui.Element) {
 						// TODO(mygo 1.0): .Background(a.pal.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Box().Style(s.Width(rowW), s.Height(1), s.Background(a.pal.line))
 					}
-					move := 0
 					ui.Row().Style(s.Width(rowW), s.Height(48), s.Padding(4, 2), s.Align(s.Center), s.Gap(10)).Children(func() {
 						// 旧版 label 占满剩余宽度：名称靠左、开关贴右，点名称也能切换。
 						// TODO(mygo 1.0): .Background(a.pal.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
@@ -345,18 +350,24 @@ func (a *nativeApp) catalogConfigDialog(panel ui.Element) {
 						// TODO(mygo 1.0): this handler changes a.catalogState.configDraft[i].Visible, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 						nameBtn.OnClick(func() {
 							a.catalogState.configDraft[i].Visible = !a.catalogState.configDraft[i].Visible
+							a.invalidate()
 						})
 						a.catalogSwitch(&a.catalogState.configDraft[i].Visible)
-						if a.catalogArrowButton("↑", "上移"+item.Name, i == 0) {
-							move = -1
-						}
-						if a.catalogArrowButton("↓", "下移"+item.Name, i == len(a.catalogState.configDraft)-1) {
-							move = 1
-						}
+						a.catalogArrowButton("↑", "上移"+item.Name, i == 0, func() {
+							if i == 0 {
+								return
+							}
+							a.catalogState.configDraft[i], a.catalogState.configDraft[i-1] = a.catalogState.configDraft[i-1], a.catalogState.configDraft[i]
+							a.invalidate()
+						})
+						a.catalogArrowButton("↓", "下移"+item.Name, i == len(a.catalogState.configDraft)-1, func() {
+							if i == len(a.catalogState.configDraft)-1 {
+								return
+							}
+							a.catalogState.configDraft[i], a.catalogState.configDraft[i+1] = a.catalogState.configDraft[i+1], a.catalogState.configDraft[i]
+							a.invalidate()
+						})
 					})
-					if move != 0 {
-						a.catalogState.configDraft[i], a.catalogState.configDraft[i+move] = a.catalogState.configDraft[i+move], a.catalogState.configDraft[i]
-					}
 				}
 			})
 		})
@@ -366,6 +377,7 @@ func (a *nativeApp) catalogConfigDialog(panel ui.Element) {
 		ui.Row().Style(s.Width(innerW), s.Height(38), s.Margin(10, 0, 0, 0), s.Align(s.Center), s.Gap(8)).Children(func() {
 			a.catalogQuietButton("恢复默认", func() {
 				a.catalogState.configDraft = defaultCatalogLayout()
+				a.invalidate()
 			})
 			ui.Box().Style(s.Grow(1))
 			a.catalogPrimaryButton("保存布局", func() {
@@ -377,6 +389,7 @@ func (a *nativeApp) catalogConfigDialog(panel ui.Element) {
 					}
 				}
 				saveCatalogLayout(a.catalogState.layout)
+				a.invalidate()
 				a.catalogState.configOpen.Set(false)
 			})
 		})
@@ -419,13 +432,14 @@ func (a *nativeApp) catalogSwitch(on *bool) {
 	})
 	b.OnClick(func() {
 		*on = !value
+		a.invalidate()
 	})
 }
 
 // catalogArrowButton 是旧版 .settings-action：透明底、无边框、accent 字色的 ↑ / ↓；
 // 禁用时沿用旧版 button:disabled 的 opacity .35，不是换色。
-func (a *nativeApp) catalogArrowButton(label, tip string, disabled bool) bool {
-	ui.ButtonBase().Style(s.Width(32), s.Height(30), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+func (a *nativeApp) catalogArrowButton(label, tip string, disabled bool, action func()) {
+	b := ui.ButtonBase().Style(s.Width(32), s.Height(30), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		// TODO(mygo 1.0): .TextColor(a.pal.accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		text := ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.accent))
 		if disabled {
@@ -434,7 +448,12 @@ func (a *nativeApp) catalogArrowButton(label, tip string, disabled bool) bool {
 		}
 	})
 	_ = tip
-	return false
+	b.OnClick(func() {
+		if disabled {
+			return
+		}
+		action()
+	})
 }
 
 func lowerTrim(text string) string {

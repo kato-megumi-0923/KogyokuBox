@@ -592,9 +592,11 @@ func (a *nativeApp) setPetsLive(on bool) {
 	_ = saveReleaseConfig(cfg)
 	if !on {
 		a.stopLiveWatcher()
+		a.invalidate()
 		return
 	}
 	a.startLiveWatcher()
+	a.invalidate()
 }
 
 func (a *nativeApp) stopLiveWatcher() {
@@ -1060,6 +1062,7 @@ func (a *nativeApp) petListRow(pet *nativePet) {
 	// TODO(mygo 1.0): this handler changes a.petsState.selected, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	b.OnClick(func() {
 		a.petsState.selected = pet.GUID
+		a.invalidate()
 	})
 }
 
@@ -1270,6 +1273,7 @@ func (a *nativeApp) petSectionTitle(title, note, key string) {
 	// TODO(mygo 1.0): this handler changes a.petsState.sections[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	b.OnClick(func() {
 		a.petsState.sections[key] = !open
+		a.invalidate()
 	})
 }
 
