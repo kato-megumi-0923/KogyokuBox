@@ -48,6 +48,7 @@ func TestPreview(t *testing.T) {
 		app.petsState.filterDraft = app.petsState.filter.clone()
 		app.petsState.filterOpen.Set(true)
 		app.petsState.filterDraft.Open = menu
+		app.invalidate()
 		tt.Frame()
 	}
 
@@ -589,14 +590,18 @@ func TestPreview(t *testing.T) {
 	case "labor":
 		openFilter("labor")
 	case "labor-picked":
-		openFilter("labor")
+		openFilter("")
+		if err := tt.Click("全部工种"); err != nil {
+			t.Fatalf("click 全部工种: %v", err)
+		}
+		tt.Frame()
 		if err := tt.Click("伐木"); err != nil {
 			t.Fatalf("click 伐木: %v", err)
 		}
-		if err := tt.Click("元素"); err != nil {
-			t.Fatalf("click 元素: %v", err)
-		}
 		tt.Frame()
+		if !app.petsState.filterDraft.Values["工种"]["伐木"] {
+			t.Fatalf("点伐木后草稿没有记下工种: %#v", app.petsState.filterDraft.Values["工种"])
+		}
 	case "options":
 		app.openPetOptions()
 		tt.Frame()

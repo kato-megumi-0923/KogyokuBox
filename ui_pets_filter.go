@@ -520,6 +520,8 @@ func (a *nativeApp) petFilterOptionRow(width float32, label string, checked, rad
 	})
 	row.OnClick(func() {
 		pick()
+		// 1.0 视图只构建一次：选完后重建，单选才会收起弹层、多选才会刷新勾选和触发器摘要。
+		a.invalidate()
 	})
 }
 
