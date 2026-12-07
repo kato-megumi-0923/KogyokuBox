@@ -5,11 +5,23 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
+
+// 设置弹窗照 main 的 settings-dialog[data-grow]：从齿轮按钮的位置和大小
+// 长到居中的 850×640 面板；关闭时按 260ms 缩回按钮。主面板本身固定尺寸，
+// 所以这里按 DIP 计算按钮中心相对面板中心的偏移。
+var settingsGrowMotion = &ui.Transition{
+	Animation:    ui.Animation{Duration: 360 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)},
+	Pose:         true,
+	Opacity:      true,
+	ExitDuration: 260 * time.Millisecond,
+	ExitEase:     ui.CubicBezier(.22, 1, .36, 1),
+}
 
 const (
 	settingsPageData       = "data"
@@ -44,6 +56,19 @@ func (a *nativeApp) openSettings() {
 	a.settingsQuery = ""
 	a.settingsIconDraft = a.currentIconVariant()
 	a.settingsError = ""
+	a.settingsShiftX, a.settingsShiftY, a.settingsScale = 0, 0, 1
+	// 从齿轮按钮长出：按钮中心到弹窗中心的距离就是起始位移，按钮尺寸
+	// 和面板尺寸的比值是起始缩放，最低按 main 夹到 0.06。
+	if a.win != nil {
+		width, height := a.win.ContentSize()
+		bounds := a.settingsAnchor.Bounds()
+		if width > 0 && height > 0 && bounds.W > 0 && bounds.H > 0 {
+			a.settingsShiftX = bounds.X + bounds.W/2 - float32(width)/2
+			a.settingsShiftY = bounds.Y + bounds.H/2 - float32(height)/2
+			scale := min32(bounds.W/850, bounds.H/640)
+			a.settingsScale = min32(max32(scale, 0.06), 1)
+		}
+	}
 	a.refreshSettingsStatus()
 	a.settingsOpen.Set(true)
 	a.invalidate()
@@ -143,7 +168,18 @@ func (a *nativeApp) settingsModal() {
 		// 看起来就像偏右。这里把面板本身做成 850×640 并去掉默认内边距，
 		// 内容卡片再填满它，才能在窗口里真正居中。
 		panel.Style(mygostyle.Width(850), mygostyle.Height(640), mygostyle.MaxWidth(850),
-			mygostyle.Padding(0), mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0)), mygostyle.BorderWidth(0))
+			mygostyle.Padding(0), mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0)), mygostyle.BorderWidth(0),
+			ui.Animate(settingsGrowMotion),
+			mygostyle.Enter(
+				mygostyle.Translate(a.settingsShiftX, a.settingsShiftY),
+				mygostyle.Scale(a.settingsScale),
+				mygostyle.Opacity(0.35),
+			),
+			mygostyle.Exit(
+				mygostyle.Translate(a.settingsShiftX, a.settingsShiftY),
+				mygostyle.Scale(a.settingsScale),
+				mygostyle.Opacity(0),
+			))
 		panel.Children(func() {
 			ui.Dynamic(func() {
 				_ = a.rev.Get()

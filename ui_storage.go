@@ -73,7 +73,7 @@ func (a *nativeApp) storagePage() {
 	}
 	cardWidth := (leftWidth - float32(columns-1)*storageCardGap) / float32(columns)
 
-	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+	ui.ScrollView().TrackScroll(a.scrollState("page:storage")).Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14, storagePagePad, 48, storagePagePad), s.Gap(16)).Children(func() {
 			a.storageSummary()
 			a.storageToolbar()
@@ -190,9 +190,16 @@ func (a *nativeApp) storageChip(label string, selected bool, action func()) {
 		color = a.pal.accent
 		bold = true
 	}
-	b := motionButton().Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent)), s.Position(s.Relative)).Children(func() {
+	b := motionButton().Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Position(s.Relative))
+	if !selected {
+		// 和加工设施一致：悬浮用中性色，accent 只表示选中。
+		b = b.Style(s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.muted)))
+	}
+	b = b.Group().Children(func() {
 		if selected {
-			a.selectionPill("storage-group", 999, a.pal.accentSoft, selectionPillMotion, s.BorderWidth(1), s.BorderColor(a.pal.accent))
+			a.selectionPill("storage-group", 999, a.pal.accentSoft, selectionPillMotion,
+				s.BorderWidth(1), s.BorderColor(a.pal.accent),
+				s.GroupHover(s.Background(mixColor(a.pal.accent, a.pal.accentSoft, 0.10))))
 		}
 		attrs := []s.Attr{s.FontSize(12.5), s.TextColor(color), s.NoWrap(true)}
 		if bold {
@@ -391,7 +398,11 @@ func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight floa
 			break
 		}
 	}
-	ui.ScrollView().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
+	detailKey := "storage-detail:empty"
+	if row != nil {
+		detailKey = "storage-detail:" + row.Item.Name
+	}
+	ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				ui.Text("物品详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))

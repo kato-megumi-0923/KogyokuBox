@@ -14,7 +14,7 @@ import (
 func (a *nativeApp) homePage() {
 	detailMaxHeight := a.detailPanelMaxHeight()
 	tabSig := ui.NewSignal(a.homeState.tab)
-	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+	ui.ScrollView().TrackScroll(a.scrollState("page:home")).Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 40, 48, 40), s.Gap(16)).Children(func() {
 			a.homeHeader()
 			ui.Dynamic(func() {
@@ -76,6 +76,7 @@ func (a *nativeApp) homeTabs(tabSig *ui.Signal[int]) {
 			a.innerDirection = 1
 		}
 		a.homeState.tab = index
+		a.scrollState("page:home").ScrollTo(0, 0)
 		tabSig.Set(index)
 	})
 }
@@ -666,7 +667,11 @@ func cookTrimFloat(value float64, digits int) string {
 
 // dishPanel 是收益页右侧的料理详情，和加工页详情同一套版式习惯。
 func (a *nativeApp) dishPanel(row *cookFoodRow, width, maxHeight float32) {
-	ui.ScrollView().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
+	detailKey := "home-detail:empty"
+	if row != nil {
+		detailKey = "home-detail:" + row.Food.ID
+	}
+	ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				ui.Text("料理详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))

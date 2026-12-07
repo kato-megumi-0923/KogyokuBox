@@ -12,6 +12,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// 小屋左右切换照 main 的 enterView(cards, { x: 18 * direction, opacity: .38 }):
+// 190ms，cubic-bezier(.22, 1, .36, 1)，只让卡片区滑入，小屋导航和详情不动。
+
 func (a *nativeApp) filteredPets() []nativePet {
 	if a.pets == nil {
 		return nil
@@ -204,7 +207,7 @@ func (a *nativeApp) petsPage() {
 	}
 	pets := a.filteredPets()
 	detailMaxHeight := a.detailPanelMaxHeight()
-	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+	ui.ScrollView().TrackScroll(a.scrollState("page:pets")).Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(28, 36, 48, 36)).Children(func() {
 			tabSig := ui.NewSignal(a.petsState.tab)
 			ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Align(s.Center), s.Gap(12)).Children(func() {
@@ -217,6 +220,7 @@ func (a *nativeApp) petsPage() {
 							a.innerDirection = 1
 						}
 						a.petsState.tab = v
+						a.scrollState("page:pets").ScrollTo(0, 0)
 					}
 				})
 				// 旧版切到星结补漏后会藏掉整条工具栏和计数，只留分段控件。
@@ -323,6 +327,8 @@ func (a *nativeApp) petsToolbar() {
 							a.petsState.box = strings.SplitN(v, " · ", 2)[0]
 						}
 						a.petsState.collection.lastN = -1
+						a.playPetHouseSwap(0)
+						a.scrollState("page:pets").ScrollTo(0, 0)
 						a.invalidate()
 					}
 				})
@@ -793,6 +799,8 @@ func (a *nativeApp) petHouseNav() {
 				}
 				a.petsState.box = boxes[prev]
 				a.petsState.selected = ""
+				a.playPetHouseSwap(-1)
+				a.scrollState("page:pets").ScrollTo(0, 0)
 				a.invalidate()
 			}
 		})
@@ -810,6 +818,8 @@ func (a *nativeApp) petHouseNav() {
 				}
 				a.petsState.box = boxes[next]
 				a.petsState.selected = ""
+				a.playPetHouseSwap(1)
+				a.scrollState("page:pets").ScrollTo(0, 0)
 				a.invalidate()
 			}
 		})
@@ -843,12 +853,41 @@ func (a *nativeApp) petsContent(pets []nativePet, detailMaxHeight float32) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Start)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 				a.petHouseNav()
-				a.petsGrid(pets, available)
+				a.petHouseGrid(available)
 			})
 			if a.petsState.detailOpen {
 				a.petsSidePane(selected, detailMaxHeight)
 			}
 		})
+	})
+}
+
+// playPetHouseSwap 重置一次 0.38→1 的透明度和 18px 侧向位移，走 main 的
+// motionEase。动画值直接绑到卡片容器的样式上，不依赖节点重新挂载。
+func (a *nativeApp) playPetHouseSwap(dir int) {
+	if a.petsHouseSlide == nil {
+		return
+	}
+	a.petsHouseDirNow = dir
+	a.petsHouseSlide.Jump(0)
+	a.petsHouseSlide.Play([]ui.Keyframe{
+		{At: 0, Value: 0},
+		{At: 190 * time.Millisecond, Value: 1, Ease: ui.CubicBezier(.22, 1, .36, 1)},
+	})
+}
+
+func (a *nativeApp) petHouseGrid(available float32) {
+	ui.Column().Style(
+		s.Width(s.Fill),
+		s.Dynamic(func() s.Attr {
+			out := 1 - a.petsHouseSlide.Get()
+			return s.Of(
+				s.Translate(float32(a.petsHouseDirNow)*18*out, 0),
+				s.Opacity(1-0.62*out),
+			)
+		}),
+	).Children(func() {
+		a.petsGrid(a.filteredPets(), available)
 	})
 }
 
@@ -874,7 +913,11 @@ func (a *nativeApp) petsGrid(pets []nativePet, available float32) {
 }
 
 func (a *nativeApp) petsSidePane(selected *nativePet, maxHeight float32) {
-	ui.ScrollView().Style(s.Width(282), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(20), s.Overflow(s.Clip)).Children(func() {
+	detailKey := "pets-detail:empty"
+	if selected != nil {
+		detailKey = "pets-detail:" + selected.GUID
+	}
+	ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(282), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(20), s.Overflow(s.Clip)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14)).Children(func() {
 			if selected == nil {
 				ui.Text("奇波详情").Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))

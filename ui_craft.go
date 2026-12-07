@@ -20,6 +20,14 @@ const (
 	craftPagePad    = 36
 )
 
+// craftFacilityFade 复刻 main 设施栏右侧的 60px 渐隐；按视口宽度取比例，
+// 1260 宽时约 56px。
+var craftFacilityFade = ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+	{Color: s.RGB(0, 0, 0), At: 0},
+	{Color: s.RGB(0, 0, 0), At: 0.9},
+	{Color: s.Transparent, At: 1},
+}}
+
 type craftFacilityCount struct {
 	Name  string
 	Count int
@@ -167,7 +175,7 @@ func (a *nativeApp) craftPage() {
 	}
 	cardWidth := (leftWidth - float32(columns-1)*craftCardGap) / float32(columns)
 
-	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+	ui.ScrollView().TrackScroll(a.scrollState("page:craft")).Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14, craftPagePad, 48, craftPagePad), s.Gap(14)).Children(func() {
 			a.craftSummary()
 			a.craftToolbar()
@@ -306,7 +314,8 @@ func (a *nativeApp) craftFacilityRail() {
 		},
 	}
 	ui.ScrollView().Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
-		Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.MinWidth(0), s.Height(32)).Children(func() {
+		Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.MinWidth(0), s.Height(32)).
+		Mask(ui.Mask{Image: craftFacilityFade}).Children(func() {
 		ui.Row().Style(s.Gap(6)).Children(func() {
 			for _, facility := range a.craftFacilityCounts() {
 				f := facility
@@ -339,9 +348,16 @@ func (a *nativeApp) craftChip(label string, selected bool, action func()) ui.Ele
 		color = a.pal.accent
 		bold = true
 	}
-	b := motionButton().Style(s.Padding(5, 9), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.accent)), s.Position(s.Relative)).Children(func() {
+	b := motionButton().Style(s.Padding(5, 9), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Position(s.Relative))
+	if !selected {
+		// 悬浮只给中性反馈；accent 留给选中态，避免鼠标一移过去就像已经选中。
+		b = b.Style(s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.muted)))
+	}
+	b = b.Group().Children(func() {
 		if selected {
-			a.selectionPill("craft-facility", 999, a.pal.accentSoft, selectionPillMotion, s.BorderWidth(1), s.BorderColor(a.pal.accent))
+			a.selectionPill("craft-facility", 999, a.pal.accentSoft, selectionPillMotion,
+				s.BorderWidth(1), s.BorderColor(a.pal.accent),
+				s.GroupHover(s.Background(mixColor(a.pal.accent, a.pal.accentSoft, 0.10))))
 		}
 		attrs := []s.Attr{s.FontSize(12), s.TextColor(color), s.NoWrap(true)}
 		if bold {
@@ -505,7 +521,11 @@ func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float
 			break
 		}
 	}
-	ui.ScrollView().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
+	detailKey := "craft-detail:empty"
+	if item != nil {
+		detailKey = "craft-detail:" + item.ID
+	}
+	ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				ui.Text("产物详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))

@@ -59,6 +59,17 @@ func TestPreview(t *testing.T) {
 		app.petsState.box = ""
 		app.petsState.boxReady = true
 		tt.Frame()
+	case "pets-house-mid":
+		tt.Frame()
+		if err := tt.Click("›"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !tt.Animating() {
+			t.Fatal("小屋切换没有播放动画")
+		}
+		tt.Advance(40 * time.Millisecond)
+		tt.Frame()
 	case "pets-house-menu":
 		tt.Frame()
 		if err := tt.Click("主力 · 19/30"); err != nil {
@@ -539,9 +550,12 @@ func TestPreview(t *testing.T) {
 	case "settings-click-appearance":
 		app.openSettings()
 		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
 		if err := tt.Click("外观"); err != nil {
 			t.Fatalf("click 外观: %v", err)
 		}
+		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
 		tt.Frame()
 		if app.settingsTab != settingsPageAppearance {
 			t.Fatalf("点外观后 tab = %q, want %q", app.settingsTab, settingsPageAppearance)
@@ -586,9 +600,10 @@ func TestPreview(t *testing.T) {
 		}
 		from := chip.Center()
 		tt.PressButton(from, 0, 1)
-		tt.MoveTo(ui.Point{X: from.X - 80, Y: from.Y})
-		tt.MoveTo(ui.Point{X: from.X - 180, Y: from.Y})
-		tt.ReleaseButton(ui.Point{X: from.X - 180, Y: from.Y}, 0)
+		tt.MoveTo(ui.Point{X: from.X - 30, Y: from.Y})
+		tt.MoveTo(ui.Point{X: from.X - 60, Y: from.Y})
+		tt.Advance(600 * time.Millisecond)
+		tt.ReleaseButton(ui.Point{X: from.X - 60, Y: from.Y}, 0)
 		tt.Advance(400 * time.Millisecond)
 		tt.Frame()
 		if err := tt.Click("熔炉 4"); err != nil {

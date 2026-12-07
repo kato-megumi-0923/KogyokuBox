@@ -257,6 +257,9 @@ type nativeApp struct {
 	page                *ui.Signal[nativePage]
 	pageDirection       int
 	innerDirection      int
+	petsHouseSlide      *ui.Animated
+	petsHouseDirNow     int
+	scrolls             map[string]*ui.ScrollState
 	rev                 *ui.Signal[int]
 	searchRefocus       string
 	settingsOpen        *ui.Signal[bool]
@@ -266,6 +269,10 @@ type nativeApp struct {
 	settingsStatusReady bool
 	settingsIconDraft   string
 	settingsError       string
+	settingsAnchor      ui.Element
+	settingsShiftX      float32
+	settingsShiftY      float32
+	settingsScale       float32
 	updateOpen          *ui.Signal[bool]
 	updateChecking      bool
 	updateHint          string
@@ -462,6 +469,10 @@ func (a *nativeApp) view() {
 	a.dark = dark
 	a.pal = nativePaletteFor(dark)
 	c.SetTheme(nativeTheme(a.pal, dark))
+	// 小屋卡片切换的动画值挂在根视图上创建，避免随页面 Dynamic 重建被回收。
+	if a.petsHouseSlide == nil {
+		a.petsHouseSlide = ui.NewAnimated(0, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
+	}
 
 	// 上次退出时实时是开的：等窗口就绪后接着轮询。
 	if a.petsState.live {
@@ -514,10 +525,12 @@ func (a *nativeApp) view() {
 			a.petOptionsPage(panel)
 		})
 
-		a.settingsModal()
 		a.updateModal()
 		a.starDetailModal()
 	})
+	// 设置弹窗放在 rev 重建之外：设置页签、搜索和主题切换只重建弹窗内容，
+	// 不再把 Dialog 面板整个换掉重播一次“从齿轮长出”的动画。
+	a.settingsModal()
 }
 
 // pageSurface 是一级页的转场壳。main 里目标在右侧时 direction=-1，
@@ -558,6 +571,20 @@ func (a *nativeApp) pageSurface(page nativePage) {
 			}
 		})
 	})
+}
+
+// scrollState 为长列表和详情卡保留一份跨重建的滚动位置。key 在页面内
+// 稳定；详情类 key 带上当前对象 id，换对象时从顶部重新开始。
+func (a *nativeApp) scrollState(key string) *ui.ScrollState {
+	if a.scrolls == nil {
+		a.scrolls = map[string]*ui.ScrollState{}
+	}
+	if st := a.scrolls[key]; st != nil {
+		return st
+	}
+	st := ui.NewScrollState()
+	a.scrolls[key] = st
+	return st
 }
 
 // invalidate 让当前页整页重建：1.0 的视图只运行一次，筛选、排序这类
@@ -617,9 +644,6 @@ func (a *nativeApp) detailPanelMaxHeight() float32 {
 func (a *nativeApp) topBar() {
 	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 36), s.Gap(18), s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
 		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-			if bmp := a.assets.bitmap(a.currentIconPath(), 64); bmp != nil {
-				ui.Image(bmp).Style(s.Width(32), s.Height(32), s.Radius(9), s.Background(a.pal.surface))
-			}
 			ui.Text("小玉工具箱").Style(s.FontSize(14), s.FontWeight(s.Bold))
 			ui.Text(a.build.Display).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 		})
@@ -638,7 +662,7 @@ func (a *nativeApp) topBar() {
 					a.win.SetAlwaysOnTop(a.pinned)
 				}
 			})
-			a.iconButton(iconGear, "设置", false, func() { a.openSettings() })
+			a.settingsAnchor = a.iconButton(iconGear, "设置", false, func() { a.openSettings() })
 			ui.Box().Style(s.Width(1), s.Height(22), s.Background(a.pal.line), s.Margin(6, 8, 6, 4))
 			a.iconButton(iconMinimize, "最小化", false, func() {
 				if a.win != nil {
@@ -682,7 +706,7 @@ func (a *nativeApp) topTab(label string, page nativePage) {
 	})
 }
 
-func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action func()) {
+func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action func()) ui.Element {
 	color := a.pal.muted
 	if active {
 		color = a.pal.accent
@@ -694,6 +718,7 @@ func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action f
 	b.OnClick(func() {
 		action()
 	})
+	return b
 }
 
 func (a *nativeApp) image(path string, w, h float32, fallback string) {
@@ -708,6 +733,13 @@ func (a *nativeApp) image(path string, w, h float32, fallback string) {
 
 func max32(a, b float32) float32 {
 	if a > b {
+		return a
+	}
+	return b
+}
+
+func min32(a, b float32) float32 {
+	if a < b {
 		return a
 	}
 	return b

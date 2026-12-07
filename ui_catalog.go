@@ -919,7 +919,7 @@ func (a *nativeApp) catalogGrid(items []nativeCatalogItem) {
 		columns = 6
 	}
 	cardWidth := (avail - float32(columns-1)*gap) / float32(columns)
-	ui.ScrollView().Style(s.Grow(1)).Children(func() {
+	ui.ScrollView().TrackScroll(a.scrollState("catalog:grid")).Style(s.Grow(1)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(gap), s.Padding(2, 0, 10, 0)).Children(func() {
 			for start := 0; start < len(items); start += columns {
 				begin := start
@@ -974,7 +974,7 @@ func (a *nativeApp) catalogTable(items []nativeCatalogItem) {
 		colDuel   = 130
 		colLabor  = 120
 	)
-	ui.ScrollView().Style(s.Grow(1)).Children(func() {
+	ui.ScrollView().TrackScroll(a.scrollState("catalog:table")).Style(s.Grow(1)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Padding(0, 8), s.Gap(10), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				a.catalogCellText("编号", colNumber, true)
@@ -1066,7 +1066,7 @@ func (a *nativeApp) catalogTableRow(item *nativeCatalogItem, spec *nativeCatalog
 // catalogDetailContent 是图鉴详情的正文，图鉴详情弹层和星结补漏的弹层共用。
 func (a *nativeApp) catalogDetailContent(item *nativeCatalogItem) {
 	a.detailHeader(nativeCatalogArtPath(*item), item.Name, "#"+item.Number, nativeInitial(item.Name))
-	ui.ScrollView().Style(s.Grow(1)).Children(func() {
+	ui.ScrollView().TrackScroll(a.scrollState("catalog-detail:" + item.ID)).Style(s.Grow(1)).Children(func() {
 		ui.Column().Style(s.Gap(10)).Children(func() {
 			for _, key := range nativeCatalogFacetOrder {
 				values := item.Facets[key]
