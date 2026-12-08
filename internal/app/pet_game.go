@@ -94,16 +94,25 @@ func removePetGameSide(entry, digest, gameExe string) error {
 	return err
 }
 
-func (a *nativeApp) setPetPluginGameInstalled(installed bool) {
-	if a.settings.PetPluginGameInstalled == installed {
-		return
-	}
+func (a *nativeApp) setPetPluginGameState(installed bool, dir string) {
 	next := a.settings
 	next.PetPluginGameInstalled = installed
-	if err := (SettingsService{}).Save(next); err != nil {
+	next.PetPluginGameDirInstalled = ""
+	if installed {
+		next.PetPluginGameDirInstalled = dir
+	}
+	if (SettingsService{}).Save(next) != nil {
 		return
 	}
 	a.settings = next
+}
+
+// petGameInstalledDir 优先用写入时记下的目录，用户后来改设置也不会漏删旧文件。
+func (a *nativeApp) petGameInstalledDir() string {
+	if dir := strings.TrimSpace(a.settings.PetPluginGameDirInstalled); dir != "" {
+		return dir
+	}
+	return strings.TrimSpace(a.settings.PetPluginGameDir)
 }
 
 // applyPetGameSide 在启用/停用时维护游戏目录里的代理与启动配置。
@@ -112,12 +121,21 @@ func (a *nativeApp) applyPetGameSide(enabled bool, digest, oldDigest string) {
 		if !a.settings.PetPluginGameInstalled {
 			return
 		}
-		if gameExe := resolvePetGameExecutable(a.settings.PetPluginGameDir); gameExe != "" && oldDigest != "" {
-			if _, entry, err := installedPetPlugin(configRoot(), oldDigest); err == nil {
-				_ = removePetGameSide(entry, oldDigest, gameExe)
-			}
+		gameExe := resolvePetGameExecutable(a.petGameInstalledDir())
+		if gameExe == "" {
+			a.petPluginMessage = "找不到写入时的游戏目录，游戏侧组件没有移除；重新选择游戏目录后再停用一次即可清理"
+			return
 		}
-		a.setPetPluginGameInstalled(false)
+		_, entry, err := installedPetPlugin(configRoot(), oldDigest)
+		if err != nil {
+			a.petPluginMessage = "插件文件已缺失，游戏目录里的采集组件没有移除"
+			return
+		}
+		if err := removePetGameSide(entry, oldDigest, gameExe); err != nil {
+			a.petPluginMessage = "游戏侧组件移除失败：" + err.Error()
+			return
+		}
+		a.setPetPluginGameState(false, "")
 		return
 	}
 	gameExe := resolvePetGameExecutable(a.settings.PetPluginGameDir)
@@ -133,7 +151,7 @@ func (a *nativeApp) applyPetGameSide(enabled bool, digest, oldDigest string) {
 		a.petPluginMessage = "游戏侧安装失败：" + err.Error()
 		return
 	}
-	a.setPetPluginGameInstalled(true)
+	a.setPetPluginGameState(true, filepath.Dir(gameExe))
 	a.petPluginMessage = ""
 }
 

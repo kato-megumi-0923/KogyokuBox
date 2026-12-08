@@ -63,6 +63,8 @@ type UserSettings struct {
 	// 游戏侧安装需要知道游戏主程序所在目录；只记录游戏目录，启动器不参与安装。
 	PetPluginGameDir       string `json:"petPluginGameDir,omitempty"`
 	PetPluginGameInstalled bool   `json:"petPluginGameInstalled,omitempty"`
+	// 写入游戏目录时用的目录单独记一份，即使之后改了设置也能按原路径移除。
+	PetPluginGameDirInstalled string `json:"petPluginGameDirInstalled,omitempty"`
 }
 
 type SettingsService struct{}
