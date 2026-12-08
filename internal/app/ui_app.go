@@ -186,9 +186,14 @@ type nativePetsState struct {
 	boxReady        bool
 	release         string
 	assignments     map[string]bool
-	live            bool
-	filterOpen      *ui.Signal[bool]
-	detailOpen      bool
+	live              bool
+	filterOpen        *ui.Signal[bool]
+	housePickerOpen   *ui.Signal[bool]
+	housePickerAnchor ui.Element
+	housePickerShiftX float32
+	housePickerShiftY float32
+	housePickerScale  float32
+	detailOpen        bool
 	filter          filterState
 	filterDraft     filterState
 	sections        map[string]bool
@@ -399,6 +404,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 			sort:            "box",
 			assignments:     map[string]bool{},
 			filterOpen:      ui.NewSignal(false),
+			housePickerOpen: ui.NewSignal(false),
 			detailOpen:      true,
 			sections: map[string]bool{
 				"skills":  true,
@@ -554,6 +560,7 @@ func (a *nativeApp) view() {
 	// 全部弹窗挂在 rev 重建之外：弹窗内切菜单、改开关或搜索只重建面板内容，
 	// 不再销毁重挂 DialogBase 导致遮罩和面板重播入场动画。
 	a.mountedDialog(a.petsState.filterOpen, a.petFilterPage)
+	a.petHousePickerModal()
 	a.mountedDialog(a.catalogState.filterOpen, a.catalogFilterDialog)
 	a.mountedDialog(a.catalogState.configOpen, a.catalogConfigDialog)
 	a.mountedDialog(a.catalogState.detailOpen, a.catalogDetailDialog)

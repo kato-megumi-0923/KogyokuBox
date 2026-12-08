@@ -105,34 +105,6 @@ func TestPetSelectionFollowsDetail(t *testing.T) {
 	}
 }
 
-// 列表模式也必须遵守收起状态，点行只换选中，不展开详情。
-func TestCollapsedPetListKeepsDetailClosed(t *testing.T) {
-	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
-	app.loadLocalData()
-	pets := app.filteredPets()
-	if len(pets) == 0 {
-		t.Skip("no pets")
-	}
-	app.petsState.selected = ""
-	app.petsState.detailOpen = false
-	app.petsState.collection.mode = 1
-	tt := ui.NewTester(app.view, 1260, 900)
-	tt.Frame()
-	if err := tt.Click(pets[0].Name); err != nil {
-		t.Fatalf("click list row: %v", err)
-	}
-	tt.Frame()
-	if app.petsState.selected != pets[0].GUID {
-		t.Fatalf("selected=%q, want %q", app.petsState.selected, pets[0].GUID)
-	}
-	if app.petsState.detailOpen {
-		t.Fatal("clicking a list row re-opened the collapsed detail pane")
-	}
-	if _, ok := tt.Find("pets-detail-panel"); ok {
-		t.Fatal("collapsed detail pane appeared after clicking a list row")
-	}
-}
-
 // 工具条下拉必须照 main 播放入场：240ms 后落定。
 func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)

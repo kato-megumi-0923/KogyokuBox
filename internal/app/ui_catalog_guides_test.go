@@ -13,19 +13,16 @@ import (
 func TestGuideRecommendationLocatesPetInItsHouse(t *testing.T) {
 	for _, mode := range []struct {
 		name      string
-		list      int
 		showEmpty bool
 	}{
-		{"slots", 0, true},
-		{"cards", 0, false},
-		{"list", 1, true},
+		{"slots", true},
+		{"cards", false},
 	} {
 		t.Run(mode.name, func(t *testing.T) {
 			t.Setenv("LOCALAPPDATA", t.TempDir())
 			app := newNativeApp(buildInfo{}, false)
 			app.page.Set(nativePageCatalog)
 			app.catalogState.subview = 2
-			app.petsState.collection.mode = mode.list
 			app.releaseConfig.ShowEmptyPetSlots = mode.showEmpty
 
 			guides, err := loadNativeHomesteadGuides()
@@ -92,7 +89,7 @@ func TestGuideRecommendationLocatesPetInItsHouse(t *testing.T) {
 				t.Fatalf("jump selected %q in %q", app.petsState.selected, app.petsState.box)
 			}
 			label := "奇波29"
-			if mode.showEmpty && mode.list == 0 {
+			if mode.showEmpty {
 				label = "29 号位 · 奇波29"
 			}
 			rect, ok := tt.Find(label)

@@ -101,12 +101,6 @@ func TestPetCardsOptionKeepsHousePositions(t *testing.T) {
 		t.Fatal("returning to the house lost the selected pet")
 	}
 
-	click("列表")
-	if _, ok := tt.Find(grid); ok {
-		t.Fatal("list view showed slot placeholders")
-	}
-	click("卡片")
-	require(grid)
 	click("设置")
 	click("设置分类 我的奇波")
 	click("切换跳过空白位")
@@ -129,5 +123,50 @@ func TestPetSlotLayoutTracksUnresolvedOccupancy(t *testing.T) {
 	slots, unresolved := app.petSlotLayout(app.petBoxInfos()[0])
 	if len(slots) != 6 || unresolved != 3 || slots[0] != nil || slots[3] == nil || slots[3].GUID != "known" {
 		t.Fatalf("unexpected slot layout: slots=%v unresolved=%d", slots, unresolved)
+	}
+}
+
+func TestPetSlotGridMatchesMainColumnsAtMinWindow(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{}, false)
+	app.releaseConfig.ShowEmptyPetSlots = true
+	app.releaseConfig.DetailCollapsed = false
+	app.petsState.detailOpen = true
+	app.petsState.selected = "p1"
+	app.pets = &nativePetExport{
+		Boxes: []nativePetBox{{Index: 1, Name: "主力", Limit: 12, Count: 6}},
+		Pets: []nativePet{
+			{GUID: "p1", Name: "奇波一号", BoxName: "主力", BoxSlot: 1, Grade: 11000, GradeRank: 5},
+			{GUID: "p2", Name: "奇波二号", BoxName: "主力", BoxSlot: 2, Grade: 10900, GradeRank: 5},
+			{GUID: "p3", Name: "奇波三号", BoxName: "主力", BoxSlot: 3, Grade: 10800, GradeRank: 5},
+			{GUID: "p4", Name: "奇波四号", BoxName: "主力", BoxSlot: 4, Grade: 10700, GradeRank: 5},
+			{GUID: "p5", Name: "奇波五号", BoxName: "主力", BoxSlot: 5, Grade: 10600, GradeRank: 5},
+			{GUID: "p6", Name: "奇波六号", BoxName: "主力", BoxSlot: 6, Grade: 10500, GradeRank: 5},
+		},
+	}
+
+	tt := ui.NewTester(app.view, 1000, 680)
+	tt.Frame()
+
+	first, ok := tt.Find("01 号位 · 奇波一号")
+	if !ok {
+		t.Fatal("missing first slot card")
+	}
+	fourth, ok := tt.Find("04 号位 · 奇波四号")
+	if !ok {
+		t.Fatal("missing fourth slot card")
+	}
+	fifth, ok := tt.Find("05 号位 · 奇波五号")
+	if !ok {
+		t.Fatal("missing fifth slot card")
+	}
+	if first.Y != fourth.Y {
+		t.Fatalf("expected 4 cards on first row at 1000px width, got slot1.Y=%v slot4.Y=%v", first.Y, fourth.Y)
+	}
+	if fifth.Y <= first.Y {
+		t.Fatalf("expected slot 5 on second row at 1000px width, got slot1.Y=%v slot5.Y=%v", first.Y, fifth.Y)
+	}
+	if first.W < petCardMinWidth {
+		t.Fatalf("slot card width %v is smaller than petCardMinWidth %v", first.W, petCardMinWidth)
 	}
 }

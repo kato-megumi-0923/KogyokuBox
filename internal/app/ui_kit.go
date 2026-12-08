@@ -67,13 +67,17 @@ var (
 	pillIndicatorShadow = s.BoxShadow{X: 0, Y: 1, Blur: 3, Spread: 0, Color: s.RGBA(21, 21, 34, 0.08)}
 
 	dialogBackdropMotion = &ui.Transition{
-		Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut},
-		Opacity:   true,
+		Animation:    ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut},
+		Opacity:      true,
+		ExitDuration: 150 * time.Millisecond,
+		ExitEase:     ui.CubicBezier(.4, 0, 1, 1),
 	}
 	dialogPanelMotion = &ui.Transition{
-		Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)},
-		Pose:      true,
-		Opacity:   true,
+		Animation:    ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)},
+		Pose:         true,
+		Opacity:      true,
+		ExitDuration: 160 * time.Millisecond,
+		ExitEase:     ui.CubicBezier(.4, 0, 1, 1),
 	}
 	switchTrackMotion = &ui.Transition{
 		Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut},
@@ -86,6 +90,7 @@ func styleDialogBackdrop(backdrop ui.Element) {
 		s.Background(s.RGBA(0, 0, 0, 0.42)),
 		ui.Animate(dialogBackdropMotion),
 		s.Enter(s.Opacity(0)),
+		s.Exit(s.Opacity(0)),
 	)
 }
 
@@ -93,6 +98,7 @@ func styleDialogPanelMotion(panel ui.Element) {
 	panel.Style(
 		ui.Animate(dialogPanelMotion),
 		s.Enter(s.Opacity(0), s.Translate(0, 6), s.Scale(0.98)),
+		s.Exit(s.Opacity(0), s.Translate(0, 6), s.Scale(0.98)),
 	)
 }
 

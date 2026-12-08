@@ -957,9 +957,9 @@ func (a *nativeApp) jumpToPetGUID(guid string) {
 		if a.petCardsShowEmptySlots() {
 			slots, _ := a.petSlotLayout(box)
 			if pet.BoxSlot < 1 || pet.BoxSlot > len(slots) || slots[pet.BoxSlot-1] == nil || slots[pet.BoxSlot-1].GUID != guid {
-				// The export can't place this pet in the slot grid. The
-				// house's list can still show it and its details.
-				state.collection.mode = 1
+				// The export can't place this pet in the slot grid. Show all
+				// houses in card view so the pet card and details remain visible.
+				state.box = ""
 			}
 		}
 	}

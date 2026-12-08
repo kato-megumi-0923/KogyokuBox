@@ -8,10 +8,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-const petSlotColumns = 6
-
 func (a *nativeApp) petCardsShowEmptySlots() bool {
-	return a.releaseConfig.ShowEmptyPetSlots && a.petsState.collection.mode == 0 && a.petsState.box != ""
+	return a.releaseConfig.ShowEmptyPetSlots && a.petsState.box != ""
 }
 
 // petSlotLayout derives occupancy from the unfiltered records. A count
@@ -34,7 +32,7 @@ func (a *nativeApp) petSlotLayout(box petBoxInfo) ([]*nativePet, int) {
 }
 
 func (a *nativeApp) petSlotsGrid(slots []*nativePet, unresolved int, matches []nativePet, available float32) {
-	width := available/petSlotColumns - petCardGap
+	cols, width := petGridLayout(available)
 	matching := make(map[string]bool, len(matches))
 	for _, pet := range matches {
 		matching[pet.GUID] = true
@@ -48,16 +46,16 @@ func (a *nativeApp) petSlotsGrid(slots []*nativePet, unresolved int, matches []n
 		reveal := slices.IndexFunc(slots, func(pet *nativePet) bool {
 			return pet != nil && a.petsState.revealGUID != "" && pet.GUID == a.petsState.revealGUID
 		})
-		list := a.petsState.collection.render(len(slots), petCardGap, petCardMinWidth, width, petCardHeight, available, petSlotColumns, func(index int) {
+		list := a.petsState.collection.render(len(slots), petCardGap, petCardMinWidth, width, petCardHeight, available, cols, func(index int) {
 			pet := slots[index]
 			if pet == nil {
 				a.petVacantSlot(index+1, unresolved > 0, width, petCardHeight)
 				return
 			}
 			a.petCard(pet, width, petCardHeight, index+1, matching[pet.GUID])
-		}, nil)
+		})
 		if reveal >= 0 {
-			list.Keep(func() []int { return []int{reveal / petSlotColumns} })
+			list.Keep(func() []int { return []int{reveal / cols} })
 		}
 	})
 }

@@ -1165,22 +1165,42 @@ func (a *nativeApp) petReleaseToolbarMenu() {
 	})
 }
 
-// petHouseReleaseCount 统计某间小屋里符合当前放生档位的数量。
-func (a *nativeApp) petHouseReleaseCount(box string) int {
-	if a.pets == nil {
-		return 0
+// petHouseReleaseCounts 单次遍历统计全部与每间小屋符合当前放生档位的数量。
+func (a *nativeApp) petHouseReleaseCounts() (int, map[string]int) {
+	byBox := map[string]int{}
+	if a.pets == nil || a.petsState.release == "" {
+		return 0, byBox
 	}
-	count := 0
+	total := 0
 	for _, pet := range a.pets.Pets {
-		if box != "" && fallback(pet.BoxName, "未分小屋") != box {
-			continue
-		}
 		tier, _, _ := a.petRelease(pet)
 		if tier == a.petsState.release {
-			count++
+			total++
+			byBox[fallback(pet.BoxName, "未分小屋")]++
 		}
 	}
-	return count
+	return total, byBox
+}
+
+func petHouseMatchesQuery(index int, name, query string) bool {
+	if query == "" {
+		return true
+	}
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return true
+	}
+	if strings.Contains(strings.ToLower(name), q) {
+		return true
+	}
+	if index > 0 {
+		num := fmt.Sprintf("%d", index)
+		padded := fmt.Sprintf("%02d", index)
+		if strings.Contains(num, q) || strings.Contains(padded, q) || strings.Contains(num+"号", q) {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *nativeApp) petHouseToolbarMenu() {
@@ -1189,12 +1209,14 @@ func (a *nativeApp) petHouseToolbarMenu() {
 		return
 	}
 	type houseEntry struct {
+		Index   int
 		Value   string
 		Label   string
 		Count   string
 		Trigger string
 	}
-	entries := []houseEntry{}
+	releaseTotal, releaseByBox := a.petHouseReleaseCounts()
+	entries := make([]houseEntry, 0, len(infos)+1)
 	allCount := ""
 	allTrigger := "全部小屋"
 	if a.petsState.release != "" {
@@ -1202,12 +1224,12 @@ func (a *nativeApp) petHouseToolbarMenu() {
 		if a.petsState.release == "safe_release" {
 			scope = "可放"
 		}
-		allCount = fmt.Sprintf("%s %d 只", scope, a.petHouseReleaseCount(""))
+		allCount = fmt.Sprintf("%s %d 只", scope, releaseTotal)
 		allTrigger = "全部小屋 · " + allCount
 	}
-	entries = append(entries, houseEntry{Value: "", Label: "全部小屋", Count: allCount, Trigger: allTrigger})
+	entries = append(entries, houseEntry{Index: 0, Value: "", Label: "全部小屋", Count: allCount, Trigger: allTrigger})
 	selectedLabel := allTrigger
-	for _, info := range infos {
+	for i, info := range infos {
 		label := info.Name
 		count := ""
 		trigger := info.Name
@@ -1216,36 +1238,96 @@ func (a *nativeApp) petHouseToolbarMenu() {
 			if a.petsState.release == "safe_release" {
 				scope = "可放"
 			}
-			count = fmt.Sprintf("%s %d 只", scope, a.petHouseReleaseCount(info.Name))
+			count = fmt.Sprintf("%s %d 只", scope, releaseByBox[info.Name])
 			trigger = info.Name + " · " + count
 		} else {
 			count = fmt.Sprintf("%d/%d", info.Count, info.Limit)
 			trigger = info.Name + " · " + count
 		}
-		entries = append(entries, houseEntry{Value: info.Name, Label: label, Count: count, Trigger: trigger})
+		entries = append(entries, houseEntry{Index: i + 1, Value: info.Name, Label: label, Count: count, Trigger: trigger})
 		if info.Name == a.petsState.box {
 			selectedLabel = trigger
 		}
 	}
 	width := petToolbarMenuWidth(selectedLabel, false, true)
-	panelWidth := width
+	panelWidth := max32(width, 224)
 	for _, entry := range entries {
 		panelWidth = max32(panelWidth, nativeCatalogMeasureText(entry.Label, 13)+nativeCatalogMeasureText(entry.Count, 12)+48)
 	}
-	height := float32(len(entries)*33 + 2)
-	a.petToolbarPopover("pet-house", width, panelWidth, height, false, false, nil, func() {
-		ui.Row().Style(s.Align(s.Center), s.Gap(6), s.MinWidth(0)).Children(func() {
+	open := a.petsState.filterDraft.Open == "pet-house"
+	poppedSig := ui.NewSignal(open)
+	bg := a.pal.paper
+	if open {
+		bg = a.pal.hover
+	}
+	trigger := motionButton().Style(
+		s.Width(width), s.Height(38), s.Padding(0, 11), s.Radius(8),
+		s.Background(bg), s.BorderWidth(1), s.BorderColor(a.pal.line),
+		s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(9),
+		s.Hover(s.Background(a.pal.hover)),
+	).Children(func() {
+		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Gap(6)).Children(func() {
 			a.petToolbarIcon(iconHouse, false)
 			ui.Text(selectedLabel).Style(s.FontSize(12.5), s.TextColor(a.pal.ink), s.NoWrap(true), s.Ellipsis(selectedLabel))
 		})
-	}, func(rowWidth float32) {
-		for _, entry := range entries {
-			entry := entry
-			a.petSelectOptionRow(rowWidth, entry.Label, entry.Count, a.petsState.box == entry.Value, false, func() {
-				a.switchPetHouse(entry.Value, 0)
-			})
-		}
 	})
+	trigger.OnClick(func() {
+		next := !poppedSig.Get()
+		if next {
+			a.petsState.filterDraft.Open = "pet-house"
+			a.petsPopoverAnimate = "pet-house"
+		} else {
+			a.petsState.filterDraft.Open = ""
+			a.petsPopoverAnimate = ""
+		}
+		poppedSig.Set(next)
+	})
+	ui.PopoverBase(trigger, poppedSig, func(panel ui.Element) {
+		panelAttrs := []s.Attr{s.Width(panelWidth)}
+		if a.petsPopoverAnimate == "pet-house" {
+			panelAttrs = append(panelAttrs, popoverEnter(false)...)
+			a.petsPopoverAnimate = ""
+		}
+		panel.Style(panelAttrs...).Label("pet-toolbar-popover")
+		querySig := ui.NewSignal("")
+		innerW := panelWidth - 10
+		ui.Column().Style(
+			s.Width(panelWidth), s.Padding(5), s.Gap(5), s.Margin(4, 0, 0, 0),
+			s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line),
+			s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)}),
+		).Children(func() {
+			a.searchField("搜索小屋", querySig, s.Width(innerW), s.Height(32), s.Radius(9), s.Padding(0, 6, 0, 9))
+			ui.Dynamic(func() {
+				q := strings.TrimSpace(querySig.Get())
+				filtered := make([]houseEntry, 0, len(entries))
+				for _, entry := range entries {
+					if q == "" || petHouseMatchesQuery(entry.Index, entry.Label, q) {
+						filtered = append(filtered, entry)
+					}
+				}
+				if len(filtered) == 0 {
+					ui.Box().Style(s.Width(innerW), s.Height(40), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Text("没有匹配的小屋").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+					})
+					return
+				}
+				listHeight := float32(len(filtered)*33 + 2)
+				viewHeight := min32(listHeight, 320)
+				ui.ScrollView().TrackScroll(a.scrollState("popover:pet-house")).Style(s.Width(innerW), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
+					ui.Column().Style(s.Width(innerW), s.Height(listHeight), s.Gap(1)).Children(func() {
+						for _, entry := range filtered {
+							entry := entry
+							a.petSelectOptionRow(innerW, entry.Label, entry.Count, a.petsState.box == entry.Value, false, func() {
+								a.petsState.filterDraft.Open = ""
+								poppedSig.Set(false)
+								a.switchPetHouse(entry.Value, 0)
+							})
+						}
+					})
+				})
+			})
+		})
+	}, ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 5, EdgeMargin: 8})
 }
 
 func (a *nativeApp) petSortToolbarMenu() {
@@ -1627,12 +1709,12 @@ func (a *nativeApp) petBoxInfos() []petBoxInfo {
 		}
 	}
 	if a.pets != nil {
+		counts := make(map[string]int, len(out))
+		for _, pet := range a.pets.Pets {
+			counts[fallback(pet.BoxName, "未分小屋")]++
+		}
 		for i := range out {
-			for _, pet := range a.pets.Pets {
-				if fallback(pet.BoxName, "未分小屋") == out[i].Name {
-					out[i].Count++
-				}
-			}
+			out[i].Count = counts[out[i].Name]
 		}
 	}
 	return out
@@ -1732,11 +1814,21 @@ func (a *nativeApp) petHouseNav(boxes []petBoxInfo, index int) {
 				a.switchPetHouse(boxes[prev].Name, -1)
 			}
 		})
-		ui.Box().Style(s.Grow(1)).Children(func() {
-			ui.Column().Style(s.Align(s.Center), s.Gap(1)).Children(func() {
-				ui.Text(title).Style(s.FontSize(15.5), s.FontWeight(s.Bold))
-				ui.Text(position).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+		ui.Box().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			titleBtn := motionButton().Label("选择小屋").Style(
+				s.Padding(3, 14), s.Radius(10), s.Background(s.Transparent),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Hover(s.Background(a.pal.hover)),
+			).Children(func() {
+				ui.Column().Style(s.Align(s.Center), s.Gap(1)).Children(func() {
+					ui.Text(title).Style(s.FontSize(15.5), s.FontWeight(s.Bold))
+					ui.Text(position).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				})
 			})
+			titleBtn.OnClick(func() {
+				a.openPetHousePicker()
+			})
+			a.petsState.housePickerAnchor = titleBtn
 		})
 		a.petHouseButton("›", !canSwitch, func() {
 			if len(boxes) > 0 {
@@ -1747,7 +1839,6 @@ func (a *nativeApp) petHouseNav(boxes []petBoxInfo, index int) {
 				a.switchPetHouse(boxes[next].Name, 1)
 			}
 		})
-		a.homeSegmented(&a.petsState.collection.mode, []string{"卡片", "列表"})
 	})
 }
 
@@ -1895,6 +1986,15 @@ func (a *nativeApp) petHouseGrid(render func()) {
 	).Children(render)
 }
 
+func petGridLayout(available float32) (int, float32) {
+	cols := int((available + petCardGap) / (petCardMinWidth + petCardGap))
+	if cols < 1 {
+		cols = 1
+	}
+	cardWidth := (available - float32(cols-1)*petCardGap) / float32(cols)
+	return cols, cardWidth
+}
+
 func (a *nativeApp) petsGrid(pets []nativePet, available float32) {
 	if len(pets) == 0 {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(24, 0), s.Gap(6)).Children(func() {
@@ -1903,25 +2003,16 @@ func (a *nativeApp) petsGrid(pets []nativePet, available float32) {
 		})
 		return
 	}
-	cols := int((available + petCardGap) / (petCardMinWidth + petCardGap))
-	if cols < 1 {
-		cols = 1
-	}
-	cardWidth := (available - float32(cols-1)*petCardGap) / float32(cols)
+	cols, cardWidth := petGridLayout(available)
 	a.petsState.collection.topInset = 12
 	reveal := slices.IndexFunc(pets, func(pet nativePet) bool {
 		return a.petsState.revealGUID != "" && pet.GUID == a.petsState.revealGUID
 	})
 	list := a.petsState.collection.render(len(pets), petCardGap, petCardMinWidth, cardWidth, petCardHeight, available, cols, func(i int) {
 		a.petCard(&pets[i], cardWidth, petCardHeight, 0, true)
-	}, func(i int) {
-		a.petListRow(&pets[i])
 	})
 	if reveal >= 0 {
-		if a.petsState.collection.mode == 0 {
-			reveal /= cols
-		}
-		list.Keep(func() []int { return []int{reveal} })
+		list.Keep(func() []int { return []int{reveal / cols} })
 	}
 }
 
@@ -1948,7 +2039,7 @@ func (a *nativeApp) petsSidePane(selected *nativePet, width, maxHeight float32) 
 const (
 	petCardMinWidth float32 = 146
 	petCardGap      float32 = 10
-	petCardHeight   float32 = 183
+	petCardHeight   float32 = 196
 )
 
 func petHouseShortLabel(pet *nativePet) string {
@@ -2251,26 +2342,6 @@ func (a *nativeApp) petGradeColor(rank int) s.Color {
 		return a.pal.ink
 	}
 	return a.pal.muted
-}
-
-func (a *nativeApp) petListRow(pet *nativePet) {
-	selected := a.petsState.selected == pet.GUID
-	bg := a.pal.paper
-	if selected {
-		bg = a.pal.accentSoft
-	}
-	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(64), s.Radius(10), s.Background(bg), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Padding(8, 10)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-			a.image(a.petArt(pet, 0), 44, 44, nativeInitial(pet.Name))
-			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-				ui.Text(pet.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(pet.Name))
-				ui.Textf("Lv.%d · %s · 总评 %s", pet.Lv, fallback(pet.BoxName, "未分小屋"), a.fmtCount(pet.Grade)).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
-			})
-			ui.Text(petGradeLetter(pet.GradeRank)).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.petGradeColor(pet.GradeRank)))
-		})
-	})
-	b.OnClick(func() { a.pickPet(pet.GUID) })
-	a.revealPetCard(pet.GUID, b)
 }
 
 func (a *nativeApp) petSkillRow(name, element string, level int) {
