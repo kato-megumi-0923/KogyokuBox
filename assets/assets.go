@@ -6,7 +6,7 @@ import (
 	"io/fs"
 )
 
-//go:embed data icons
+//go:embed data
 var files embed.FS
 
 func ReadFile(name string) ([]byte, error) {

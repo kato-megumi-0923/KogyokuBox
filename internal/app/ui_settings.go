@@ -610,15 +610,12 @@ func (a *nativeApp) currentIconVariant() string {
 var iconPixelGrid = ui.MustParseSVG([]byte(`<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="1.5" width="3.5" height="3.5" rx="0.5"/><rect x="6.25" y="1.5" width="3.5" height="3.5" rx="0.5"/><rect x="11" y="1.5" width="3.5" height="3.5" rx="0.5" opacity="0.45"/><rect x="1.5" y="6.25" width="3.5" height="3.5" rx="0.5"/><rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.5" opacity="0.45"/><rect x="11" y="6.25" width="3.5" height="3.5" rx="0.5"/><rect x="1.5" y="11" width="3.5" height="3.5" rx="0.5" opacity="0.45"/><rect x="6.25" y="11" width="3.5" height="3.5" rx="0.5"/><rect x="11" y="11" width="3.5" height="3.5" rx="0.5"/></svg>`))
 
 func (a *nativeApp) iconPath(variant string) string {
-	if variant == "brand" {
-		return "icons/brand.png"
-	}
 	dir := "data/art/"
 	if a.settings.IconPixel {
 		dir = "data/art-pixel/"
 	}
 	for _, item := range iconVariants {
-		if item.value == variant && variant != "brand" {
+		if item.value == variant {
 			return dir + variant + ".png"
 		}
 	}

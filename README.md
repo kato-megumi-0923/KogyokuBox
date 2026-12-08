@@ -94,7 +94,6 @@ internal/app/ocr*.go              行情识别与辅助工具
 internal/app/update.go            GitHub Releases 检查更新与静默替换
 internal/app/window_settings.go   窗口尺寸记忆与恢复
 assets/data/                      内置游戏数据、图标、地图与版本清单
-assets/icons/                     程序图标与品牌资源
 tools/                            辅助脚本与旧版参考（build-engine.py、check-engine.mjs 等）
 ```
 

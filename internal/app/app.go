@@ -71,9 +71,6 @@ func Run() {
 			Content:           ui.View(application.view),
 		})
 		application.win = window
-		if png, err := assets.ReadFile("icons/brand.png"); err == nil {
-			_ = window.SetIcon(png)
-		}
 		if err := application.applySavedIcon(); err != nil {
 			log.Printf("应用程序图标失败: %v", err)
 		}
