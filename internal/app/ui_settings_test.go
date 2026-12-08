@@ -178,3 +178,56 @@ func TestUnifiedSettingsSearchAndReleaseDraft(t *testing.T) {
 	}
 	find("跳过空白位", true)
 }
+
+func TestSettingsIconPixelToggle(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{}, false)
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+
+	if err := tt.Click("设置"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(450 * time.Millisecond)
+	tt.Frame()
+	if err := tt.Click("设置分类 外观"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+
+	// 连续快速点击青华幼狐 5 次：启用像素小狐狸
+	for i := 0; i < 5; i++ {
+		if err := tt.Click("青华幼狐"); err != nil {
+			t.Fatalf("click 青华幼狐 #%d: %v", i+1, err)
+		}
+		tt.Frame()
+	}
+
+	if !app.settings.IconPixel {
+		t.Fatal("5 rapid clicks on 青华幼狐 did not enable IconPixel")
+	}
+	if app.toastText != "您已启用像素小狐狸" {
+		t.Fatalf("toast = %q, want 您已启用像素小狐狸", app.toastText)
+	}
+	if got := app.currentIconPath(); got != "data/art-pixel/500609.png" {
+		t.Fatalf("pixel icon path = %q, want data/art-pixel/500609.png", got)
+	}
+
+	// 再次连续点击 5 次：切回高清小狐狸
+	for i := 0; i < 5; i++ {
+		if err := tt.Click("青华幼狐"); err != nil {
+			t.Fatalf("click 青华幼狐 second round #%d: %v", i+1, err)
+		}
+		tt.Frame()
+	}
+
+	if app.settings.IconPixel {
+		t.Fatal("second 5 rapid clicks did not disable IconPixel")
+	}
+	if app.toastText != "您已启用高清小狐狸" {
+		t.Fatalf("toast = %q, want 您已启用高清小狐狸", app.toastText)
+	}
+	if got := app.currentIconPath(); got != "data/art/500609.png" {
+		t.Fatalf("hd icon path = %q, want data/art/500609.png", got)
+	}
+}

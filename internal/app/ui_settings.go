@@ -607,16 +607,30 @@ func (a *nativeApp) currentIconVariant() string {
 	return "500609"
 }
 
+var iconPixelGrid = ui.MustParseSVG([]byte(`<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="1.5" width="3.5" height="3.5" rx="0.5"/><rect x="6.25" y="1.5" width="3.5" height="3.5" rx="0.5"/><rect x="11" y="1.5" width="3.5" height="3.5" rx="0.5" opacity="0.45"/><rect x="1.5" y="6.25" width="3.5" height="3.5" rx="0.5"/><rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.5" opacity="0.45"/><rect x="11" y="6.25" width="3.5" height="3.5" rx="0.5"/><rect x="1.5" y="11" width="3.5" height="3.5" rx="0.5" opacity="0.45"/><rect x="6.25" y="11" width="3.5" height="3.5" rx="0.5"/><rect x="11" y="11" width="3.5" height="3.5" rx="0.5"/></svg>`))
+
 func (a *nativeApp) iconPath(variant string) string {
 	if variant == "brand" {
 		return "icons/brand.png"
 	}
+	dir := "data/art/"
+	if a.settings.IconPixel {
+		dir = "data/art-pixel/"
+	}
 	for _, item := range iconVariants {
 		if item.value == variant && variant != "brand" {
-			return "data/art/" + variant + ".png"
+			return dir + variant + ".png"
 		}
 	}
-	return "data/art/500609.png"
+	return dir + "500609.png"
+}
+
+func (a *nativeApp) iconBitmap(variant string, size int) *ui.Bitmap {
+	path := a.iconPath(variant)
+	if a.settings.IconPixel {
+		return a.assets.pixelBitmap(path, size)
+	}
+	return a.assets.bitmap(path, size)
 }
 
 func (a *nativeApp) currentIconPath() string {
@@ -632,6 +646,113 @@ func (a *nativeApp) applySavedIcon() error {
 		return a.win.SetIcon(png)
 	}
 	return nil
+}
+
+func (a *nativeApp) showToast(message string) {
+	a.toastText = message
+	a.toastSeq++
+	seq := a.toastSeq
+	if a.toastIn != nil {
+		a.toastIn.Jump(0)
+		a.toastIn.Play([]ui.Keyframe{
+			{At: 0, Value: 0},
+			{At: 260 * time.Millisecond, Value: 1, Ease: ui.CubicBezier(.22, 1.18, .36, 1)},
+		})
+	}
+	a.invalidate()
+	if a.win == nil {
+		return
+	}
+	time.AfterFunc(1850*time.Millisecond, func() {
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			if a.toastSeq != seq {
+				return
+			}
+			if a.toastIn != nil {
+				a.toastIn.Play([]ui.Keyframe{
+					{At: 0, Value: a.toastIn.Get()},
+					{At: 220 * time.Millisecond, Value: 0, Ease: ui.CubicBezier(.4, 0, 1, 1)},
+				})
+			} else {
+				a.toastText = ""
+				a.invalidate()
+			}
+		})
+	})
+}
+
+// toastOverlay 是 Apple macOS / iPadOS 风格的画面正中 HUD 浮卡：
+// 展示刚切换好的小狐狸图标与提示文案，中心弹性弹出、停留后轻缩淡出，不阻塞点击。
+func (a *nativeApp) toastOverlay() {
+	if a.toastIn == nil {
+		return
+	}
+	ui.DynamicOn(func() bool { return a.toastIn.Get() > 0.001 }, func(visible bool) {
+		if !visible {
+			return
+		}
+		ui.Overlay(func() {
+			ui.Row().PassThrough(true).Style(
+				mygostyle.Position(mygostyle.Absolute),
+				mygostyle.Top(0), mygostyle.Bottom(0), mygostyle.Left(0), mygostyle.Right(0),
+				mygostyle.Align(mygostyle.Center),
+				mygostyle.Justify(mygostyle.Center),
+				mygostyle.ZIndex(999),
+			).Children(func() {
+				ui.Column().Style(
+					mygostyle.Width(232),
+					mygostyle.Padding(24, 20, 20, 20),
+					mygostyle.Gap(8),
+					mygostyle.Align(mygostyle.Center),
+					mygostyle.Radius(24),
+					mygostyle.Background(a.pal.paper),
+					mygostyle.BorderWidth(1),
+					mygostyle.BorderColor(a.pal.accent.Mix(a.pal.line, 0.55)),
+					mygostyle.Shadow(mygostyle.BoxShadow{Y: 16, Blur: 42, Color: mygostyle.RGBA(0, 0, 0, 0.22)}),
+					mygostyle.Dynamic(func() mygostyle.Attr {
+						p := a.toastIn.Get()
+						out := 1 - p
+						alpha := p
+						if alpha < 0 {
+							alpha = 0
+						}
+						if alpha > 1 {
+							alpha = 1
+						}
+						return mygostyle.Of(
+							mygostyle.Scale(1-0.16*out),
+							mygostyle.Opacity(alpha),
+						)
+					}),
+				).Children(func() {
+					ui.Dynamic(func() {
+						_ = a.rev.Get()
+						ui.Box().Style(
+							mygostyle.Width(84), mygostyle.Height(84),
+							mygostyle.Radius(20),
+							mygostyle.Background(a.pal.accentSoft),
+							mygostyle.Align(mygostyle.Center),
+							mygostyle.Justify(mygostyle.Center),
+							mygostyle.Margin(0, 0, 6, 0),
+						).Children(func() {
+							if bmp := a.iconBitmap(a.currentIconVariant(), 144); bmp != nil {
+								ui.Image(bmp).Fit(ui.Contain).Style(mygostyle.Width(72), mygostyle.Height(72))
+							}
+						})
+						ui.Text(a.toastText).Style(mygostyle.FontSize(14.5), mygostyle.FontWeight(mygostyle.Bold), mygostyle.TextColor(a.pal.ink), mygostyle.NoWrap(true))
+						sub := "再次连点 5 次可切回像素风"
+						if a.settings.IconPixel {
+							sub = "再次连点 5 次可切回高清"
+						}
+						ui.Text(sub).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(a.pal.muted), mygostyle.NoWrap(true))
+					})
+				})
+			})
+		})
+	})
 }
 
 func (a *nativeApp) settingsIconPage(title, query string) bool {
@@ -653,7 +774,7 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 				tile := motionButton().Style(tileAttrs...)
 				tile.Children(func() {
 					ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(90), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Start)).Children(func() {
-						if bmp := a.assets.bitmap(a.iconPath(value), 128); bmp != nil {
+						if bmp := a.iconBitmap(value, 128); bmp != nil {
 							ui.Image(bmp).Fit(ui.Contain).Style(mygostyle.Width(64), mygostyle.Height(64))
 						} else {
 							ui.Box().Style(mygostyle.Width(64), mygostyle.Height(64))
@@ -664,6 +785,27 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 				tile.OnClick(func() {
 					next := a.settings
 					next.IconVariant = value
+					toastMsg := ""
+					if value == "500609" {
+						now := time.Now()
+						if !a.iconEggLastAt.IsZero() && now.Sub(a.iconEggLastAt) <= 800*time.Millisecond {
+							a.iconEggCount++
+						} else {
+							a.iconEggCount = 1
+						}
+						a.iconEggLastAt = now
+						if a.iconEggCount >= 5 {
+							a.iconEggCount = 0
+							next.IconPixel = !next.IconPixel
+							if next.IconPixel {
+								toastMsg = "您已启用像素小狐狸"
+							} else {
+								toastMsg = "您已启用高清小狐狸"
+							}
+						}
+					} else {
+						a.iconEggCount = 0
+					}
 					if err := (SettingsService{}).Save(next); err != nil {
 						a.settingsError = "保存失败：" + err.Error()
 						a.invalidate()
@@ -673,6 +815,10 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 					a.settingsError = ""
 					if err := a.applySavedIcon(); err != nil {
 						a.settingsError = "应用图标失败：" + err.Error()
+					}
+					if toastMsg != "" {
+						a.showToast(toastMsg)
+						return
 					}
 					a.invalidate()
 				})

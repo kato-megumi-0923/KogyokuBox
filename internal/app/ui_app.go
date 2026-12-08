@@ -275,6 +275,11 @@ type nativeApp struct {
 	animateLaunch       bool
 	splashAt            time.Time
 	splashDone          *ui.Signal[bool]
+	iconEggCount        int
+	iconEggLastAt       time.Time
+	toastText           string
+	toastSeq            int
+	toastIn             *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
 	selectOpen          map[string]bool
@@ -508,6 +513,9 @@ func (a *nativeApp) view() {
 	if a.panelIn == nil {
 		a.panelIn = ui.NewAnimated(1, ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.CubicBezier(.2, .8, .2, 1)})
 	}
+	if a.toastIn == nil {
+		a.toastIn = ui.NewAnimated(0, ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
+	}
 	if a.pinTilt == nil {
 		tilt := float32(-45)
 		if a.pinned {
@@ -559,6 +567,7 @@ func (a *nativeApp) view() {
 	// 设置弹窗放在 rev 重建之外：设置页签、搜索和主题切换只重建弹窗内容，
 	// 不再把 Dialog 面板整个换掉重播一次“从齿轮长出”的动画。
 	a.settingsModal()
+	a.toastOverlay()
 	a.splashOverlay()
 }
 
@@ -695,7 +704,7 @@ func (a *nativeApp) detailPanelMaxHeight() float32 {
 func (a *nativeApp) topBar() {
 	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 26), s.Gap(18), s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
 		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-			if bmp := a.assets.bitmap(a.currentIconPath(), 64); bmp != nil {
+			if bmp := a.iconBitmap(a.currentIconVariant(), 64); bmp != nil {
 				ui.Image(bmp).Fit(ui.Contain).Style(s.Width(28), s.Height(28), s.Radius(7), s.NoShrink(true))
 			}
 			ui.Text("小玉工具箱").Style(s.FontSize(14), s.FontWeight(s.Bold))

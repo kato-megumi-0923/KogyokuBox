@@ -134,7 +134,7 @@ func (a *nativeApp) drawSplash(p *ui.Painter, r ui.Rect, t float32) {
 		p.Fill(tile, a.pal.paper.Alpha(iconAlpha), rad)
 		p.Border(tile, a.pal.accent.Mix(a.pal.line, 0.72).Alpha(iconAlpha), 1, rad)
 
-		if bmp := a.assets.bitmap(a.currentIconPath(), 256); bmp != nil {
+		if bmp := a.iconBitmap(a.currentIconVariant(), 256); bmp != nil {
 			pad := w * 0.11
 			pic := ui.Rect{X: tile.X + pad, Y: tile.Y + pad, W: w - 2*pad, H: w - 2*pad}
 			p.ImageRegion(bmp, ui.Rect{}, pic, ui.ImageOptions{
