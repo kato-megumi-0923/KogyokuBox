@@ -353,8 +353,12 @@ func (a *nativeApp) storageCard(row *nativeStorageRow, width float32) {
 		})
 	})
 	b.OnClick(func() {
+		changed := a.storage.selected != row.Item.Name || !a.storage.detailOpen.Get()
 		a.storage.selected = row.Item.Name
 		a.storage.detailOpen.Set(true)
+		if changed {
+			a.playPanelEnter()
+		}
 		a.invalidate()
 	})
 }
@@ -419,8 +423,12 @@ func (a *nativeApp) storageTableRow(row *nativeStorageRow, nameWidth, groupWidth
 		})
 	})
 	b.OnClick(func() {
+		changed := a.storage.selected != row.Item.Name || !a.storage.detailOpen.Get()
 		a.storage.selected = row.Item.Name
 		a.storage.detailOpen.Set(true)
+		if changed {
+			a.playPanelEnter()
+		}
 		a.invalidate()
 	})
 }
@@ -437,7 +445,7 @@ func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight floa
 	if row != nil {
 		detailKey = "storage-detail:" + row.Item.Name
 	}
-	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Label("storage-detail-panel").Children(func() {
+	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip), a.panelEnterStyle()).Label("storage-detail-panel").Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text("物品详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			ui.Box().Style(s.Grow(1))
@@ -631,8 +639,12 @@ func (a *nativeApp) storageMaterialRow(material nativeMaterial, rows []nativeSto
 		return
 	}
 	container.OnClick(func() {
+		changed := a.storage.selected != material.Name || !a.storage.detailOpen.Get()
 		a.storage.selected = material.Name
 		a.storage.detailOpen.Set(true)
+		if changed {
+			a.playPanelEnter()
+		}
 		a.invalidate()
 	})
 }

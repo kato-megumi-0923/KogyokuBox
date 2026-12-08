@@ -461,8 +461,12 @@ func (a *nativeApp) craftCard(item *nativeCraftItem, width float32) {
 		})
 	})
 	b.OnClick(func() {
+		changed := a.craft.selected != item.ID || !a.craft.detailOpen.Get()
 		a.craft.selected = item.ID
 		a.craft.detailOpen.Set(true)
+		if changed {
+			a.playPanelEnter()
+		}
 		a.invalidate()
 	})
 }
@@ -555,8 +559,12 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 		})
 	})
 	b.OnClick(func() {
+		changed := a.craft.selected != item.ID || !a.craft.detailOpen.Get()
 		a.craft.selected = item.ID
 		a.craft.detailOpen.Set(true)
+		if changed {
+			a.playPanelEnter()
+		}
 		a.invalidate()
 	})
 }
@@ -573,7 +581,7 @@ func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float
 	if item != nil {
 		detailKey = "craft-detail:" + item.ID
 	}
-	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Label("craft-detail-panel").Children(func() {
+	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip), a.panelEnterStyle()).Label("craft-detail-panel").Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text("产物详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			ui.Box().Style(s.Grow(1))
@@ -782,7 +790,10 @@ func (a *nativeApp) openStorageItemByName(name string) {
 func (a *nativeApp) jumpCraftTarget(id string, items []*nativeCraftItem) {
 	for _, item := range items {
 		if item.ID == id {
-			a.craft.selected = id
+			if a.craft.selected != id {
+				a.craft.selected = id
+				a.playPanelEnter()
+			}
 			a.invalidate()
 			return
 		}

@@ -624,9 +624,13 @@ func (a *nativeApp) foodRow(row *cookFoodRow, nameWidth, priceWidth, plotWidth, 
 		})
 	})
 	b.OnClick(func() {
+		changed := a.homeState.selected != row.Food.ID
 		a.homeState.selected = row.Food.ID
 		a.homeState.crafts = 10
 		a.homeState.deduct = true
+		if changed {
+			a.playPanelEnter()
+		}
 		a.invalidate()
 	})
 }
@@ -671,7 +675,7 @@ func (a *nativeApp) dishPanel(row *cookFoodRow, width, maxHeight float32) {
 	if row != nil {
 		detailKey = "home-detail:" + row.Food.ID
 	}
-	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Label("home-detail-panel").Children(func() {
+	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip), a.panelEnterStyle()).Label("home-detail-panel").Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text("料理详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			ui.Box().Style(s.Grow(1))

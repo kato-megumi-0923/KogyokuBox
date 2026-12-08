@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -25,6 +26,35 @@ func detailPanelAt(t *testing.T, height float32) (*nativeApp, *ui.Tester, string
 	tt.Frame()
 	tt.Frame()
 	return app, tt, items[0].ID
+}
+
+func TestCraftDetailCardEntersWithMotion(t *testing.T) {
+	app, tt, selectedID := detailPanelAt(t, 900)
+	var target string
+	for _, item := range app.filteredCraftItems() {
+		if item.ID != selectedID && item.Name != "" {
+			target = item.Name
+			break
+		}
+	}
+	if target == "" {
+		t.Skip("no second craft item")
+	}
+	if err := tt.Click(target); err != nil {
+		t.Fatalf("click craft item: %v", err)
+	}
+	tt.Frame()
+	if got := app.panelIn.Get(); got >= 1 {
+		t.Fatalf("craft detail entrance did not start, value=%v", got)
+	}
+	tt.Advance(100 * time.Millisecond)
+	if got := app.panelIn.Get(); got <= 0 || got >= 1 {
+		t.Fatalf("craft detail entrance is not in flight, value=%v", got)
+	}
+	tt.Advance(200 * time.Millisecond)
+	if got := app.panelIn.Get(); got != 1 {
+		t.Fatalf("craft detail entrance did not settle, value=%v", got)
+	}
 }
 
 func TestCraftDetailGrowsAndScrolls(t *testing.T) {

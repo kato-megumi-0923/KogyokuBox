@@ -274,9 +274,6 @@ func (a *nativeApp) petCountText(pets []nativePet) string {
 	if a.petFilterIsActive() {
 		return "筛选结果共 " + text
 	}
-	if a.pets != nil && a.pets.EggCount > 0 {
-		text += fmt.Sprintf(" · 蛋 %d 枚", a.pets.EggCount)
-	}
 	return text
 }
 

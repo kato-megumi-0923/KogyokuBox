@@ -265,6 +265,7 @@ type nativeApp struct {
 	petDetailEnterX     float32
 	petDetailEnterY     float32
 	petDetailEnterAlpha float32
+	panelIn             *ui.Animated
 	petCardsIn          *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
@@ -489,6 +490,9 @@ func (a *nativeApp) view() {
 	}
 	if a.petCardsIn == nil {
 		a.petCardsIn = ui.NewAnimated(1, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
+	}
+	if a.panelIn == nil {
+		a.panelIn = ui.NewAnimated(1, ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.CubicBezier(.2, .8, .2, 1)})
 	}
 	if a.pinTilt == nil {
 		tilt := float32(-45)

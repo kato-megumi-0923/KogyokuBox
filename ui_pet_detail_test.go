@@ -93,6 +93,17 @@ func TestPetDetailSectionToggles(t *testing.T) {
 	}
 }
 
+func TestPetCountOmitsEggs(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.21", Display: "0.4.21"}, false)
+	app.loadLocalData()
+	if app.pets == nil {
+		t.Skip("no pets")
+	}
+	if got := app.petCountText(app.pets.Pets); strings.Contains(got, "蛋") {
+		t.Fatalf("count=%q, want no egg suffix", got)
+	}
+}
+
 func TestPetDetailWidthMatchesMainClamp(t *testing.T) {
 	if got := petDetailWidth(900); got != 260 {
 		t.Fatalf("900px detail width=%v, want 260", got)
