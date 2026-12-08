@@ -38,17 +38,21 @@ const (
 // 插件包除清单和 EXE 外还带一份游戏侧运行时：宿主、xinput 代理、启动脚本和采集模组。
 // 只允许这些固定路径，避免压缩包里出现任意文件。
 var petPluginRuntimeFiles = map[string]int64{
-	"runtime/AzurLuaHost.dll":                      32 << 20,
-	"runtime/xinput1_4.dll":                        8 << 20,
-	"runtime/runtime/bootstrap.lua":                1 << 20,
-	"runtime/enabled.ini":                          4 << 10,
-	"runtime/loader.ini":                           4 << 10,
-	"runtime/mods/kogyoku.petbridge/mod.ini":       4 << 10,
-	"runtime/mods/kogyoku.petbridge/mod.lua":       1 << 20,
-	"runtime/mods/kogyoku.petbridge/dispatch.lua":  1 << 20,
-	"runtime/mods/kogyoku.petbridge/collector.lua": 1 << 20,
+	"runtime/AzurLuaHost.dll":                         32 << 20,
+	"runtime/xinput1_4.dll":                           8 << 20,
+	"runtime/runtime/bootstrap.lua":                   1 << 20,
+	"runtime/enabled.ini":                             4 << 10,
+	"runtime/loader.ini":                              4 << 10,
+	"runtime/mods/kogyoku.petbridge/mod.ini":          4 << 10,
+	"runtime/mods/kogyoku.petbridge/mod.lua":          1 << 20,
+	"runtime/mods/kogyoku.petbridge/dispatch.lua":     1 << 20,
+	"runtime/mods/kogyoku.petbridge/collector.lua":    1 << 20,
 	"runtime/mods/kogyoku.petbridge/stages.lua":       4 << 20,
 	"runtime/mods/kogyoku.petbridge/stages_items.lua": 4 << 20,
+	"runtime/mods/kibo.hudrange/main.lua":             1 << 20,
+	"runtime/mods/kibo.hudrange/mod.ini":              4 << 10,
+	"runtime/mods/kibo.hudrange/config.ui.json":       16 << 10,
+	"runtime/mods/kibo.hudrange/README.md":            32 << 10,
 }
 
 var petPluginRequiredFiles = []string{
