@@ -520,7 +520,7 @@ func (a *nativeApp) petsToolbar() {
 			}
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 				a.petLiveButton()
-				a.petToolButton("刷新", false, func() { a.loadLocalData() })
+				a.petToolButton("刷新", false, a.refreshMyPets)
 			})
 		})
 		a.petFilterChips()
@@ -701,6 +701,10 @@ func maskPetDataPath(path string) string {
 }
 
 func (a *nativeApp) petSourceLine() {
+	if a.petPluginSnapshot {
+		ui.Text("数据来源：奇波数据采集插件").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
+		return
+	}
 	if a.petSourcePath == "" {
 		return
 	}
@@ -1549,7 +1553,7 @@ func (a *nativeApp) stopLiveWatcher() {
 // startLiveWatcher 起轮询；旧版只在「我的奇波 / 图鉴」页挂着定时器，
 // 进这两页时会先静默对齐一次。
 func (a *nativeApp) startLiveWatcher() {
-	if a.liveStop != nil || a.win == nil || !a.petsState.live {
+	if a.petPluginSnapshot || a.liveStop != nil || a.win == nil || !a.petsState.live {
 		return
 	}
 	if a.page.Get() != nativePagePets && a.page.Get() != nativePageCatalog {
@@ -1577,7 +1581,7 @@ func (a *nativeApp) applyLiveNow() {
 // applyLiveStat 在 UI 线程决定要不要重读：页面不对就跳过且不记基线，
 // 上次读取失败时即使 stat 没变也强制重读，避免卡在警告态。
 func (a *nativeApp) applyLiveStat(path string, size int64, mod time.Time) {
-	if !a.petsState.live {
+	if a.petPluginSnapshot || !a.petsState.live {
 		return
 	}
 	if a.page.Get() != nativePagePets && a.page.Get() != nativePageCatalog {
@@ -1625,12 +1629,17 @@ func (a *nativeApp) watchPetsFile(stop <-chan struct{}, path string, apply func(
 
 // reloadPets 只重读奇波快照，不动库存和加工；选中项没了就清空。
 func (a *nativeApp) reloadPets(path string) {
+	a.petPluginSnapshot = false
 	pets, err := loadNativePets(path)
 	a.pets, a.petsErr = pets, err
 	a.petSourcePath = path
 	if info, statErr := os.Stat(path); statErr == nil {
 		a.petSourceUpdated = info.ModTime().Format("2006-01-02 15:04")
 	}
+	a.refreshPetSnapshot()
+}
+
+func (a *nativeApp) refreshPetSnapshot() {
 	a.recomputeRelease()
 	a.petsState.collection.lastN = -1
 	if a.petsState.selected != "" {

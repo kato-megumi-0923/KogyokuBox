@@ -2,7 +2,9 @@ package app
 
 import (
 	"image"
+	"io"
 	"log"
+	"os/exec"
 	"strings"
 	"time"
 
@@ -176,16 +178,16 @@ type nativeCatalogState struct {
 }
 
 type nativePetsState struct {
-	tab             int
-	query           string
-	selected        string
-	selectedByHouse map[string]string
-	revealGUID      string
-	sort            string
-	box             string
-	boxReady        bool
-	release         string
-	assignments     map[string]bool
+	tab               int
+	query             string
+	selected          string
+	selectedByHouse   map[string]string
+	revealGUID        string
+	sort              string
+	box               string
+	boxReady          bool
+	release           string
+	assignments       map[string]bool
 	live              bool
 	filterOpen        *ui.Signal[bool]
 	housePickerOpen   *ui.Signal[bool]
@@ -194,10 +196,10 @@ type nativePetsState struct {
 	housePickerShiftY float32
 	housePickerScale  float32
 	detailOpen        bool
-	filter          filterState
-	filterDraft     filterState
-	sections        map[string]bool
-	collection      collectionView
+	filter            filterState
+	filterDraft       filterState
+	sections          map[string]bool
+	collection        collectionView
 }
 
 // nativePetsOptionsState holds the release rules being edited in settings.
@@ -293,6 +295,15 @@ type nativeApp struct {
 	settingsOpen        *ui.Signal[bool]
 	settingsTab         string
 	settingsQuery       string
+	petPluginBusy       bool
+	petPluginRefreshing bool
+	petPluginSnapshot   bool
+	petPluginMessage    string
+	petBridge           *exec.Cmd
+	petBridgeInput      io.WriteCloser
+	petBridgeDone       chan struct{}
+	petBridgeReady      bool
+	petBridgeExternal   bool
 	settingsSpotlight   string
 	settingsReleaseTab  string
 	settingsStatus      DataSourceStatus

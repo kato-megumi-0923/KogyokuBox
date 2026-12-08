@@ -807,6 +807,7 @@ func (a *nativeApp) syncCookPlotsFromInventory() {
 }
 
 func (a *nativeApp) loadLocalData() {
+	a.petPluginSnapshot = false
 	a.settings, _ = (SettingsService{}).Load()
 	if page, ok := parseNativePageKey(a.settings.LastPage); ok {
 		a.page.Set(page)

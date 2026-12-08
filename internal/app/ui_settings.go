@@ -31,6 +31,7 @@ const (
 	settingsPageRelease    = "release"
 	settingsPageAppearance = "appearance"
 	settingsPageAbout      = "about"
+	settingsPagePlugins    = "plugins"
 	settingsPanelWidth     = 920
 	settingsPanelHeight    = 640
 )
@@ -43,6 +44,7 @@ var settingsTabs = []struct {
 	{settingsPagePets, "我的奇波"},
 	{settingsPageRelease, "放生助手"},
 	{settingsPageAppearance, "外观"},
+	{settingsPagePlugins, "插件"},
 	{settingsPageAbout, "关于与更新"},
 }
 
@@ -109,6 +111,7 @@ func (a *nativeApp) refreshSettingsStatus() {
 // reloadSettingsData 在设置页换数据文件后只重读受影响的库存与奇波，
 // 不碰主题、图鉴索引这些和路径无关的数据。
 func (a *nativeApp) reloadSettingsData() {
+	a.petPluginSnapshot = false
 	if loaded, err := (SettingsService{}).Load(); err == nil {
 		a.settings = loaded
 	}
@@ -342,6 +345,8 @@ func (a *nativeApp) settingsPages() {
 		a.settingsIconPage("程序图标", spotlight)
 	case settingsPageAbout:
 		a.settingsAboutPage("关于与更新", spotlight)
+	case settingsPagePlugins:
+		a.settingsPluginsPage()
 	}
 }
 

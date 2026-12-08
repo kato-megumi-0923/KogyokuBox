@@ -76,9 +76,12 @@ func Run() {
 		}
 		application.startSplashWarmup()
 		application.initStartupUpdateCheck()
+		// 插件已启用时随窗口启动采集桥；停用或退出时再收掉。
+		application.syncPetBridge()
 	})
 
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
+	application.stopPetBridge()
 }

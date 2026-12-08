@@ -65,8 +65,14 @@ try {
             Stop-Process -InputObject $_ -Force
             $_.WaitForExit()
         }
+    # Windows PowerShell 5.1 会把原生命令写往 stderr 的进度当成终止错误，
+    # 而 mygo 的构建输出走 stderr，这里只以退出码判断成败。
+    $nativePreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     go tool mygo build -platform "windows/$arch" -skip-installer -o "build/$stageName"
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $buildExit = $LASTEXITCODE
+    $ErrorActionPreference = $nativePreference
+    if ($buildExit -ne 0) { exit $buildExit }
     Copy-Item -LiteralPath $compiledPath -Destination $outputPath -Force
 
     # 生成 build/latest.json：随 Release 一起上传。客户端读
