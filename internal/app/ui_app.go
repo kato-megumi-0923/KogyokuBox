@@ -298,6 +298,9 @@ type nativeApp struct {
 	pluginModsReady     bool
 	pluginModsDigest    string
 	pluginModsCache     []petModInfo
+	pluginRuntime       petPluginRuntime
+	pluginRuntimeDigest string
+	pluginRuntimeAt     time.Time
 	toastIn             *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState

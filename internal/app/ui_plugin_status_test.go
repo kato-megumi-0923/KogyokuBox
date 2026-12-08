@@ -1,0 +1,90 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// installFakePluginWithMods 造一个带两个模组、状态文件和日志的包，用于渲染检查。
+func installFakePluginWithMods(t *testing.T, digest string) {
+	t.Helper()
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(rel, content string) {
+		path := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("manifest.json", `{"id":"kogyoku.pets","version":"0.1.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe","mods":["kogyoku.petbridge","kibo.hudrange"]}`)
+	write(petPluginEntry, "MZ")
+	write("runtime/enabled.ini", "[mods]\r\nkogyoku.petbridge=1\r\nkibo.hudrange=0\r\n")
+	write("runtime/mods/kogyoku.petbridge/mod.ini", "[mod]\nid=kogyoku.petbridge\nname=奇波/家园数据采集\nversion=0.1.0\ndescription=按工具箱请求分批采集奇波与家园数据。\nenabled=true\n")
+	write("runtime/mods/kibo.hudrange/mod.ini", "[mod]\nid=kibo.hudrange\nname=特殊奇波超视距雷达（安全脉冲优化版）\nversion=0.2.1\ndescription=平时保持原值，按 V 脉冲扫描。\nenabled=true\n")
+	write("runtime/mods/kibo.hudrange/config.ui.json", `{"schema":1,"title":"雷达","fields":[
+		{"key":"range_m","type":"integer","label":"探测范围（米）","default":5000,"min":50,"max":50000,"step":50},
+		{"key":"pulse_sec","type":"integer","label":"脉冲时长（秒）","default":5,"min":2,"max":30,"step":1},
+		{"key":"always_on","type":"checkbox","label":"初始常驻","default":false}]}`)
+	write("runtime/config/kibo.hudrange.ini", "[options]\r\nrange_m=10000\r\npulse_sec=3\r\nalways_on=0\r\n")
+	write("runtime/status.json", `{"schema":1,"pid":4242,"runtime":"ready","mods":[
+		{"id":"kogyoku.petbridge","state":"active","message":"等待小玉请求"},
+		{"id":"kibo.hudrange","state":"disabled","message":""}]}`)
+	write("runtime/logs/azlua-4242.log", "hello")
+}
+
+// TestSettingsPluginPageShowsRuntimeDetails 覆盖展开后的模组行与配置项。
+func TestSettingsPluginPageShowsRuntimeDetails(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("cd", 32)
+	installFakePluginWithMods(t, digest)
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	tester := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			app.settingsPluginsPage()
+		})
+	}, 900, 700)
+	tester.Frame()
+	if err := tester.Click("展开模组列表"); err != nil {
+		t.Fatalf("展开按钮不可点：%v", err)
+	}
+	tester.Frame()
+
+	for _, want := range []string{
+		"奇波/家园数据采集",
+		"特殊奇波超视距雷达（安全脉冲优化版）",
+		"按工具箱请求分批采集奇波与家园数据。",
+		"配置",
+		"探测范围（米）",
+		"10k",
+		"脉冲时长（秒）",
+		"初始常驻",
+	} {
+		if !tester.HasText(want) {
+			t.Fatalf("缺少渲染内容：%s", want)
+		}
+	}
+
+	// 改范围写进 [options]；模组每 0.25s 读一次，改完即生效。
+	if err := tester.Click("5k"); err != nil {
+		t.Fatalf("范围分段不可点：%v", err)
+	}
+	options := readModOptions(filepath.Join(configRoot(), "plugins", "pets", digest, "runtime", "config", "kibo.hudrange.ini"))
+	if options["range_m"] != "5000" {
+		t.Fatalf("范围未写入：%v", options)
+	}
+	if options["pulse_sec"] != "3" {
+		t.Fatalf("其它键被破坏：%v", options)
+	}
+}

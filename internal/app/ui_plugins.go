@@ -69,25 +69,7 @@ func (a *nativeApp) settingsPluginsPage() {
 			}
 		})
 		if digest != "" && a.pluginModsOpen {
-			mods := a.loadPetPluginMods(digest)
-			if len(mods) == 0 {
-				a.settingsRow(false, func() {
-					ui.Text("这个包里没有可单独启停的模组").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
-				})
-			}
-			for _, mod := range mods {
-				item := mod
-				a.settingsRow(false, func() {
-					ui.Text(item.Name).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.Padding(4, 0))
-					if item.Version != "" {
-						ui.Text(item.Version).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
-					}
-					ui.Box().Style(s.Grow(1))
-					a.optSwitchAction(item.Enabled, func(on bool) {
-						a.setPetPluginModEnabled(digest, item.ID, on)
-					})
-				})
-			}
+			a.pluginModRows(digest)
 		}
 	})
 	message := a.petPluginMessage
@@ -147,6 +129,7 @@ type petModInfo struct {
 	ID      string
 	Name    string
 	Version string
+	Desc    string
 	Enabled bool
 }
 
@@ -208,7 +191,7 @@ func readPetPluginMods(digest string) []petModInfo {
 		if !ok {
 			on = ini["enabled"] == "true" || ini["enabled"] == "1"
 		}
-		mods = append(mods, petModInfo{ID: id, Name: ini["name"], Version: ini["version"], Enabled: on})
+		mods = append(mods, petModInfo{ID: id, Name: ini["name"], Version: ini["version"], Desc: ini["description"], Enabled: on})
 	}
 	// 顺序跟 manifest 的声明一致（采集在前、雷达在后），manifest 没写才按 id 排。
 	order := map[string]int{}
