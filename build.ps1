@@ -1,4 +1,6 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param([switch]$Release)
+
+$ErrorActionPreference = 'Stop'
 $projectPath = $PSScriptRoot
 $buildPath = Join-Path $projectPath 'build'
 $stageName = '.mygo-' + [guid]::NewGuid().ToString('N')
@@ -27,6 +29,18 @@ Push-Location -LiteralPath $projectPath
 try {
     # 版本号 + 构建日期写进 assets/data/version.json，供原生窗口显示并用于更新比较。
     $meta = Get-Content -LiteralPath (Join-Path $projectPath 'mygo.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $history = Get-Content -LiteralPath (Join-Path $projectPath 'CHANGELOG.md') -Raw -Encoding UTF8
+    $entries = [regex]::Matches($history, '(?ms)^## (?<version>\d+\.\d+\.\d+) · \d{8}[ \t]*\r?\n(?<notes>.*?)(?=^## |\z)')
+    $notes = ''
+    foreach ($entry in $entries) {
+        if ($entry.Groups['version'].Value -eq $meta.version) {
+            $notes = $entry.Groups['notes'].Value.Trim()
+            break
+        }
+    }
+    if ($Release -and (!$notes -or $entries[0].Groups['version'].Value -ne $meta.version)) {
+        throw "请在 CHANGELOG.md 顶部写入 $($meta.version) 的发布说明。"
+    }
     $buildDate = Get-Date -Format 'yyyyMMdd'
     # 精确到秒的 UTC 构建时间，供静默更新比较新旧版本（本地重建的包不会被旧版覆盖）。
     $builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -59,14 +73,6 @@ try {
     # releases/latest/download/latest.json，走 CDN 不占用 api.github.com 的 60 次/小时配额。
     $exeInfo = Get-Item -LiteralPath $outputPath
     $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $outputPath).Hash.ToLower()
-    $notes = ''
-    $readmePath = Join-Path $projectPath 'README.md'
-    if (Test-Path -LiteralPath $readmePath) {
-        $readme = Get-Content -LiteralPath $readmePath -Raw -Encoding UTF8
-        $pattern = '(?ms)^###\s+' + [regex]::Escape($meta.version) + '[^\r\n]*\r?\n(.*?)(?=^###\s|^---)'
-        $found = [regex]::Match($readme, $pattern)
-        if ($found.Success) { $notes = $found.Groups[1].Value.Trim() }
-    }
     $manifest = [ordered]@{
         version   = $meta.version
         build     = $buildDate
@@ -78,6 +84,8 @@ try {
     } | ConvertTo-Json -Depth 3
     $manifestPath = Join-Path $buildPath 'latest.json'
     [System.IO.File]::WriteAllText($manifestPath, $manifest, (New-Object System.Text.UTF8Encoding($false)))
+    $releaseNotesPath = Join-Path $buildPath 'release-notes.md'
+    [System.IO.File]::WriteAllText($releaseNotesPath, $history.TrimEnd() + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "Manifest: build/latest.json  $($exeInfo.Length) bytes  $($sha.Substring(0,12))..."
 }
 finally {

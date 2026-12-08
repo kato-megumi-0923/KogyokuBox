@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -710,8 +711,31 @@ func localBuildTime(exePath string) time.Time {
 	return time.Time{}
 }
 
+var rollingReleaseTitle = regexp.MustCompile(`^小玉工具箱 (\d+\.\d+\.\d+) · \d{8}$`)
+
+func releaseVersion(rel githubRelease) string {
+	if rel.TagName == "rolling" {
+		if matches := rollingReleaseTitle.FindStringSubmatch(rel.Name); matches != nil {
+			return matches[1]
+		}
+		return ""
+	}
+	return baseVersion(rel.TagName)
+}
+
+func releaseNotes(rel githubRelease, version string) string {
+	if rel.TagName != "rolling" {
+		return strings.TrimSpace(rel.Body)
+	}
+	body := strings.ReplaceAll(rel.Body, "\r\n", "\n")
+	_, entry, _ := strings.Cut(body, "\n## "+version+" · ")
+	_, notes, _ := strings.Cut(entry, "\n")
+	notes, _, _ = strings.Cut(notes, "\n## ")
+	return strings.TrimSpace(notes)
+}
+
 func formatReleaseLabel(rel githubRelease, asset githubAsset) string {
-	ver := baseVersion(rel.TagName)
+	ver := releaseVersion(rel)
 	if t, err := time.Parse(time.RFC3339, asset.UpdatedAt); err == nil {
 		dateStr := t.In(time.Local).Format("20060102")
 		if ver != "" {
@@ -872,11 +896,15 @@ func fetchReleaseFromAPI() (releaseInfo, error) {
 	if err != nil {
 		return releaseInfo{}, err
 	}
+	version := releaseVersion(rel)
+	if version == "" {
+		return releaseInfo{}, fmt.Errorf("发布页缺少有效版本号")
+	}
 	return releaseInfo{
-		Version:     rel.TagName,
+		Version:     version,
 		Label:       formatReleaseLabel(rel, asset),
 		UpdatedAt:   asset.UpdatedAt,
-		Notes:       strings.TrimSpace(rel.Body),
+		Notes:       releaseNotes(rel, version),
 		ReleaseURL:  rel.HTMLURL,
 		DownloadURL: asset.BrowserDownloadURL,
 		AssetName:   asset.Name,
