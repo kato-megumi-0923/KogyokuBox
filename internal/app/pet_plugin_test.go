@@ -35,7 +35,7 @@ func main() {
 		fmt.Println("{\"protocol_version\":1,\"state\":\"waiting_runtime\",\"error\":\"waiting\"}")
 		return
 	}
-	fmt.Println("{\"protocol_version\":1,\"pets_export\":{\"total_pets\":1,\"pets\":[{\"guid\":\"fixture\",\"pet_id\":1}]}}")
+	fmt.Println("{\"protocol_version\":1,\"pets_export\":{\"total_pets\":1,\"pets\":[{\"guid\":\"fixture\",\"pet_id\":1}]},\"inventory\":{\"player_name\":\"fixture\",\"home_lv\":9,\"item_count\":1,\"items\":[{\"id\":1,\"name\":\"wood\",\"count\":5,\"bag_count\":5}],\"farmlands\":{\"normal\":3,\"fertile\":1}}}")
 }
 `), 0600); err != nil {
 		t.Fatal(err)
@@ -125,8 +125,12 @@ func main() {
 		t.Fatal(err)
 	}
 	snapshot, err := readPetPluginSnapshot(installedEntry)
-	if err != nil || snapshot.TotalPets != 1 || len(snapshot.Pets) != 1 {
+	if err != nil || snapshot.Pets == nil || snapshot.Pets.TotalPets != 1 || len(snapshot.Pets.Pets) != 1 {
 		t.Fatalf("read fixture snapshot: %+v, err = %v", snapshot, err)
+	}
+	if snapshot.Inventory == nil || snapshot.Inventory.HomeLV != 9 || len(snapshot.Inventory.Items) != 1 ||
+		snapshot.Inventory.Farmlands == nil || snapshot.Inventory.Farmlands.Fertile != 1 {
+		t.Fatalf("inventory not parsed: %+v", snapshot.Inventory)
 	}
 	t.Setenv("KOGYOKU_PET_PLUGIN_WAITING_TEST", "1")
 	if _, err := readPetPluginSnapshot(installedEntry); !errors.Is(err, errPetPluginWaitingRuntime) {

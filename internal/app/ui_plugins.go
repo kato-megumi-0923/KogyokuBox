@@ -188,12 +188,23 @@ func (a *nativeApp) refreshMyPets() {
 				a.showToast(err.Error())
 				return
 			}
-			a.pets, a.petsErr = snapshot, nil
+			a.pets, a.petsErr = snapshot.Pets, nil
+			if snapshot.Inventory != nil {
+				a.inventory, a.inventoryErr = snapshot.Inventory, nil
+				a.syncCookPlotsFromInventory()
+				a.buildCookIndexes()
+				a.buildStorageRows()
+				a.buildStorageGroups()
+			}
 			a.petPluginSnapshot = true
 			a.recordPetPluginRead()
 			a.stopLiveWatcher()
 			a.refreshPetSnapshot()
-			a.showToast("奇波数据已刷新")
+			if snapshot.Inventory != nil {
+				a.showToast("奇波与家园数据已刷新")
+			} else {
+				a.showToast("奇波数据已刷新")
+			}
 		})
 	}()
 }

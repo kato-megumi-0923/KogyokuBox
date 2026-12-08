@@ -609,6 +609,12 @@ func loadNativeInventory(path string) (*nativeInventory, error) {
 	if err != nil {
 		return nil, fmt.Errorf("读取库存文件失败: %w", err)
 	}
+	return parseNativeInventoryRaw(raw)
+}
+
+// parseNativeInventoryRaw 解析库存 JSON；既接受 {"inventory":{...}} 外层包装，
+// 也接受插件直接返回的库存对象。
+func parseNativeInventoryRaw(raw []byte) (*nativeInventory, error) {
 	var wrapper struct {
 		Inventory json.RawMessage `json:"inventory"`
 	}
@@ -807,6 +813,10 @@ func (a *nativeApp) syncCookPlotsFromInventory() {
 }
 
 func (a *nativeApp) loadLocalData() {
+	// 插件快照还在生效时，本地 JSON 只能补空缺，不能把插件刚采集的数据覆盖回去。
+	keepPlugin := a.petPluginSnapshot
+	keepPets, keepPetsErr := a.pets, a.petsErr
+	keepInventory, keepInventoryErr := a.inventory, a.inventoryErr
 	a.petPluginSnapshot = false
 	a.settings, _ = (SettingsService{}).Load()
 	if page, ok := parseNativePageKey(a.settings.LastPage); ok {
@@ -823,6 +833,9 @@ func (a *nativeApp) loadLocalData() {
 		if path, err := readPetConfig(); err == nil && strings.TrimSpace(path) != "" {
 			a.inventory, a.inventoryErr = loadNativeInventory(path)
 		}
+	}
+	if keepPlugin && keepInventory != nil {
+		a.inventory, a.inventoryErr = keepInventory, keepInventoryErr
 	}
 	a.syncCookPlotsFromInventory()
 	a.crafting, a.craftingErr = loadNativeCrafting()
@@ -886,6 +899,10 @@ func (a *nativeApp) loadLocalData() {
 			a.petSourceUpdated = info.ModTime().Format("2006-01-02 15:04")
 		}
 	}
+	if keepPlugin && keepPets != nil {
+		a.pets, a.petsErr = keepPets, keepPetsErr
+	}
+	a.petPluginSnapshot = keepPlugin
 	a.buildCraftLookups()
 	a.buildStorageRows()
 	a.buildStorageGroups()

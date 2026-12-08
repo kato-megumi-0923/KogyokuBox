@@ -47,7 +47,8 @@ var petPluginRuntimeFiles = map[string]int64{
 	"runtime/mods/kogyoku.petbridge/mod.lua":       1 << 20,
 	"runtime/mods/kogyoku.petbridge/dispatch.lua":  1 << 20,
 	"runtime/mods/kogyoku.petbridge/collector.lua": 1 << 20,
-	"runtime/mods/kogyoku.petbridge/stages.lua":    4 << 20,
+	"runtime/mods/kogyoku.petbridge/stages.lua":       4 << 20,
+	"runtime/mods/kogyoku.petbridge/stages_items.lua": 4 << 20,
 }
 
 var petPluginRequiredFiles = []string{
@@ -258,7 +259,13 @@ func checkPluginBinary(payload []byte) error {
 	return nil
 }
 
-func readPetPluginSnapshot(entry string) (*nativePetExport, error) {
+// petPluginSnapshot 是插件一次刷新带回的全部数据：奇波与家园/道具。
+type petPluginSnapshot struct {
+	Pets      *nativePetExport
+	Inventory *nativeInventory
+}
+
+func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, entry)
@@ -276,10 +283,11 @@ func readPetPluginSnapshot(entry string) (*nativePetExport, error) {
 		return nil, waitErr
 	}
 	var response struct {
-		Protocol int             `json:"protocol_version"`
-		Pets     json.RawMessage `json:"pets_export"`
-		Error    string          `json:"error"`
-		State    string          `json:"state"`
+		Protocol  int             `json:"protocol_version"`
+		Pets      json.RawMessage `json:"pets_export"`
+		Inventory json.RawMessage `json:"inventory"`
+		Error     string          `json:"error"`
+		State     string          `json:"state"`
 	}
 	if err := json.Unmarshal(out.Bytes(), &response); err != nil || response.Protocol != petPluginProtocol {
 		return nil, fmt.Errorf("插件响应无效或协议版本不兼容")
@@ -293,7 +301,18 @@ func readPetPluginSnapshot(entry string) (*nativePetExport, error) {
 	if len(response.Pets) == 0 || response.Pets[0] != '{' {
 		return nil, fmt.Errorf("插件没有返回奇波快照")
 	}
-	return parseNativePetsRaw(response.Pets)
+	pets, err := parseNativePetsRaw(response.Pets)
+	if err != nil {
+		return nil, err
+	}
+	snapshot := &petPluginSnapshot{Pets: pets}
+	// 家园/道具是附带载荷：解析失败不影响奇波刷新。
+	if len(response.Inventory) > 0 && response.Inventory[0] == '{' {
+		if inventory, invErr := parseNativeInventoryRaw(response.Inventory); invErr == nil {
+			snapshot.Inventory = inventory
+		}
+	}
+	return snapshot, nil
 }
 
 type petPluginOutput struct{ bytes.Buffer }
