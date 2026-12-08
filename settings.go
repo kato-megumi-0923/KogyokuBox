@@ -47,6 +47,9 @@ type UserSettings struct {
 	Theme       string `json:"theme,omitempty"`
 	PetArtStyle string `json:"petArtStyle,omitempty"`
 	IconVariant string `json:"iconVariant,omitempty"`
+	LastPage    string `json:"lastPage,omitempty"`
+	CraftView   string `json:"craftView,omitempty"`
+	StorageView string `json:"storageView,omitempty"`
 }
 
 type SettingsService struct{}

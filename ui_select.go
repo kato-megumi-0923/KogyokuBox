@@ -34,11 +34,12 @@ func petSelectButtonWidth(label string, fontSize, padX, min, max float32) float3
 }
 
 // petSelectPanelWidth 对应「我的奇波」弹层的量法：取最长选项需要的宽度。
-// 面板左右各 5、行左右各 9、圆点 6、点与文字间距 8。
+// 面板左右各 5、行左右各 9、圆点 6、点与文字间距 8（合计 42），
+// 让左侧外框到圆点的留白（14px）与右侧最长文字到外框的留白（14px）严格对称。
 func petSelectPanelWidth(labels []string, fontSize float32) float32 {
 	width := float32(0)
 	for _, label := range labels {
-		if w := nativeCatalogMeasureText(label, fontSize) + 50; w > width {
+		if w := nativeCatalogMeasureText(label, fontSize) + 42; w > width {
 			width = w
 		}
 	}
@@ -80,17 +81,23 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 	if cfg.Label != "" {
 		triggerLabel = cfg.Label
 	}
-	trigger := motionButton().Style(
+	triggerAttrs := []s.Attr{
 		s.Width(width), s.Height(cfg.Height), s.Padding(0, cfg.PadX), s.Radius(8),
 		s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
-		s.Hover(s.Background(a.pal.hover)),
-	).Label(triggerLabel).Children(func() {
+	}
+	if !cfg.Active {
+		triggerAttrs = append(triggerAttrs, s.Hover(s.Background(a.pal.hover)))
+	}
+	trigger := motionButton().Style(triggerAttrs...).Label(triggerLabel).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Align(s.Center), s.Gap(9)).Children(func() {
 			color := a.pal.ink
+			labelAttrs := []s.Attr{s.FontSize(cfg.FontSize), s.Grow(1), s.MinWidth(0), s.Ellipsis(current), s.NoWrap(true)}
 			if cfg.Active {
 				color = a.pal.accent
+				labelAttrs = append(labelAttrs, s.FontWeight(s.Bold))
 			}
-			ui.Text(current).Style(s.FontSize(cfg.FontSize), s.TextColor(color), s.Grow(1), s.MinWidth(0), s.Ellipsis(current), s.NoWrap(true))
+			labelAttrs = append(labelAttrs, s.TextColor(color))
+			ui.Text(current).Style(labelAttrs...)
 			a.petChevron(open.Get())
 		})
 	})
@@ -130,12 +137,19 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 							rowBG = a.pal.accentSoft
 							textColor = a.pal.accent
 						}
-						row := ui.ButtonBase().Style(
+						rowAttrs := []s.Attr{
 							s.Width(innerWidth), s.MinHeight(32), s.Padding(7, 9), s.Radius(9), s.Gap(8),
-							s.Align(s.Center), s.Background(rowBG), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)),
-						).Children(func() {
+							s.Align(s.Center), s.Background(rowBG), s.Cursor(s.CursorPointer),
+						}
+						optTextAttrs := []s.Attr{s.FontSize(cfg.FontSize), s.TextColor(textColor), s.Grow(1), s.MinWidth(0), s.Ellipsis(value), s.NoWrap(true)}
+						if selected {
+							optTextAttrs = append(optTextAttrs, s.FontWeight(s.Bold))
+						} else {
+							rowAttrs = append(rowAttrs, s.Hover(s.Background(a.pal.hover)))
+						}
+						row := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 							a.petSelectDot(selected)
-							ui.Text(value).Style(s.FontSize(cfg.FontSize), s.TextColor(textColor), s.Grow(1), s.MinWidth(0), s.Ellipsis(value), s.NoWrap(true))
+							ui.Text(value).Style(optTextAttrs...)
 						})
 						row.OnClick(func() {
 							a.selectOpen[openKey] = false

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -191,6 +192,29 @@ var releaseStarterSeeds = map[int]bool{
 	500258: true, 500244: true, 500261: true, 500020: true, 500072: true, 500356: true,
 }
 
+// releaseStarterIDs 在加载 evolutions.json 后展开御四家完整进化链；未展开前先含种子本身。
+var releaseStarterIDs = map[int]bool{
+	500258: true, 500244: true, 500261: true, 500020: true, 500072: true, 500356: true,
+}
+
+// setReleaseStarterFamilies 照 main 的 release.js：把御四家种子 ID 所在的完整进化链都加入保护集合。
+func setReleaseStarterFamilies(evolutions map[string][]nativeEvolutionStep) {
+	ids := map[int]bool{}
+	for seed := range releaseStarterSeeds {
+		ids[seed] = true
+		for _, step := range evolutions[strconv.Itoa(seed)] {
+			if id, err := strconv.Atoi(strings.TrimSpace(step.ID)); err == nil && id > 0 {
+				ids[id] = true
+			}
+		}
+	}
+	releaseStarterIDs = ids
+}
+
+func isReleaseStarterID(id int) bool {
+	return releaseStarterIDs[id] || releaseStarterSeeds[id]
+}
+
 func petTalentLaborID(talentID int64) int {
 	return talentPrefixToLabor[int(talentID/10000)]
 }
@@ -355,7 +379,7 @@ func judgeReleasePet(pet nativePet, ctx *releaseContext) releaseVerdict {
 	if (pet.CatchLV > 0 && pet.Lv-pet.CatchLV >= 10) || (pet.CatchLV == 0 && pet.Lv >= 30) {
 		addWeak("已手动练级")
 	}
-	if ctx.cfg.ProtectStarters && releaseStarterSeeds[pet.PetID] {
+	if ctx.cfg.ProtectStarters && isReleaseStarterID(pet.PetID) {
 		add("御四家保留")
 	}
 	if ctx.whitelist[pet.PetID] {

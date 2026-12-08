@@ -227,6 +227,7 @@ type nativeHomeState struct {
 	planBoosted    bool
 	marketMode     int
 	marketMult     float64
+	marketSyncing  bool
 	multiplier     float64
 	multiApplied   float64
 	productionOpen *ui.Signal[bool]
@@ -352,8 +353,9 @@ type nativeApp struct {
 	livePulseStart time.Time
 	liveDotAt      time.Time
 
-	petAnimKey   string
-	petAnimStart time.Time
+	petAnimKey         string
+	petAnimStart       time.Time
+	petsPopoverAnimate string
 }
 
 var (
@@ -361,6 +363,7 @@ var (
 	iconGear     = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`))
 	iconMinimize = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 12h12"/></svg>`))
 	iconMaximize = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>`))
+	iconRestore  = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="8.5" width="10" height="10" rx="1.4"/><path d="M8.5 8.5V7a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 18.5 7v7a1.5 1.5 0 0 1-1.5 1.5h-1.5"/></svg>`))
 	iconClose    = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg>`))
 	iconLock     = ui.MustParseSVG([]byte(`<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M8 1C9.65685 1 11 2.34315 11 4V6C12.1046 6 13 6.89543 13 8V13C13 14.1046 12.1046 15 11 15H5C3.89543 15 3 14.1046 3 13V8C3 6.89543 3.89543 6 5 6V4C5 2.34315 6.34315 1 8 1ZM8 9.5C7.44772 9.5 7 9.94772 7 10.5C7 11.0523 7.44772 11.5 8 11.5C8.55228 11.5 9 11.0523 9 10.5C9 9.94772 8.55228 9.5 8 9.5ZM8 2C6.89543 2 6 2.89543 6 4V6H10V4C10 2.89543 9.10457 2 8 2Z"/></svg>`))
 )
@@ -531,40 +534,37 @@ func (a *nativeApp) view() {
 		})
 	})
 
+	// 全部弹窗挂在 rev 重建之外：弹窗内切菜单、改开关或搜索只重建面板内容，
+	// 不再销毁重挂 DialogBase 导致遮罩和面板重播入场动画。
+	a.mountedDialog(a.petsState.filterOpen, a.petFilterPage)
+	a.mountedDialog(a.catalogState.filterOpen, a.catalogFilterDialog)
+	a.mountedDialog(a.catalogState.configOpen, a.catalogConfigDialog)
+	a.mountedDialog(a.catalogState.detailOpen, a.catalogDetailDialog)
+	a.mountedDialog(a.catalogState.mapOpen, a.catalogMapDialog)
+	a.mountedDialog(a.petsOptions.open, a.petOptionsPage)
+
 	ui.Dynamic(func() {
 		_ = a.rev.Get()
-
-		ui.DialogBase(a.petsState.filterOpen, func(backdrop, panel ui.Element) {
-			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-			a.petFilterPage(panel)
-		})
-		ui.DialogBase(a.catalogState.filterOpen, func(backdrop, panel ui.Element) {
-			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-			a.catalogFilterDialog(panel)
-		})
-		ui.DialogBase(a.catalogState.configOpen, func(backdrop, panel ui.Element) {
-			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-			a.catalogConfigDialog(panel)
-		})
-		ui.DialogBase(a.catalogState.detailOpen, func(backdrop, panel ui.Element) {
-			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-			a.catalogDetailDialog(panel)
-		})
-		ui.DialogBase(a.catalogState.mapOpen, func(backdrop, panel ui.Element) {
-			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-			a.catalogMapDialog(panel)
-		})
-		ui.DialogBase(a.petsOptions.open, func(backdrop, panel ui.Element) {
-			backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-			a.petOptionsPage(panel)
-		})
-
 		a.updateModal()
 		a.starDetailModal()
 	})
 	// 设置弹窗放在 rev 重建之外：设置页签、搜索和主题切换只重建弹窗内容，
 	// 不再把 Dialog 面板整个换掉重播一次“从齿轮长出”的动画。
 	a.settingsModal()
+}
+
+func (a *nativeApp) mountedDialog(open *ui.Signal[bool], render func(panel ui.Element)) {
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		styleDialogBackdrop(backdrop)
+		styleDialogPanelMotion(panel)
+		panel.Style(s.Background(s.Transparent), s.Padding(0)).Children(func() {
+			ui.Dynamic(func() {
+				_ = a.rev.Get()
+				inner := ui.Column()
+				render(inner)
+			})
+		})
+	})
 }
 
 // pageSurface 是一级页的转场壳。main 里目标在右侧时 direction=-1，
@@ -647,6 +647,10 @@ func (a *nativeApp) setPage(page nativePage) {
 		a.searchRefocus = ""
 		a.selectOpen = map[string]bool{}
 		a.page.Set(page)
+		if name := nativePageKey(page); name != "" && a.settings.LastPage != name {
+			a.settings.LastPage = name
+			_ = (SettingsService{}).Save(a.settings)
+		}
 	}
 	if page != nativePageCraft {
 		a.craft.tierOpen = false
@@ -680,12 +684,15 @@ func (a *nativeApp) detailPanelMaxHeight() float32 {
 }
 
 func (a *nativeApp) topBar() {
-	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 36), s.Gap(18), s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
+	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 26), s.Gap(18), s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
 		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+			if bmp := a.assets.bitmap(a.currentIconPath(), 64); bmp != nil {
+				ui.Image(bmp).Fit(ui.Contain).Style(s.Width(28), s.Height(28), s.Radius(7), s.NoShrink(true))
+			}
 			ui.Text("小玉工具箱").Style(s.FontSize(14), s.FontWeight(s.Bold))
 			ui.Text(a.build.Display).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 		})
-		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Background(a.pal.surface), s.Radius(14), s.Padding(3), s.Gap(3), s.Align(s.Center)).Children(func() {
 			a.topTab("我的奇波", nativePagePets)
 			a.topTab("图鉴", nativePageCatalog)
 			a.topTab("烹饪", nativePageHome)
@@ -702,9 +709,14 @@ func (a *nativeApp) topBar() {
 					a.win.Minimize()
 				}
 			})
-			a.iconButton(iconMaximize, "最大化", false, func() {
+			maxIcon, maxLabel := iconMaximize, "最大化"
+			if a.win != nil && a.win.IsMaximized() {
+				maxIcon, maxLabel = iconRestore, "还原"
+			}
+			a.iconButton(maxIcon, maxLabel, false, func() {
 				if a.win != nil {
 					a.win.ToggleMaximize()
+					a.invalidate()
 				}
 			})
 			a.iconButton(iconClose, "关闭", false, func() {
@@ -718,25 +730,58 @@ func (a *nativeApp) topBar() {
 
 func (a *nativeApp) topTab(label string, page nativePage) {
 	selected := a.page.Get() == page
-	bg := s.Transparent
 	text := a.pal.muted
-	shadow := s.BoxShadow{X: 0, Y: 1, Blur: 3, Spread: 0, Color: s.RGBA(21, 21, 34, 0.08)}
+	textAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(1), s.FontSize(13)}
 	if selected {
-		bg = a.pal.paper
-		text = a.pal.ink
+		text = a.pal.accent
+		textAttrs = append(textAttrs, s.FontWeight(s.Bold))
 	}
-	style := []s.Attr{s.Padding(7, 13), s.Radius(9), s.Background(bg)}
-	if selected {
-		style = append(style, s.Shadow(shadow))
-	} else {
-		style = append(style, s.Hover(s.Background(a.pal.hover)))
+	textAttrs = append(textAttrs, s.TextColor(text))
+	style := []s.Attr{s.Position(s.Relative), s.Padding(7, 13), s.Radius(9), s.Background(s.Transparent)}
+	if !selected {
+		style = append(style, s.Hover(s.Background(a.pal.hover), s.TextColor(a.pal.ink)))
 	}
 	b := motionButton().Style(style...).Children(func() {
-		ui.Text(label).Style(s.FontSize(13), s.TextColor(text))
+		if selected {
+			a.selectionPill("top-nav", 9, a.pal.paper, selectionPillMotion, s.Shadow(pillIndicatorShadow))
+		}
+		ui.Text(label).Style(textAttrs...)
 	})
 	b.OnClick(func() {
 		a.setPage(page)
 	})
+}
+
+func nativePageKey(page nativePage) string {
+	switch page {
+	case nativePagePets:
+		return "pets"
+	case nativePageCatalog:
+		return "catalog"
+	case nativePageHome:
+		return "home"
+	case nativePageCraft:
+		return "craft"
+	case nativePageStorage:
+		return "storage"
+	}
+	return ""
+}
+
+func parseNativePageKey(name string) (nativePage, bool) {
+	switch name {
+	case "pets":
+		return nativePagePets, true
+	case "catalog":
+		return nativePageCatalog, true
+	case "home":
+		return nativePageHome, true
+	case "craft":
+		return nativePageCraft, true
+	case "storage":
+		return nativePageStorage, true
+	}
+	return nativePagePets, false
 }
 
 // pinButton 照 main 的 .pin-trigger：未钉住时图钉斜放 -45°、中性色；
@@ -753,7 +798,7 @@ func (a *nativeApp) pinButton() {
 		background = a.pal.accentSoft
 		hover = a.pal.accentSoft
 	}
-	b := motionButton().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(background), s.Hover(s.Background(hover))).Children(func() {
+	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(background), s.Hover(s.Background(hover))).Children(func() {
 		ui.Icon(iconPin).Style(s.Width(17), s.Height(17), s.TextColor(color), s.Rotate(a.pinTilt.Get()))
 	})
 	b.Label("窗口置顶")
@@ -781,7 +826,7 @@ func (a *nativeApp) pinButton() {
 // 7×7 的绿色更新提示点。
 func (a *nativeApp) settingsButton() ui.Element {
 	showDot := a.updateStatus.State == "ready" || a.updateStatus.State == "applied"
-	b := motionButton().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Row().Style(s.Gap(2), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 			ui.Icon(iconGear).Style(s.Width(17), s.Height(17), s.TextColor(a.pal.muted))
 			if showDot {
@@ -801,7 +846,7 @@ func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action f
 	if active {
 		color = a.pal.accent
 	}
-	b := motionButton().Style(s.Width(30), s.Height(30), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Icon(icon).Style(s.Width(17), s.Height(17), s.TextColor(color))
 	})
 	b.Label(label)

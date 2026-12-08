@@ -183,18 +183,17 @@ func (a *nativeApp) starHead(count, total int) {
 		if a.starState.sort == "name" {
 			sortLabel = "名称"
 		}
-		before := sortLabel
-		sortSig := ui.NewSignal(sortLabel)
-		ui.Select(sortSig, []string{"图鉴编号", "名称"}).Style(s.Width(112))
-		ui.Effect(func() {
-			if v := sortSig.Get(); v != before {
-				if v == "名称" {
-					a.starState.sort = "name"
-				} else {
-					a.starState.sort = "number"
-				}
-				a.invalidate()
+		a.petSelectMenu(sortLabel, []string{"图鉴编号", "名称"}, petSelectConfig{
+			Width:    118,
+			FontSize: 12.5,
+			Label:    "star-sort-trigger",
+		}, func(v string) {
+			if v == "名称" {
+				a.starState.sort = "name"
+			} else {
+				a.starState.sort = "number"
 			}
+			a.invalidate()
 		})
 
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
@@ -298,40 +297,16 @@ func (a *nativeApp) starMissingNotice() {
 	})
 }
 
-// starDetailModal 复用图鉴详情的内容，点行后以弹层展示该物种。
+// starDetailModal 直接复用完整图鉴详情弹窗（含进化路线、捕捉点位与地图、强度、配队、外链）。
 func (a *nativeApp) starDetailModal() {
 	if a.starState.detail == "" {
 		return
 	}
 	item := a.catalogItemByID(a.starState.detail)
+	a.starState.detail = ""
 	if item == nil {
-		a.starState.detail = ""
 		return
 	}
-	open := ui.NewSignal(true)
-	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.42)))
-		panel.Style(s.Width(440), s.Height(600), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip), s.Align(s.Stretch)).Children(func() {
-			// 旧版详情弹窗是「编号 + 关闭」的工具条压在图鉴正文上方。
-			ui.Row().Style(s.Width(s.Fill), s.Height(49), s.Padding(0, 18, 0, 12), s.Align(s.Center)).Children(func() {
-				ui.Text("#"+item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted))
-				ui.Box().Style(s.Grow(1))
-				close := closeButton().Style(s.Width(28), s.Height(28), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-					ui.Text("×").Style(s.FontSize(18), s.TextColor(a.pal.muted))
-				})
-				close.OnClick(func() {
-					open.Set(false)
-					a.starState.detail = ""
-					a.invalidate()
-				})
-			})
-			ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
-			ui.Column().Style(s.Grow(1), s.Padding(20, 20, 20, 20), s.Gap(10)).Children(func() {
-				a.catalogDetailContent(item)
-			})
-		})
-	})
-	if !open.Get() {
-		a.starState.detail = ""
-	}
+	a.catalogState.selected = item.ID
+	a.catalogState.detailOpen.Set(true)
 }

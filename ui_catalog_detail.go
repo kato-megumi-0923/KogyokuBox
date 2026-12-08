@@ -130,11 +130,13 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 				})
 			})
 			if !current && art != nil {
-				node.Style(s.Hover(s.Background(a.pal.hover)))
+				node.Style(ui.Animate(cardHoverMotion), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover), s.Translate(0, -1)))
 				node.OnClick(func() {
 					a.catalogState.selected = art.ID
 					a.invalidate()
 				})
+			} else {
+				node.Style(s.Cursor(s.CursorDefault))
 			}
 			if index == len(chain)-1 {
 				continue
@@ -157,6 +159,18 @@ func (a *nativeApp) catalogDetailEvolutions(item *nativeCatalogItem) {
 func (a *nativeApp) catalogDetailFields(item *nativeCatalogItem) {
 	fields := [][2]string{}
 	for _, name := range nativeCatalogFacetOrder {
+		if name == "捕捉地图" && len(item.CaptureRegions) > 0 {
+			parts := make([]string, 0, len(item.CaptureRegions))
+			for _, region := range item.CaptureRegions {
+				if label := catalogRegionLabel(region); label != "" {
+					parts = append(parts, label)
+				}
+			}
+			if len(parts) > 0 {
+				fields = append(fields, [2]string{name, strings.Join(parts, " · ")})
+				continue
+			}
+		}
 		values := item.Facets[name]
 		if len(values) == 0 {
 			continue

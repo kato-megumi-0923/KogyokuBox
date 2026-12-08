@@ -481,12 +481,17 @@ func (a *nativeApp) guideJobCard(job nativeHomesteadJob, owned map[int]int, hasI
 func (a *nativeApp) guideJobReference(job nativeHomesteadJob, owned map[int]int) {
 	key := job.Job + "|reference"
 	open := a.catalogState.guideOpen != nil && a.catalogState.guideOpen[key]
-	arrow := "▸"
+	angle := float32(-45)
 	if open {
-		arrow = "▾"
+		angle = 45
 	}
-	head := ui.ButtonBase().Style(s.Padding(0), s.Background(s.Transparent), s.Justify(s.Start)).Children(func() {
-		ui.Text(arrow+" 物种参考").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
+	head := ui.ButtonBase().Style(s.Padding(2, 6, 2, 2), s.Radius(6), s.Background(s.Transparent), s.Justify(s.Start), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+			ui.Box().Style(s.Width(8), s.Height(8), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Box().Style(ui.Animate(switchTrackMotion), s.Width(5), s.Height(5), s.BorderWidth(0, 1.5, 1.5, 0), s.BorderColor(a.pal.muted), s.Rotate(angle))
+			})
+			ui.Text("物种参考").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
+		})
 	})
 	head.OnClick(func() {
 		if a.catalogState.guideOpen == nil {

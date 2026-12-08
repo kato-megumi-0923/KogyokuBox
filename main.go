@@ -77,6 +77,7 @@ func main() {
 		if err := application.applySavedIcon(); err != nil {
 			log.Printf("应用程序图标失败: %v", err)
 		}
+		application.initStartupUpdateCheck()
 	})
 
 	if err := mygo.App.Run(); err != nil {

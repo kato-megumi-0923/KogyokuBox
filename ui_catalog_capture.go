@@ -545,6 +545,18 @@ func (a *nativeApp) catalogMapDialog(panel ui.Element) {
 				a.captureDraw(p, r, crop, 12, true)
 			})
 		})
-		ui.Text("底图与点位：内置地图数据").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(9, 16, 14, 16))
+		ui.Row().Style(s.Width(s.Fill), s.Padding(9, 16, 14, 16), s.Align(s.Center), s.Gap(8)).Children(func() {
+			if a.catalogState.mapPreview != nil && a.catalogState.mapPreview.mapID == "tc-101000" {
+				ui.Text("底图与点位：").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+				link := ui.ButtonBase().Style(s.Padding(0), s.Background(s.Transparent), s.Cursor(s.CursorPointer)).Children(func() {
+					ui.Text("BWiki 弗利斯大地图 ↗").Style(s.FontSize(12), s.TextColor(a.pal.accent))
+				})
+				link.OnClick(func() {
+					_ = (SettingsService{}).OpenExternal("https://wiki.biligame.com/azurpromilia/%E5%BC%97%E5%88%A9%E6%96%AF%E5%A4%A7%E5%9C%B0%E5%9B%BE")
+				})
+				return
+			}
+			ui.Text("底图与点位：内置地图数据").Style(s.FontSize(12), s.TextColor(a.pal.muted))
+		})
 	})
 }

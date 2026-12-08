@@ -877,7 +877,7 @@ func (a *nativeApp) recommend() *cookPlan {
 				}
 				return true
 			}
-			if !a.homeState.planAllowAux {
+			if a.homeState.planAllowAux {
 				usedMissingAux = true
 				return true
 			}

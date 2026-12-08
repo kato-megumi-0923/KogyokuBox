@@ -21,7 +21,7 @@ func (a *nativeApp) petDetailPane(pet *nativePet) {
 	a.petDetailHero(pet, item)
 	a.petDetailFlags(pet)
 	a.petReleaseSection(pet)
-	a.petIndividualInfo(pet)
+	a.petIndividualInfo(pet, item)
 	a.petSkillsSection(pet)
 	a.petSixSection(pet)
 	a.petGenesSection(pet)
@@ -94,7 +94,7 @@ func (a *nativeApp) petDetailFlags(pet *nativePet) {
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Gap(5), s.Wrap(true), s.Margin(9, 0, 0, 0)).Children(func() {
 		for _, flag := range flags {
-			a.petFlagBadge(flag, false)
+			a.petFlagBadge(flag, flag == "星彩")
 		}
 	})
 }
@@ -132,8 +132,8 @@ func (a *nativeApp) petReleaseSection(pet *nativePet) {
 			buttonLabel = "移出物种保护白名单"
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Margin(10, 0, 0, 0), s.Align(s.Start)).Children(func() {
-			b := ui.ButtonBase().Style(s.Padding(8, 11), s.Radius(8), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-				ui.Text(buttonLabel).Style(s.FontSize(14), s.TextColor(a.pal.ink), s.NoWrap(true))
+			b := motionButton().Style(s.Padding(6, 12), s.Radius(8), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+				ui.Text(buttonLabel).Style(s.FontSize(12.5), s.TextColor(a.pal.ink), s.NoWrap(true))
 			})
 			b.OnClick(func() {
 				a.toggleSpeciesWhitelist(pet.PetID)
@@ -194,7 +194,7 @@ func (a *nativeApp) petReleaseReason(reason releaseReason) {
 	}
 }
 
-func (a *nativeApp) petIndividualInfo(pet *nativePet) {
+func (a *nativeApp) petIndividualInfo(pet *nativePet, item *nativeCatalogItem) {
 	a.petDetailHeading("个体资料")
 	rows := []detailRow{
 		{Label: "等级", Value: fmt.Sprintf("%d / 70", pet.Lv)},
@@ -215,7 +215,13 @@ func (a *nativeApp) petIndividualInfo(pet *nativePet) {
 	if pet.CatchItem > 0 {
 		rows = append(rows, detailRow{Label: "捕获星结卡", Value: a.petCatchName(pet.CatchItem)})
 	}
-	rows = append(rows, detailRow{Label: "骑乘速度", Value: map[bool]string{true: a.fmtCount(pet.MountSpeed), false: "不可骑乘"}[pet.MountSpeed > 0]})
+	mountText := "不可骑乘"
+	if pet.MountSpeed > 0 {
+		mountText = a.fmtCount(pet.MountSpeed)
+	} else if item != nil && item.Mount != nil {
+		mountText = "导出未提供"
+	}
+	rows = append(rows, detailRow{Label: "骑乘速度", Value: mountText})
 	if pet.RanchBlockID > 0 {
 		rows = append(rows, detailRow{Label: "牧场派驻", Value: petRanchLocation(*pet)})
 	}
@@ -289,16 +295,18 @@ func (a *nativeApp) petSixSection(pet *nativePet) {
 		return
 	}
 	a.petSectionBody(func() {
-		for i := 0; i < len(items); i += 2 {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Stretch)).Children(func() {
-				a.petSixCard(items[i])
-				if i+1 < len(items) {
-					a.petSixCard(items[i+1])
-				} else {
-					ui.Box().Style(s.Grow(1))
-				}
-			})
-		}
+		ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+			for i := 0; i < len(items); i += 2 {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Stretch)).Children(func() {
+					a.petSixCard(items[i])
+					if i+1 < len(items) {
+						a.petSixCard(items[i+1])
+					} else {
+						ui.Box().Style(s.Grow(1))
+					}
+				})
+			}
+		})
 	})
 }
 
@@ -372,33 +380,35 @@ func petSixGradeLabel(level int) string {
 }
 
 func (a *nativeApp) petSixCard(item petSixItem) {
-	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Background(a.pal.surface), s.Radius(7), s.Padding(6, 8), s.Gap(1)).Children(func() {
-		ui.Text(item.Name).Style(s.FontSize(11), s.TextColor(a.pal.muted))
-		ui.Row().Style(s.Align(s.Baseline), s.Gap(4)).Children(func() {
-			if item.Grade != "" {
-				color := s.Hex("#466481")
-				if a.dark {
-					color = s.Hex("#a8bed7")
-				}
-				switch item.Grade {
-				case "S", "SS", "SSS":
-					color = s.Hex("#815414")
+	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Background(a.pal.surface), s.Radius(9), s.Padding(8, 10), s.Gap(3)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Baseline), s.Justify(s.SpaceBetween), s.Gap(4)).Children(func() {
+			ui.Text(item.Name).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true))
+			ui.Row().Style(s.Align(s.Baseline), s.Gap(3), s.NoShrink(true)).Children(func() {
+				if item.Grade != "" {
+					color := s.Hex("#466481")
 					if a.dark {
-						color = s.Hex("#f0c476")
+						color = s.Hex("#a8bed7")
 					}
+					switch item.Grade {
+					case "S", "SS", "SSS":
+						color = s.Hex("#815414")
+						if a.dark {
+							color = s.Hex("#f0c476")
+						}
+					}
+					ui.Text(item.Grade).Style(s.FontSize(13.5), s.FontWeight(s.Bold), s.TextColor(color), s.NoWrap(true))
 				}
-				ui.Text(item.Grade).Style(s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(color))
-			}
-			value := panelTextFor(item.Name, item.Panel)
-			if !item.HasPanel {
-				value = statTextFor(item.Value)
-			}
-			ui.Text(value).Style(s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				value := panelTextFor(item.Name, item.Panel)
+				if !item.HasPanel {
+					value = statTextFor(item.Value)
+				}
+				ui.Text(value).Style(s.FontSize(13.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink), s.NoWrap(true))
+			})
 		})
 		if item.HasPanel {
-			ui.Text(fmt.Sprintf("资质 %s · Lv.%d", statTextFor(item.Value), item.Level)).Style(s.FontSize(10), s.TextColor(a.pal.muted))
+			ui.Text(fmt.Sprintf("资质 %s · Lv.%d", statTextFor(item.Value), item.Level)).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 		} else if item.Level > 0 {
-			ui.Textf("Lv.%d", item.Level).Style(s.FontSize(10), s.TextColor(a.pal.muted))
+			ui.Textf("Lv.%d", item.Level).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 		}
 	})
 }
@@ -633,7 +643,7 @@ func (a *nativeApp) petEvolutionSection(item *nativeCatalogItem) {
 					})
 				})
 				if !current && target != nil {
-					node.Style(s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)))
+					node.Style(ui.Animate(cardHoverMotion), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover), s.Translate(0, -1)))
 					target := target
 					node.OnClick(func() {
 						a.setPage(nativePageCatalog)
@@ -641,6 +651,8 @@ func (a *nativeApp) petEvolutionSection(item *nativeCatalogItem) {
 						a.catalogState.detailOpen.Set(true)
 						a.invalidate()
 					})
+				} else {
+					node.Style(s.Cursor(s.CursorDefault))
 				}
 				if index == len(chain)-1 {
 					continue
@@ -696,8 +708,8 @@ func (a *nativeApp) petDetailActions(item *nativeCatalogItem) {
 		return
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Margin(14, 0, 0, 0), s.Align(s.Start)).Children(func() {
-		b := ui.ButtonBase().Style(s.Padding(8, 11), s.Radius(8), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
-			ui.Text("查看物种图鉴").Style(s.FontSize(14), s.TextColor(a.pal.ink), s.NoWrap(true))
+		b := motionButton().Style(s.Padding(6, 12), s.Radius(8), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			ui.Text("查看物种图鉴").Style(s.FontSize(12.5), s.TextColor(a.pal.ink), s.NoWrap(true))
 		})
 		b.OnClick(func() {
 			a.setPage(nativePageCatalog)
@@ -724,7 +736,7 @@ func (a *nativeApp) petDetailSection(title, key string) bool {
 			if open {
 				angle = 225
 			}
-			ui.Box().Style(s.Width(6), s.Height(6), s.Margin(0, 5, 0, 0), s.BorderWidth(0, 1.5, 1.5, 0), s.BorderColor(a.pal.accent), s.Rotate(angle))
+			ui.Box().Style(ui.Animate(switchTrackMotion), s.Width(6), s.Height(6), s.Margin(0, 5, 0, 0), s.BorderWidth(0, 1.5, 1.5, 0), s.BorderColor(a.pal.accent), s.Rotate(angle))
 		})
 	})
 	b.OnClick(func() {

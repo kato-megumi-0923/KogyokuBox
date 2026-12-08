@@ -268,7 +268,18 @@ func (a *nativeApp) craftToolbar() {
 			ui.Text("品阶").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 			a.craftTierMenu()
 		})
-		a.homeSegmented(&a.craft.mode, []string{"卡片", "列表"})
+		a.homeSegmentedPick(&a.craft.mode, []string{"卡片", "列表"}, func(index, _ int) {
+			a.craft.mode = index
+			modeName := "cards"
+			if index == 1 {
+				modeName = "list"
+			}
+			if a.settings.CraftView != modeName {
+				a.settings.CraftView = modeName
+				_ = (SettingsService{}).Save(a.settings)
+			}
+			a.invalidate()
+		})
 	})
 }
 
@@ -403,7 +414,19 @@ func (a *nativeApp) craftCard(item *nativeCraftItem, width float32) {
 	}
 	info := a.craftInfo(item)
 	time := a.craftTimeInfo(item)
-	b := ui.ButtonBase().Style(s.Width(width), s.Height(craftCardHeight), s.Radius(12), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Padding(12), s.Align(s.Stretch), s.Justify(s.Start), s.Hover(s.BorderColor(mixColor(a.pal.muted, a.pal.line, 0.35)))).Children(func() {
+	cardAttrs := []s.Attr{
+		ui.Animate(cardHoverMotion),
+		s.Width(width), s.Height(craftCardHeight), s.Radius(12), s.Background(background),
+		s.BorderWidth(1), s.BorderColor(border), s.Padding(12),
+		s.Align(s.Stretch), s.Justify(s.Start),
+		s.Pressed(s.Scale(0.985)),
+	}
+	if selected {
+		cardAttrs = append(cardAttrs, s.Translate(0, -1), s.Shadow(s.BoxShadow{Y: 4, Blur: 14, Color: s.RGBA(189, 53, 75, 0.14)}))
+	} else {
+		cardAttrs = append(cardAttrs, s.Hover(s.BorderColor(mixColor(a.pal.muted, a.pal.line, 0.35)), s.Shadow(s.BoxShadow{Y: 4, Blur: 14, Color: s.RGBA(22, 22, 31, 0.08)})))
+	}
+	b := ui.ButtonBase().Style(cardAttrs...).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
 				a.image(nativeDataImagePath(item.Image), 38, 38, nativeInitial(item.Name))
@@ -485,7 +508,11 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 	}
 	info := a.craftInfo(item)
 	time := a.craftTimeInfo(item)
-	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	rowAttrs := []s.Attr{s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0)}
+	if !selected {
+		rowAttrs = append(rowAttrs, s.Hover(s.Background(a.pal.hover)))
+	}
+	b := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 		ui.Box().Style(s.Width(nameWidth), s.Padding(11, 14), s.Overflow(s.Clip)).Children(func() {
 			ui.Row().Style(s.Gap(9), s.Align(s.Center)).Children(func() {
 				a.image(nativeDataImagePath(item.Image), 26, 26, nativeInitial(item.Name))
@@ -805,7 +832,7 @@ func (a *nativeApp) craftDetailUses(item *nativeCraftItem, items []*nativeCraftI
 				}
 			}
 			info := a.craftInfo(recipe)
-			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorDefault), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992))).Children(func() {
 				a.image(nativeDataImagePath(recipe.Image), 28, 28, nativeInitial(recipe.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(recipe.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -828,7 +855,7 @@ func (a *nativeApp) craftDetailUses(item *nativeCraftItem, items []*nativeCraftI
 			if i == len(cookUses)-1 {
 				borderWidth = float32(0)
 			}
-			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorDefault), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992))).Children(func() {
 				a.image(nativeDataImagePath(cook.Food.Image), 28, 28, nativeInitial(cook.Food.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(cook.Food.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))

@@ -117,7 +117,7 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 
 		if showSearch {
 			querySig := ui.NewSignal(a.catalogState.filterQuery)
-			a.searchField("搜索选项", querySig).Style(s.Width(innerW), s.Margin(9, 0, 0, 0))
+			a.searchField("搜索选项", querySig, s.Width(innerW), s.Height(36), s.Margin(9, 0, 0, 0))
 			ui.Effect(func() {
 				if v := querySig.Get(); v != a.catalogState.filterQuery {
 					a.catalogState.filterQuery = v
@@ -195,7 +195,11 @@ func (a *nativeApp) catalogFilterOptionRow(width float32, option catalogFilterOp
 	if checked {
 		rowBG = a.pal.accentSoft
 	}
-	row := ui.ButtonBase().Style(s.Width(width), s.Height(36), s.Padding(7, 9), s.Radius(9), s.Background(rowBG), s.Align(s.Center), s.Gap(8), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	rowAttrs := []s.Attr{s.Width(width), s.Height(36), s.Padding(7, 9), s.Radius(9), s.Background(rowBG), s.Align(s.Center), s.Gap(8)}
+	if !checked {
+		rowAttrs = append(rowAttrs, s.Hover(s.Background(a.pal.hover)))
+	}
+	row := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 		a.checkboxGlyph(checked)
 		if checked {
 			ui.Text(value).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
@@ -219,18 +223,9 @@ func (a *nativeApp) catalogFilterOptionRow(width float32, option catalogFilterOp
 	})
 }
 
-// catalogCloseButton 是旧版 .close：32 圆、灰底 .11、hover .18、按下缩到 .88，叉是 16px 细描边。
+// catalogCloseButton 复用全站统一的圆形关闭按钮。
 func (a *nativeApp) catalogCloseButton(action func()) {
-	btn := ui.ButtonBase().Style(s.Width(32), s.Height(32), s.Radius(16),
-		s.Background(s.RGBA(128, 128, 128, 0.11)),
-		s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18))),
-		s.Pressed(s.Background(s.RGBA(128, 128, 128, 0.24)), s.Scale(0.88)),
-		ui.Animate(buttonPressMotion))
-	btn.Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Fill(r, s.RGBA(0, 0, 0, 0), 0)
-		a.drawCloseCross(p, r)
-	})
-	btn.OnClick(action)
+	a.modalCloseButton(action)
 }
 
 // catalogCheckbox 是同一套方框的可点击版本，供配置筛选的开关行使用。
@@ -397,19 +392,19 @@ func (a *nativeApp) drawCloseCross(p *ui.Painter, box ui.Rect) {
 func (a *nativeApp) catalogSwitch(on *bool) {
 	value := *on
 	bg := s.RGBA(120, 120, 128, 0.30)
+	knobX := float32(0)
 	if value {
 		bg = a.pal.accentFill
+		knobX = 18
 	}
-	b := ui.ButtonBase().Style(s.Width(44), s.Height(26), s.Radius(13), s.Padding(0), s.Background(bg))
-	b.Draw(func(p *ui.Painter, r ui.Rect) {
-		knobW := float32(22)
-		x := r.X + 2
-		if value {
-			x = r.X + r.W - 2 - knobW
-		}
-		thumb := ui.Rect{X: x, Y: r.Y + 2, W: knobW, H: 22}
-		p.Shadow(thumb, 11, 0, 1.5, 4, 0, s.RGBA(0, 0, 0, 0.28))
-		p.Fill(thumb, s.Hex("#ffffff"), 11)
+	b := ui.ButtonBase().Style(s.Width(44), s.Height(26), s.Radius(13), s.Padding(2), s.Background(bg), s.Align(s.Center), s.Justify(s.Start)).Children(func() {
+		ui.Box().Style(
+			ui.Animate(switchTrackMotion),
+			s.Width(22), s.Height(22), s.Radius(11),
+			s.Translate(knobX, 0),
+			s.Background(s.Hex("#ffffff")),
+			s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
+		)
 	})
 	b.OnClick(func() {
 		*on = !value
@@ -420,7 +415,16 @@ func (a *nativeApp) catalogSwitch(on *bool) {
 // catalogArrowButton 是旧版 .settings-action：透明底、无边框、accent 字色的 ↑ / ↓；
 // 禁用时沿用旧版 button:disabled 的 opacity .35，不是换色。
 func (a *nativeApp) catalogArrowButton(label, tip string, disabled bool, action func()) {
-	b := motionButton().Style(s.Width(32), s.Height(30), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	attrs := []s.Attr{s.Width(32), s.Height(30), s.Radius(8), s.Background(s.RGBA(0, 0, 0, 0)), s.Align(s.Center), s.Justify(s.Center)}
+	var b ui.Element
+	if disabled {
+		attrs = append(attrs, s.Cursor(s.CursorDefault))
+		b = ui.ButtonBase().Style(attrs...)
+	} else {
+		attrs = append(attrs, s.Hover(s.Background(a.pal.hover)))
+		b = motionButton().Style(attrs...)
+	}
+	b.Children(func() {
 		text := ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.accent))
 		if disabled {
 			text.Style(ui.LiveOpacity(0.35))

@@ -63,10 +63,7 @@ func (a *nativeApp) petOptionsPage(panel ui.Element) {
 		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
 		ui.Row().Style(s.Width(petOptInnerW), s.Height(28), s.Margin(0, 0, 12, 0), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text("仓库选项").Style(s.FontSize(20), s.FontWeight(s.Bold))
-			closeBtn := closeButton().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
-				ui.Text("×").Style(s.FontSize(16), s.TextColor(a.pal.muted))
-			})
-			closeBtn.OnClick(func() {
+			a.modalCloseButton(func() {
 				st.open.Set(false)
 			})
 		})
@@ -84,8 +81,7 @@ func (a *nativeApp) petOptionsSidebar() {
 	st := &a.petsOptions
 	ui.Column().Style(s.Width(petOptSidebar), s.Height(514), s.Padding(3, 14, 3, 3), s.Gap(10), s.BorderColor(a.pal.line), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 		querySig := ui.NewSignal(st.query)
-		a.searchField("搜索仓库选项", querySig).
-			Style(s.Width(155), s.Height(34), s.Radius(8), s.Padding(0, 10, 0, 28), s.Background(a.pal.surface), s.BorderWidth(0), s.FontSize(13))
+		a.searchField("搜索仓库选项", querySig, s.Width(155), s.Height(34))
 		ui.Effect(func() {
 			if v := querySig.Get(); v != st.query {
 				st.query = v
@@ -106,9 +102,9 @@ func (a *nativeApp) petOptionsSidebar() {
 				if active {
 					attrs = append(attrs, s.Background(a.pal.accentSoft))
 				} else {
-					attrs = append(attrs, s.Hover(s.Background(a.pal.surface)))
+					attrs = append(attrs, s.Hover(s.Background(a.pal.surface), s.TextColor(a.pal.ink)))
 				}
-				item := ui.ButtonBase().Style(attrs...).Children(func() {
+				item := motionButton().Style(attrs...).Children(func() {
 					labelAttrs := []s.Attr{s.FontSize(13)}
 					if active {
 						labelAttrs = append(labelAttrs, s.TextColor(a.pal.accent), s.FontWeight(s.Bold))
@@ -158,6 +154,9 @@ func (a *nativeApp) petOptionsContent() {
 					drawn++
 				}
 			}
+			if drawn == 0 {
+				ui.Text("没有匹配的设置").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Padding(20, 4))
+			}
 		})
 	})
 }
@@ -172,8 +171,8 @@ func (a *nativeApp) petOptionsFooter() {
 			a.invalidate()
 		})
 
-		save := motionButton().Style(s.Height(36), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.accent))).Children(func() {
-			ui.Text("保存设置").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
+		save := motionButton().Style(s.Height(36), s.Padding(0, 15), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(primaryButtonHover))).Children(func() {
+			ui.Text("保存设置").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 		})
 		save.OnClick(func() {
 			a.petOptionsSave()
@@ -221,17 +220,21 @@ func (a *nativeApp) optSwitch(on *bool) {
 
 func (a *nativeApp) optSwitchAction(value bool, apply func(bool)) {
 	trackBG := s.RGBA(120, 120, 128, 0.30)
+	knobX := float32(0)
 	if value {
 		trackBG = a.pal.accentFill
+		knobX = 18
 	}
 	track := ui.ButtonBase().Label("选项开关").Style(s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true), s.Background(trackBG))
-	justify := s.Start
-	if value {
-		justify = s.End
-	}
 	track.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(2), s.Align(s.Center), s.Justify(justify)).Children(func() {
-			ui.Box().Style(s.Width(22), s.Height(22), s.Radius(11), s.Background(a.pal.paper), s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}))
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(2), s.Align(s.Center), s.Justify(s.Start)).Children(func() {
+			ui.Box().Style(
+				ui.Animate(switchTrackMotion),
+				s.Width(22), s.Height(22), s.Radius(11),
+				s.Translate(knobX, 0),
+				s.Background(a.pal.paper),
+				s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
+			)
 		})
 	})
 	track.OnClick(func() {
@@ -243,7 +246,8 @@ func (a *nativeApp) optSwitchAction(value bool, apply func(bool)) {
 // optSegmentedAction 是两段式分段控件（展开 / 收起）。
 func (a *nativeApp) optSegmentedAction(labels []string, selected int, apply func(int)) {
 	group := "opt-seg:" + strings.Join(labels, "|")
-	track := ui.Row().Style(s.Height(30), s.Padding(3), s.Radius(15), s.Gap(0), s.NoShrink(true), s.Background(s.RGBA(0, 0, 0, 0.055)))
+	trackBG, thumbBG := settingsSegColors(a.dark, a.pal)
+	track := ui.Row().Style(s.Height(30), s.Padding(3), s.Radius(15), s.Gap(0), s.NoShrink(true), s.Background(trackBG))
 	track.Children(func() {
 		for i, label := range labels {
 			index := i
@@ -255,9 +259,9 @@ func (a *nativeApp) optSegmentedAction(labels []string, selected int, apply func
 			seg := motionButton().Style(attrs...)
 			seg.Children(func() {
 				if active {
-					a.selectionPill(group, 12, a.pal.paper, selectionPillMotion, s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.16)}))
+					a.selectionPill(group, 12, thumbBG, settingsSegmentMotion, s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.16)}))
 				}
-				labelAttrs := []s.Attr{s.FontSize(12)}
+				labelAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(1), s.FontSize(12)}
 				if active {
 					labelAttrs = append(labelAttrs, s.TextColor(a.pal.ink), s.FontWeight(s.Bold))
 				} else {
@@ -410,14 +414,10 @@ func (a *nativeApp) petOptionsProtectionPage(query string, first bool) bool {
 func (a *nativeApp) optSummaryCard(force bool) {
 	st := &a.petsOptions
 	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface), s.Margin(12, 0, 0, 0)).Children(func() {
-		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(13, 0), s.Radius(12), s.Align(s.Center)).Children(func() {
+		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(13, 4), s.Radius(10), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 				ui.Text("当前生效规则").Style(s.FontSize(13), s.Grow(1))
-				chevron := "⌄"
-				if st.summaryOpen {
-					chevron = "⌃"
-				}
-				ui.Text(chevron).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+				a.petChevron(st.summaryOpen)
 			})
 		})
 		head.OnClick(func() {
@@ -482,8 +482,7 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 12), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Background(a.pal.surface)).Children(func() {
 		a.optRowFrame(true, "添加保护物种", func() {
 			speciesSig := ui.NewSignal(st.speciesQuery)
-			a.searchField("物种名称或编号", speciesSig).
-				Style(s.Width(230), s.Height(32), s.Radius(8), s.Padding(0, 10, 0, 28), s.Background(a.pal.paper), s.FontSize(13))
+			a.searchField("物种名称或编号", speciesSig, s.Width(230), s.Height(34), s.Background(a.pal.paper))
 			ui.Effect(func() {
 				if v := speciesSig.Get(); v != st.speciesQuery {
 					st.speciesQuery = v
@@ -508,7 +507,13 @@ func (a *nativeApp) petOptionsWhitelistPage(query string, first bool) bool {
 					} else if note != "" {
 						note = "No. " + note
 					}
-					row := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(32), s.Padding(7, 8), s.Radius(9), s.Align(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+					rowAttrs := []s.Attr{s.Width(s.Fill), s.Height(32), s.Padding(7, 8), s.Radius(9), s.Align(s.Center)}
+					if protected {
+						rowAttrs = append(rowAttrs, s.Opacity(0.55), s.Cursor(s.CursorDefault))
+					} else {
+						rowAttrs = append(rowAttrs, s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)))
+					}
+					row := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 						ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 							ui.Text(label).Style(s.FontSize(13), s.Grow(1))
 							ui.Text(note).Style(s.FontSize(11), s.TextColor(a.pal.muted))

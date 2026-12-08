@@ -272,10 +272,7 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 	panel.Style(s.Width(560), s.Height(800), s.Padding(19), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
 		ui.Row().Style(s.Width(522), s.Height(32), s.Margin(0, 0, 13, 0), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text("个体筛选").Style(s.FontSize(20), s.FontWeight(s.Bold))
-			closeBtn := closeButton().Style(s.Width(32), s.Height(32), s.Radius(16), s.Background(s.RGBA(128, 128, 128, 0.11)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.18)))).Children(func() {
-				ui.Text("×").Style(s.FontSize(16), s.TextColor(a.pal.muted))
-			})
-			closeBtn.OnClick(func() {
+			a.modalCloseButton(func() {
 				a.petsState.filterOpen.Set(false)
 			})
 		})
@@ -285,7 +282,7 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 				a.petFilterCard("评级与好感", func() {
 					ui.Row().Style(s.Gap(colGap2)).Children(func() {
 						a.petFilterField("S 级及以上数量", col2, func() {
-							labels := []string{"不限", "至少 1 项", "至少 2 项", "至少 3 项", "至少 4 项", "至少 5 项"}
+							labels := []string{"不限", "至少 1 项", "至少 2 项", "至少 3 项", "至少 4 项", "至少 5 项", "至少 6 项"}
 							current := "不限"
 							if n := atoiSafe(f.High); n > 0 && n < len(labels) {
 								current = labels[n]
@@ -399,8 +396,8 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 				a.invalidate()
 			})
 
-			apply := motionButton().Style(s.Width(108), s.Height(38), s.Padding(15, 0), s.Radius(8), s.Background(a.pal.accentFill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-				ui.Text("应用筛选").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
+			apply := motionButton().Style(s.Width(108), s.Height(38), s.Padding(15, 0), s.Radius(8), s.Background(a.pal.accentFill), s.Hover(s.Background(primaryButtonHover)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Text("应用筛选").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 			})
 			apply.OnClick(func() {
 				a.petsState.filter = a.petsState.filterDraft.clone()
@@ -412,33 +409,38 @@ func (a *nativeApp) petFilterPage(panel ui.Element) {
 	})
 }
 
-// petChevron 画下拉箭头：一条 10×6 的折线，收起朝下、展开朝上，圆头收笔。
+var iconChevronsUpDown = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg>`))
+
+// petChevron 画 macOS / shadcn 风格极细双向微箭头（无需展开时翻转）。
 func (a *nativeApp) petChevron(open bool) {
-	ui.Box().Style(s.Width(10), s.Height(6), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		var path ui.Path
-		if open {
-			path.MoveTo(r.X, r.Y+r.H*0.85)
-			path.LineTo(r.X+r.W*0.5, r.Y+r.H*0.15)
-			path.LineTo(r.X+r.W, r.Y+r.H*0.85)
-		} else {
-			path.MoveTo(r.X, r.Y+r.H*0.15)
-			path.LineTo(r.X+r.W*0.5, r.Y+r.H*0.85)
-			path.LineTo(r.X+r.W, r.Y+r.H*0.15)
-		}
-		p.StrokePath(&path, 1.6, a.pal.muted)
-	})
+	color := a.pal.muted
+	if open {
+		color = a.pal.ink
+	}
+	ui.Icon(iconChevronsUpDown).Style(s.Width(13), s.Height(13), s.NoShrink(true), s.TextColor(color))
 }
 
 // petFilterMenu 画 trigger 和它的弹层外壳；rows 在打开时才构建。
 func (a *nativeApp) petFilterMenu(key string, width, height float32, summary string, mutedSummary bool, rows func()) {
 	open := a.petsState.filterDraft.Open == key
 	poppedSig := ui.NewSignal(open)
-	trigger := motionButton().Style(s.Width(width), s.Height(38), s.Padding(0, 14), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Hover(s.Background(a.pal.hover))).Children(func() {
-		color := a.pal.ink
-		if mutedSummary {
-			color = a.pal.muted
+	active := !mutedSummary
+	bg, border := a.pal.paper, a.pal.line
+	attrs := []s.Attr{s.Width(width), s.Height(38), s.Padding(0, 14), s.Radius(8), s.BorderWidth(1), s.Align(s.Center), s.Justify(s.SpaceBetween)}
+	if active {
+		bg, border = a.pal.accentSoft, a.pal.accent
+	} else {
+		attrs = append(attrs, s.Hover(s.Background(a.pal.hover)))
+	}
+	attrs = append(attrs, s.Background(bg), s.BorderColor(border))
+	trigger := motionButton().Style(attrs...).Children(func() {
+		textAttrs := []s.Attr{s.FontSize(13), s.Ellipsis(summary)}
+		if active {
+			textAttrs = append(textAttrs, s.TextColor(a.pal.accent), s.FontWeight(s.Bold))
+		} else {
+			textAttrs = append(textAttrs, s.TextColor(a.pal.muted))
 		}
-		ui.Text(summary).Style(s.FontSize(13), s.TextColor(color), s.Ellipsis(summary))
+		ui.Text(summary).Style(textAttrs...)
 		a.petChevron(open)
 	})
 	trigger.OnClick(func() {
@@ -470,7 +472,11 @@ func (a *nativeApp) petFilterOptionRow(width float32, label string, checked, rad
 	if checked {
 		background = a.pal.accentSoft
 	}
-	row := ui.ButtonBase().Style(s.Width(width), s.MinHeight(32), s.Padding(7, 12), s.Radius(9), s.Gap(8), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Background(background), s.Hover(s.Background(a.pal.hover))).Unselectable()
+	rowAttrs := []s.Attr{s.Width(width), s.MinHeight(32), s.Padding(7, 9), s.Radius(9), s.Gap(8), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Background(background)}
+	if !checked {
+		rowAttrs = append(rowAttrs, s.Hover(s.Background(a.pal.hover)))
+	}
+	row := ui.ButtonBase().Style(rowAttrs...).Unselectable()
 	row.Children(func() {
 		border := s.RGBA(200, 200, 206, 1)
 		fill := s.RGBA(255, 255, 255, 1)

@@ -219,11 +219,17 @@ type nativeMapLandmark struct {
 	ID       string    `json:"id"`
 	Type     string    `json:"type"`
 	Landmark string    `json:"landmark"`
+	Icon     string    `json:"icon"`
 	Map      []float64 `json:"map"`
 }
 
 type nativeMapLandmarkSet struct {
 	Points []nativeMapLandmark `json:"points"`
+}
+
+type nativeFlisData struct {
+	Landmarks []nativeMapLandmark            `json:"landmarks"`
+	Captures  map[string]nativeCaptureGroups `json:"captures"`
 }
 
 // nativeOutputTarget 是工种卡里的一个产出场景：[id, 名称, 效率字段]。
@@ -634,15 +640,7 @@ func loadNativeCatalog() (*nativeCatalog, error) {
 	return &out, nil
 }
 
-func loadNativePets(path string) (*nativePetExport, error) {
-	path = strings.TrimSpace(strings.Trim(path, `"`))
-	if path == "" {
-		return nil, fmt.Errorf("未连接奇波数据文件")
-	}
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("读取奇波文件失败: %w", err)
-	}
+func parseNativePetsRaw(raw []byte) (*nativePetExport, error) {
 	var wrapper struct {
 		PetsExport json.RawMessage `json:"pets_export"`
 	}
@@ -658,6 +656,39 @@ func loadNativePets(path string) (*nativePetExport, error) {
 		return nil, fmt.Errorf("奇波 JSON 结构无效: %w", err)
 	}
 	return &out, nil
+}
+
+func loadNativePets(path string) (*nativePetExport, error) {
+	path = strings.TrimSpace(strings.Trim(path, `"`))
+	if path == "" {
+		return nil, fmt.Errorf("未连接奇波数据文件")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("读取奇波文件失败: %w", err)
+	}
+	out, err := parseNativePetsRaw(raw)
+	if err != nil {
+		return nil, err
+	}
+	if info, statErr := os.Stat(path); statErr == nil {
+		savePetCacheAsync(path, info.ModTime().UnixMilli(), info.Size(), raw)
+	}
+	return out, nil
+}
+
+// loadNativePetsWithCache 在源文件不可用时回退上次缓存的奇波快照，对齐 main 的 LoadCache 兜底。
+func loadNativePetsWithCache(path string) (*nativePetExport, error) {
+	out, err := loadNativePets(path)
+	if err == nil {
+		return out, nil
+	}
+	if cached, cacheErr := (PetLibrary{}).LoadCache(); cacheErr == nil && len(cached.Data) > 0 {
+		if parsed, parseErr := parseNativePetsRaw(cached.Data); parseErr == nil {
+			return parsed, nil
+		}
+	}
+	return nil, err
 }
 
 func loadNativeHomestead() (*nativeHomestead, error) {
@@ -700,6 +731,42 @@ func loadNativeMapLandmarks() (map[string]nativeMapLandmarkSet, error) {
 	return out, nil
 }
 
+func loadNativeFlisData() (*nativeFlisData, error) {
+	var out nativeFlisData
+	if err := loadNativeJSON("web/data/bwiki-flis.json", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func landmarkBaseName(name string) string {
+	name = strings.TrimSuffix(name, "·星脉节点")
+	name = strings.TrimSuffix(name, "·简易节点")
+	return name
+}
+
+func mergeFlisLandmarks(wikiLandmarks, gameLandmarks []nativeMapLandmark) []nativeMapLandmark {
+	nav := make([]nativeMapLandmark, 0, len(gameLandmarks))
+	ids := map[string]bool{}
+	named := map[string]bool{}
+	for _, p := range gameLandmarks {
+		if p.Landmark == "teleport" || p.Icon != "" {
+			nav = append(nav, p)
+			ids[p.ID] = true
+			if p.Type != "传送点" {
+				named[p.Landmark+"/"+landmarkBaseName(p.Type)] = true
+			}
+		}
+	}
+	for _, p := range wikiLandmarks {
+		if ids[p.ID] || named[p.Landmark+"/"+landmarkBaseName(p.Type)] {
+			continue
+		}
+		nav = append(nav, p)
+	}
+	return nav
+}
+
 func loadNativeHomesteadGuides() (*nativeHomesteadGuides, error) {
 	var out nativeHomesteadGuides
 	if err := loadNativeJSON("web/data/homestead-guides.json", &out); err != nil {
@@ -716,19 +783,14 @@ func loadNativeOutputRates() (*nativeOutputRates, error) {
 	return &out, nil
 }
 
-func (a *nativeApp) loadLocalData() {
-	a.settings, _ = (SettingsService{}).Load()
-	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
-	if a.inventoryErr != nil {
-		if path, err := readPetConfig(); err == nil && strings.TrimSpace(path) != "" {
-			a.inventory, a.inventoryErr = loadNativeInventory(path)
-		}
-	}
+func (a *nativeApp) syncCookPlotsFromInventory() {
 	if a.inventoryErr == nil && a.inventory != nil && a.inventory.Farmlands != nil {
 		farm := a.inventory.Farmlands
 		if farm.Normal > 0 || farm.Fertile > 0 {
 			a.plotsFromSave = true
 			normal, fertile := farm.Normal, farm.Fertile
+			a.homeState.normal = float64(normal)
+			a.homeState.fertile = float64(fertile)
 			if normal != a.settings.NormalPlots || fertile != a.settings.FertilePlots {
 				a.settings.NormalPlots = normal
 				a.settings.FertilePlots = fertile
@@ -737,6 +799,26 @@ func (a *nativeApp) loadLocalData() {
 			}
 		}
 	}
+}
+
+func (a *nativeApp) loadLocalData() {
+	a.settings, _ = (SettingsService{}).Load()
+	if page, ok := parseNativePageKey(a.settings.LastPage); ok {
+		a.page.Set(page)
+	}
+	if a.settings.CraftView == "list" {
+		a.craft.mode = 1
+	}
+	if a.settings.StorageView == "list" {
+		a.storage.mode = 1
+	}
+	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
+	if a.inventoryErr != nil {
+		if path, err := readPetConfig(); err == nil && strings.TrimSpace(path) != "" {
+			a.inventory, a.inventoryErr = loadNativeInventory(path)
+		}
+	}
+	a.syncCookPlotsFromInventory()
 	a.crafting, a.craftingErr = loadNativeCrafting()
 	a.catalog, a.catalogErr = loadNativeCatalog()
 	a.homestead, a.homesteadErr = loadNativeHomestead()
@@ -752,6 +834,7 @@ func (a *nativeApp) loadLocalData() {
 				a.evolutions[step.ID] = chain
 			}
 		}
+		setReleaseStarterFamilies(a.evolutions)
 	}
 	if points, err := loadNativeCapturePoints(); err == nil {
 		a.capturePoints = points
@@ -759,11 +842,40 @@ func (a *nativeApp) loadLocalData() {
 	if landmarks, err := loadNativeMapLandmarks(); err == nil {
 		a.mapLandmarks = landmarks
 	}
+	if flis, err := loadNativeFlisData(); err == nil {
+		const flisMapID = "tc-101000"
+		if a.mapLandmarks == nil {
+			a.mapLandmarks = map[string]nativeMapLandmarkSet{}
+		}
+		existing := a.mapLandmarks[flisMapID]
+		existing.Points = mergeFlisLandmarks(flis.Landmarks, existing.Points)
+		a.mapLandmarks[flisMapID] = existing
+		if a.capturePoints == nil {
+			a.capturePoints = map[string]nativeCaptureGroups{}
+		}
+		seen := map[string]bool{}
+		for id := range a.capturePoints {
+			seen[id] = true
+		}
+		for id := range flis.Captures {
+			seen[id] = true
+		}
+		for id := range seen {
+			merged := nativeCaptureGroups{}
+			for _, grp := range a.capturePoints[id] {
+				if grp.MapID != flisMapID {
+					merged = append(merged, grp)
+				}
+			}
+			merged = append(merged, flis.Captures[id]...)
+			a.capturePoints[id] = merged
+		}
+	}
 	a.guides, _ = loadNativeHomesteadGuides()
 	a.outputRates, _ = loadNativeOutputRates()
 	if path, err := readPetConfig(); err == nil {
 		a.petSourcePath = path
-		a.pets, a.petsErr = loadNativePets(path)
+		a.pets, a.petsErr = loadNativePetsWithCache(path)
 		if info, statErr := os.Stat(path); statErr == nil {
 			a.petSourceUpdated = info.ModTime().Format("2006-01-02 15:04")
 		}

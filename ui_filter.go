@@ -164,7 +164,10 @@ func (a *nativeApp) filterBar(groups []filterGroup, state *filterState) {
 			})
 		})
 		if state.activeCount() > 0 {
-			ui.Button("清除筛选").OnClick(func() {
+			clearBtn := motionButton().Style(style.Height(30), style.Padding(0, 10), style.Radius(8), style.Background(style.Transparent), style.Hover(style.Background(a.pal.hover))).Children(func() {
+				ui.Text("清除筛选").Style(style.FontSize(12), style.TextColor(a.pal.muted), style.NoWrap(true))
+			})
+			clearBtn.OnClick(func() {
 				state.clear()
 				a.invalidate()
 			})
@@ -196,12 +199,19 @@ func (a *nativeApp) filterChip(group filterGroup, state *filterState) {
 	open := state.Open == group.Key
 	bg := a.pal.surface
 	color := a.pal.muted
+	chipAttrs := []style.Attr{style.Padding(6, 10), style.Radius(8)}
+	textAttrs := []style.Attr{style.FontSize(12)}
 	if active || open {
 		bg = a.pal.accentSoft
 		color = a.pal.accent
+		textAttrs = append(textAttrs, style.FontWeight(style.Bold))
+	} else {
+		chipAttrs = append(chipAttrs, style.Hover(style.Background(a.pal.hover)))
 	}
-	b := motionButton().Style(style.Padding(6, 10), style.Radius(8), style.Background(bg), style.Hover(style.Background(a.pal.hover))).Children(func() {
-		ui.Text(label).Style(style.FontSize(12), style.TextColor(color))
+	chipAttrs = append(chipAttrs, style.Background(bg))
+	textAttrs = append(textAttrs, style.TextColor(color))
+	b := motionButton().Style(chipAttrs...).Children(func() {
+		ui.Text(label).Style(textAttrs...)
 	})
 	b.OnClick(func() {
 		if open {

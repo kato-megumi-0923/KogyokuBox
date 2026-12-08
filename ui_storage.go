@@ -248,7 +248,18 @@ func (a *nativeApp) storageChip(label string, selected bool, action func()) ui.E
 }
 
 func (a *nativeApp) storageSegmented() {
-	a.homeSegmented(&a.storage.mode, []string{"卡片", "列表"})
+	a.homeSegmentedPick(&a.storage.mode, []string{"卡片", "列表"}, func(index, _ int) {
+		a.storage.mode = index
+		modeName := "cards"
+		if index == 1 {
+			modeName = "list"
+		}
+		if a.settings.StorageView != modeName {
+			a.settings.StorageView = modeName
+			_ = (SettingsService{}).Save(a.settings)
+		}
+		a.invalidate()
+	})
 }
 
 // homeSegmented 是加工 / 仓库共用的「卡片 / 列表」分段控件。
@@ -270,11 +281,15 @@ func (a *nativeApp) homeSegmentedPick(mode *int, labels []string, onPick func(in
 				textColor = a.pal.accent
 				background = s.RGBA(0, 0, 0, 0)
 			}
-			b := motionButton().Style(s.Padding(10, 14), s.Radius(9), s.Background(background), s.Hover(s.Background(a.pal.surface)), s.Position(s.Relative)).Children(func() {
+			bAttrs := []s.Attr{s.Padding(7, 14), s.Radius(9), s.Background(background), s.Position(s.Relative)}
+			if !selected {
+				bAttrs = append(bAttrs, s.Hover(s.Background(a.pal.surface), s.TextColor(a.pal.ink)))
+			}
+			b := motionButton().Style(bAttrs...).Children(func() {
 				if selected {
-					a.selectionPill(group, 9, a.pal.accentSoft, selectionPillMotion)
+					a.selectionPill(group, 9, a.pal.accentSoft, selectionPillMotion, s.Shadow(pillIndicatorShadow))
 				}
-				attrs := []s.Attr{s.FontSize(13), s.TextColor(textColor), s.NoWrap(true)}
+				attrs := []s.Attr{s.Position(s.Relative), s.ZIndex(1), s.FontSize(13), s.TextColor(textColor), s.NoWrap(true)}
 				if selected {
 					attrs = append(attrs, s.FontWeight(s.Bold))
 				}
@@ -336,7 +351,19 @@ func (a *nativeApp) storageCard(row *nativeStorageRow, width float32) {
 		border = a.pal.accent
 		background = a.pal.accentSoft
 	}
-	b := ui.ButtonBase().Style(s.Width(width), s.Height(storageCardHeight), s.Radius(12), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Padding(12), s.Align(s.Stretch), s.Justify(s.Start), s.Hover(s.BorderColor(a.pal.line), s.Background(a.pal.hover))).Children(func() {
+	cardAttrs := []s.Attr{
+		ui.Animate(cardHoverMotion),
+		s.Width(width), s.Height(storageCardHeight), s.Radius(12), s.Background(background),
+		s.BorderWidth(1), s.BorderColor(border), s.Padding(12),
+		s.Align(s.Stretch), s.Justify(s.Start),
+		s.Pressed(s.Scale(0.985)),
+	}
+	if selected {
+		cardAttrs = append(cardAttrs, s.Translate(0, -1), s.Shadow(s.BoxShadow{Y: 4, Blur: 14, Color: s.RGBA(189, 53, 75, 0.14)}))
+	} else {
+		cardAttrs = append(cardAttrs, s.Hover(s.BorderColor(mixColor(a.pal.muted, a.pal.line, 0.35)), s.Shadow(s.BoxShadow{Y: 4, Blur: 14, Color: s.RGBA(22, 22, 31, 0.08)})))
+	}
+	b := ui.ButtonBase().Style(cardAttrs...).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
 				a.image(a.storageIcon(row), 38, 38, nativeInitial(row.Item.Name))
@@ -401,7 +428,11 @@ func (a *nativeApp) storageTableRow(row *nativeStorageRow, nameWidth, groupWidth
 	if selected {
 		background = mixColor(a.pal.accentSoft, a.pal.paper, 0.7)
 	}
-	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	rowAttrs := []s.Attr{s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0)}
+	if !selected {
+		rowAttrs = append(rowAttrs, s.Hover(s.Background(a.pal.hover)))
+	}
+	b := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 		ui.Box().Style(s.Width(nameWidth), s.Padding(11, 14), s.Overflow(s.Clip)).Children(func() {
 			ui.Row().Style(s.Gap(9), s.Align(s.Center)).Children(func() {
 				a.image(a.storageIcon(row), 26, 26, nativeInitial(row.Item.Name))
@@ -545,10 +576,14 @@ func (a *nativeApp) storageDetailDesc(row *nativeStorageRow) {
 		}
 	}
 	food := a.foodByName(row.Item.Name)
+	descText := detail.Desc
+	if descText == "" && food != nil && food.Effect != "" {
+		descText = food.Effect
+	}
 	a.storageSectionBlock(func() {
 		a.storageSection("说明", "")
-		if detail.Desc != "" {
-			ui.Text(detail.Desc).Style(s.FontSize(12.5), s.LineHeight(1.65))
+		if descText != "" {
+			ui.Text(descText).Style(s.FontSize(12.5), s.LineHeight(1.65))
 		}
 		if detail.SpecialDesc != "" {
 			ui.Text(detail.SpecialDesc).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.LineHeight(1.65), s.Padding(0, 0, 0, 9), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 0, 2))
@@ -556,7 +591,7 @@ func (a *nativeApp) storageDetailDesc(row *nativeStorageRow) {
 		if food != nil && len(food.Sources) > 0 {
 			ui.Text("来源："+strings.Join(food.Sources, " · ")).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.LineHeight(1.65), s.Padding(0, 0, 0, 9), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 0, 2))
 		}
-		if detail.Desc == "" && detail.SpecialDesc == "" && (food == nil || len(food.Sources) == 0) {
+		if descText == "" && detail.SpecialDesc == "" && (food == nil || len(food.Sources) == 0) {
 			ui.Text("暂无说明。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.Padding(7, 0))
 		}
 	})
@@ -613,10 +648,13 @@ func (a *nativeApp) storageMaterialRow(material nativeMaterial, rows []nativeSto
 	if short {
 		countColor = a.pal.accent
 	}
-	clickable := a.storageRowByName(material.Name) != nil
+	inStorage := a.storageRowByName(material.Name) != nil
+	craftTarget := a.craftByName[material.Name]
+	foodTarget := a.foodByName(material.Name)
+	clickable := inStorage || craftTarget != nil || foodTarget != nil
 	attrs := []s.Attr{s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0)}
 	if clickable {
-		attrs = append(attrs, s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)))
+		attrs = append(attrs, s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992)))
 	} else {
 		attrs = append(attrs, s.Cursor(s.CursorDefault))
 	}
@@ -639,13 +677,34 @@ func (a *nativeApp) storageMaterialRow(material nativeMaterial, rows []nativeSto
 		return
 	}
 	container.OnClick(func() {
-		changed := a.storage.selected != material.Name || !a.storage.detailOpen.Get()
-		a.storage.selected = material.Name
-		a.storage.detailOpen.Set(true)
-		if changed {
-			a.playPanelEnter()
+		if inStorage {
+			visible := false
+			for _, candidate := range rows {
+				if candidate.Item.Name == material.Name {
+					visible = true
+					break
+				}
+			}
+			if !visible {
+				a.storage.group = "all"
+				a.storage.query = ""
+			}
+			changed := a.storage.selected != material.Name || !a.storage.detailOpen.Get()
+			a.storage.selected = material.Name
+			a.storage.detailOpen.Set(true)
+			if changed {
+				a.playPanelEnter()
+			}
+			a.invalidate()
+			return
 		}
-		a.invalidate()
+		if craftTarget != nil {
+			a.jumpToCraftItem(craftTarget.ID)
+			return
+		}
+		if foodTarget != nil {
+			a.openDishByID(foodTarget.ID)
+		}
 	})
 }
 
@@ -812,7 +871,7 @@ func (a *nativeApp) jumpToCraftItem(id string) {
 	if !visible {
 		a.craft.query = ""
 		a.craft.facility = "all"
-		a.craft.tier = "all"
+		a.craft.tier = "全部"
 	}
 	a.craft.selected = id
 	a.craft.detailOpen.Set(true)

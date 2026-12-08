@@ -325,8 +325,15 @@ func (a *nativeApp) catalogScore(item *nativeCatalogItem) (float64, bool) {
 		return 0, false
 	}
 	scope := strings.TrimSpace(a.catalogState.sortScope)
+	facetSelected := a.catalogState.selection[spec.Facet]
 	inScope := func(name string) bool {
-		return scope == "" || scope == "自动" || scope == name
+		if scope != "" && scope != "自动" {
+			return scope == name
+		}
+		if len(facetSelected) > 0 {
+			return facetSelected[name]
+		}
+		return true
 	}
 	switch spec.Kind {
 	case "mount":
@@ -403,8 +410,19 @@ func (a *nativeApp) catalogVisibleItems() []nativeCatalogItem {
 			}
 			return left.ID < right.ID
 		}
-		// 旧版口径：没有选排序字段时按编号；选了就先比数值，数值相同才用编号兜底。
+		// 旧版口径：没有选排序字段时按编号（响应升降序）；选了就先比数值，数值相同才用编号兜底。
 		if spec == nil {
+			if direction < 0 {
+				ln, ls := catalogNumberKey(left)
+				rn, rs := catalogNumberKey(right)
+				if ln != rn {
+					return ln > rn
+				}
+				if ls != rs {
+					return ls > rs
+				}
+				return left.ID > right.ID
+			}
 			return numberLess()
 		}
 		lv, lhas := a.catalogScore(left)
@@ -481,8 +499,9 @@ func (a *nativeApp) catalogHero(subSig *ui.Signal[int]) {
 }
 
 type catalogSegment struct {
-	Label string
-	Count string
+	Label    string
+	Count    string
+	Disabled bool
 }
 
 // catalogSegmented 是旧版 .views：surface 轨道、圆角 14、内 3px，
@@ -496,22 +515,29 @@ func (a *nativeApp) catalogSegmented(selected int, items []catalogSegment, onSel
 		for i := range items {
 			index := i
 			item := items[index]
-			active := selected == index
+			active := selected == index && !item.Disabled
 			attrs := []s.Attr{s.Height(30), s.Padding(0, 11), s.Radius(9), s.Align(s.Center), s.Gap(4), s.Position(s.Relative)}
-			if active {
-				attrs = append(attrs, s.Background(s.RGBA(0, 0, 0, 0)))
+			var b ui.Element
+			if item.Disabled {
+				attrs = append(attrs, s.Background(s.RGBA(0, 0, 0, 0)), s.Opacity(0.45), s.Cursor(s.CursorDefault))
+				b = ui.ButtonBase().Style(attrs...)
 			} else {
-				attrs = append(attrs, s.Hover(s.Background(a.pal.hover)))
-			}
-			b := motionButton().Style(attrs...).Children(func() {
 				if active {
-					a.selectionPill(group, 9, a.pal.paper, selectionPillMotion)
+					attrs = append(attrs, s.Background(s.RGBA(0, 0, 0, 0)))
+				} else {
+					attrs = append(attrs, s.Hover(s.Background(a.pal.hover), s.TextColor(a.pal.ink)))
+				}
+				b = motionButton().Style(attrs...)
+			}
+			b.Children(func() {
+				if active {
+					a.selectionPill(group, 9, a.pal.paper, selectionPillMotion, s.Shadow(pillIndicatorShadow))
 				}
 				labelColor := a.pal.muted
 				if active {
 					labelColor = a.pal.accent
 				}
-				labelAttrs := []s.Attr{s.FontSize(13), s.TextColor(labelColor), s.NoWrap(true)}
+				labelAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(1), s.FontSize(13), s.TextColor(labelColor), s.NoWrap(true)}
 				if active {
 					labelAttrs = append(labelAttrs, s.FontWeight(s.Bold))
 				}
@@ -520,14 +546,14 @@ func (a *nativeApp) catalogSegmented(selected int, items []catalogSegment, onSel
 					countColor := a.pal.muted
 					if active {
 						countColor = a.pal.accent
-					} else {
-						countColor = a.pal.ink
 					}
-					ui.Text(item.Count).Style(s.FontSize(11), s.TextColor(countColor), s.NoWrap(true))
+					ui.Text(item.Count).Style(s.Position(s.Relative), s.ZIndex(1), s.FontSize(11), s.TextColor(countColor), s.NoWrap(true))
 				}
 			})
 			b.OnClick(func() {
-				onSelect(index)
+				if !item.Disabled {
+					onSelect(index)
+				}
 			})
 		}
 	})
@@ -636,7 +662,7 @@ func (a *nativeApp) catalogFilterCard() {
 			})
 			ui.Row().Style(s.Gap(gap), s.Align(s.Center)).Children(func() {
 				querySig := ui.NewSignal(a.catalogState.query)
-				a.searchField("搜索名称、编号、工种", querySig).Style(s.Width(258))
+				a.searchField("搜索名称、编号、工种", querySig, s.Width(258), s.Height(36))
 				ui.Effect(func() {
 					if v := querySig.Get(); v != a.catalogState.query {
 						a.catalogState.query = v
@@ -668,12 +694,16 @@ func (a *nativeApp) catalogFacetButton(name, values string, active bool) {
 	bg := a.pal.paper
 	border := a.pal.line
 	text := a.pal.ink
+	attrs := []s.Attr{s.Height(34), s.Padding(7, 11), s.Radius(8), s.BorderWidth(1), s.Align(s.Center), s.Gap(8)}
 	if active {
 		bg = a.pal.accentSoft
 		border = a.pal.accent
 		text = a.pal.accent
+	} else {
+		attrs = append(attrs, s.Hover(s.Background(a.pal.hover)))
 	}
-	b := motionButton().Style(s.Height(34), s.Padding(7, 11), s.Radius(8), s.BorderWidth(1), s.BorderColor(border), s.Background(bg), s.Align(s.Center), s.Gap(8), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	attrs = append(attrs, s.BorderColor(border), s.Background(bg))
+	b := motionButton().Style(attrs...).Children(func() {
 		ui.Text(name).Style(s.FontSize(13), s.TextColor(text), s.NoWrap(true))
 		if values != "" {
 			ui.Text(values).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(text), s.NoWrap(true))
@@ -702,27 +732,18 @@ func (a *nativeApp) catalogMoreButton() {
 	})
 }
 
-// catalogChevron 画 6px 的折角箭头：关闭时朝下，展开时朝上。
+// catalogChevron 画 6px 的折角箭头：关闭时朝下(45°)，展开时朝上(225°)。
 func (a *nativeApp) catalogChevron(open bool) {
-	ui.Box().Style(s.Width(6), s.Height(6)).Draw(func(p *ui.Painter, r ui.Rect) {
-		thickness := float32(1.5)
-		length := float32(4.4)
-		cx, cy := r.X+r.W/2, r.Y+r.H/2
-		deg := []float32{45, -45}
-		if open {
-			deg = []float32{135, -135}
-		}
-		for i, angle := range deg {
-			x := cx - 1.2
-			if i == 1 {
-				x = cx + 1.2
-			}
-			px, py := x, cy
-			p.Transform(ui.Rotation(angle).Around(px, py), func() {
-				p.Fill(ui.Rect{X: px - length/2, Y: py - thickness/2, W: length, H: thickness},
-					a.pal.muted, thickness/2)
-			})
-		}
+	angle := float32(45)
+	if open {
+		angle = 225
+	}
+	ui.Box().Style(s.Width(10), s.Height(10), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Box().Style(
+			s.Width(6), s.Height(6),
+			s.BorderWidth(0, 1.5, 1.5, 0), s.BorderColor(a.pal.muted),
+			s.Rotate(angle),
+		)
 	})
 }
 
@@ -750,9 +771,9 @@ func (a *nativeApp) catalogOutlineButton(label string, icon func(), action func(
 	})
 }
 
-// catalogDirectionButton 是旧版 .outline.direction：36 宽、34 高的方形描边按钮。
+// catalogDirectionButton 是旧版 .outline.direction：36 宽、38 高的方形描边按钮，与同行下拉框等高。
 func (a *nativeApp) catalogDirectionButton(label string, action func()) {
-	b := motionButton().Style(s.Width(36), s.Height(34), s.Padding(0), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	b := motionButton().Style(s.Width(36), s.Height(38), s.Padding(0), s.Radius(8), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.NoWrap(true))
 	})
 	b.OnClick(func() {
@@ -795,8 +816,8 @@ func (a *nativeApp) catalogResultBar(found int) {
 	if !available {
 		scopeItems = []catalogSegment{
 			{Label: "全部", Count: strconv.Itoa(all)},
-			{Label: "已开", Count: "—"},
-			{Label: "未开", Count: "—"},
+			{Label: "已开", Count: "—", Disabled: true},
+			{Label: "未开", Count: "—", Disabled: true},
 		}
 	}
 	scopeIndex := 0
@@ -929,6 +950,13 @@ func catalogColumns(avail float32) int {
 func (a *nativeApp) catalogCard(item *nativeCatalogItem, width float32) {
 	model := a.catalogCardModel(item)
 	model.Badges = a.catalogTierBadges(item)
+	if spec := nativeCatalogSortSpec(a.catalogState.sortKey); spec != nil && len(model.Summary) >= 2 {
+		val := "—"
+		if score, ok := a.catalogScore(item); ok {
+			val = trimNumber(score)
+		}
+		model.Summary[1] = cardSummaryRow{Label: a.catalogState.sortKey, Value: val}
+	}
 	a.cardView(model, width, a.catalogState.selected == item.ID, func() {
 		a.catalogState.selected = item.ID
 		a.catalogState.detailOpen.Set(true)
@@ -1013,7 +1041,11 @@ func (a *nativeApp) catalogTableRow(item *nativeCatalogItem, spec *nativeCatalog
 	if selected {
 		rowBG = a.pal.accentSoft
 	}
-	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(42), s.Padding(0, 8), s.Background(rowBG), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(10), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	rowAttrs := []s.Attr{s.Width(s.Fill), s.Height(42), s.Padding(0, 8), s.Background(rowBG), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(10), s.BorderWidth(0, 0, 1, 0)}
+	if !selected {
+		rowAttrs = append(rowAttrs, s.Hover(s.Background(a.pal.hover)))
+	}
+	b := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 		ui.Box().Style(s.Width(colNumber)).Children(func() {
 			ui.Text(item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
 		})

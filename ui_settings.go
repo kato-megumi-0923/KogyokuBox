@@ -86,7 +86,12 @@ func (a *nativeApp) refreshSettingsStatus() {
 	if loaded, loadErr := (SettingsService{}).Load(); loadErr == nil {
 		a.settings = loaded
 	}
-	if status.Path != "" && status.Path != a.petSourcePath {
+	if status.Path == "" {
+		if a.petSourcePath != "" {
+			a.petSourcePath = ""
+			a.reloadSettingsData()
+		}
+	} else if status.Path != a.petSourcePath {
 		a.reloadSettingsData()
 	}
 }
@@ -98,9 +103,18 @@ func (a *nativeApp) reloadSettingsData() {
 		a.settings = loaded
 	}
 	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
+	if a.inventoryErr != nil {
+		if path, err := readPetConfig(); err == nil && strings.TrimSpace(path) != "" {
+			a.inventory, a.inventoryErr = loadNativeInventory(path)
+		}
+	}
+	a.syncCookPlotsFromInventory()
+	a.buildCookIndexes()
+	a.invalidateCook()
+	a.homeState.selected = ""
 	if path, err := readPetConfig(); err == nil {
 		a.petSourcePath = path
-		a.pets, a.petsErr = loadNativePets(path)
+		a.pets, a.petsErr = loadNativePetsWithCache(path)
 		if info, statErr := os.Stat(path); statErr == nil {
 			a.petSourceUpdated = info.ModTime().Format("2006-01-02 15:04")
 		}
@@ -219,7 +233,7 @@ func (a *nativeApp) settingsCloseButton() {
 func (a *nativeApp) settingsSidebar() {
 	ui.Column().Style(mygostyle.Width(172), mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(3, 14, 3, 3), mygostyle.Gap(10), mygostyle.BorderColor(a.pal.line), mygostyle.BorderWidth(0, 1, 0, 0)).Children(func() {
 		querySig := ui.NewSignal(a.settingsQuery)
-		a.searchField("搜索设置", querySig).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(34))
+		a.searchField("搜索设置", querySig, mygostyle.Width(mygostyle.Fill), mygostyle.Height(34))
 		ui.Effect(func() {
 			if v := querySig.Get(); v != a.settingsQuery {
 				a.settingsQuery = v
@@ -232,10 +246,14 @@ func (a *nativeApp) settingsSidebar() {
 				key := tab.key
 				selected := a.settingsQuery == "" && a.settingsTab == key
 				background := mygostyle.Transparent
+				btnAttrs := []mygostyle.Attr{mygostyle.Width(mygostyle.Fill), mygostyle.Height(36), mygostyle.Padding(4, 10), mygostyle.Radius(8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Start)}
 				if selected {
 					background = a.pal.accentSoft
+				} else {
+					btnAttrs = append(btnAttrs, mygostyle.Hover(mygostyle.Background(a.pal.surface), mygostyle.TextColor(a.pal.ink)))
 				}
-				b := ui.ButtonBase().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(36), mygostyle.Padding(4, 10), mygostyle.Radius(8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Start), mygostyle.Background(background), mygostyle.Hover(mygostyle.Background(a.pal.surface)))
+				btnAttrs = append(btnAttrs, mygostyle.Background(background))
+				b := motionButton().Style(btnAttrs...)
 				b.Children(func() {
 					attrs := []mygostyle.Attr{mygostyle.FontSize(13)}
 					if selected {
@@ -378,6 +396,7 @@ func (a *nativeApp) settingsDataPage(title, query string) bool {
 					a.settingsValue(a.settingsStatusSummary(), stateAccent)
 					a.settingsAction("重新检测", func() {
 						a.refreshSettingsStatus()
+						a.invalidate()
 					})
 				})
 			})
@@ -394,6 +413,7 @@ func (a *nativeApp) settingsDataPage(title, query string) bool {
 			a.settingsInlineRow(first, "AzurLua", nativeMaskPath(target), false, "打开 mod 目录", func() {
 				if err := (DataSourceService{}).OpenModFolder(); err != nil {
 					a.settingsStatus.Message = err.Error()
+					a.invalidate()
 				}
 			})
 			first = false
@@ -408,11 +428,13 @@ func (a *nativeApp) settingsDataPage(title, query string) bool {
 					a.win.Update(func() {
 						if err != nil {
 							a.settingsError = err.Error()
+							a.invalidate()
 							return
 						}
 						if chosen != "" {
 							a.reloadSettingsData()
 							a.refreshSettingsStatus()
+							a.invalidate()
 						}
 					})
 				}()
@@ -484,17 +506,21 @@ func (a *nativeApp) settingsAppearancePage(title, query string) bool {
 // 内层 3px 轨道、30px 高，白色滑块只在选中项下面。
 func (a *nativeApp) settingsSegmented(labels, values []string, selected *string, onChange func(string)) {
 	group := "settings-seg:" + strings.Join(values, "|")
-	ui.Row().Style(mygostyle.Height(30), mygostyle.Padding(3), mygostyle.Radius(15), mygostyle.Gap(0), mygostyle.NoShrink(true), mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.055))).Children(func() {
+	trackBG, thumbBG := settingsSegColors(a.dark, a.pal)
+	ui.Row().Style(mygostyle.Height(30), mygostyle.Padding(3), mygostyle.Radius(15), mygostyle.Gap(0), mygostyle.NoShrink(true), mygostyle.Background(trackBG)).Children(func() {
 		for i, label := range labels {
 			value := values[i]
 			active := *selected == value
-			background := mygostyle.Transparent
-			seg := motionButton().Style(mygostyle.Height(24), mygostyle.Padding(4, 9), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(background), mygostyle.Hover(mygostyle.Background(a.pal.surface)), mygostyle.Position(mygostyle.Relative))
+			segAttrs := []mygostyle.Attr{mygostyle.Height(24), mygostyle.Padding(4, 9), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(mygostyle.Transparent), mygostyle.Position(mygostyle.Relative)}
+			if !active {
+				segAttrs = append(segAttrs, mygostyle.Hover(mygostyle.Background(a.pal.surface)))
+			}
+			seg := motionButton().Style(segAttrs...)
 			seg.Children(func() {
 				if active {
-					a.selectionPill(group, 12, a.pal.paper, settingsSegmentMotion, mygostyle.Shadow(mygostyle.BoxShadow{Y: 1, Blur: 4, Color: mygostyle.RGBA(0, 0, 0, 0.16)}))
+					a.selectionPill(group, 12, thumbBG, settingsSegmentMotion, mygostyle.Shadow(mygostyle.BoxShadow{Y: 1, Blur: 4, Color: mygostyle.RGBA(0, 0, 0, 0.16)}))
 				}
-				attrs := []mygostyle.Attr{mygostyle.FontSize(12)}
+				attrs := []mygostyle.Attr{mygostyle.Position(mygostyle.Relative), mygostyle.ZIndex(1), mygostyle.FontSize(12)}
 				if active {
 					attrs = append(attrs, mygostyle.TextColor(a.pal.ink), mygostyle.FontWeight(mygostyle.Bold))
 				} else {
@@ -580,12 +606,13 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 			for _, variant := range iconVariants {
 				value := variant.value
 				selected := a.settingsIconDraft == value
-				tile := ui.ButtonBase().Style(mygostyle.Width(tileW), mygostyle.Height(110), mygostyle.NoShrink(true), mygostyle.Padding(10, 5, 10, 5), mygostyle.Radius(14))
+				tileAttrs := []mygostyle.Attr{mygostyle.Width(tileW), mygostyle.Height(110), mygostyle.NoShrink(true), mygostyle.Padding(10, 5, 10, 5), mygostyle.Radius(14), mygostyle.BorderWidth(1)}
 				if selected {
-					tile.Style(mygostyle.Background(a.pal.accentSoft))
+					tileAttrs = append(tileAttrs, mygostyle.Background(a.pal.accentSoft), mygostyle.BorderColor(a.pal.accent))
 				} else {
-					tile.Style(mygostyle.Background(a.pal.paper))
+					tileAttrs = append(tileAttrs, mygostyle.Background(a.pal.paper), mygostyle.BorderColor(a.pal.line), mygostyle.Hover(mygostyle.Background(a.pal.hover), mygostyle.BorderColor(a.pal.muted)))
 				}
+				tile := motionButton().Style(tileAttrs...)
 				tile.Children(func() {
 					ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(90), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Start)).Children(func() {
 						if bmp := a.assets.bitmap(a.iconPath(value), 128); bmp != nil {
@@ -615,8 +642,10 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 				a.settings.IconVariant = variant
 				if err := (SettingsService{}).Save(a.settings); err != nil {
 					a.settingsError = err.Error()
+					a.invalidate()
 					return
 				}
+				a.invalidate()
 				go func() {
 					err := a.applySavedIcon()
 					if a.win == nil {
@@ -625,9 +654,11 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 					a.win.Update(func() {
 						if err != nil {
 							a.settingsError = err.Error()
+							a.invalidate()
 							return
 						}
 						a.settingsOpen.Set(false)
+						a.invalidate()
 					})
 				}()
 			})
@@ -728,6 +759,7 @@ func (a *nativeApp) settingsLinkRow(first bool, label, url string) {
 		a.settingsAction("打开 ↗", func() {
 			if err := (SettingsService{}).OpenExternal(url); err != nil {
 				a.settingsError = err.Error()
+				a.invalidate()
 			}
 		})
 	})
@@ -807,6 +839,11 @@ func updateRecheckDisabled(st UpdateStatus) bool {
 func (a *nativeApp) startUpdateCheck() {
 	a.settingsOpen.Set(false)
 	a.updateOpen.Set(true)
+	if a.updateStatus.State == "ready" || a.updateStatus.State == "applied" {
+		a.updateHint = a.updateHintFor(a.updateStatus)
+		a.invalidate()
+		return
+	}
 	if a.updateChecking {
 		a.updateHint = a.updateHintFor(a.updateStatus)
 		a.invalidate()
@@ -817,6 +854,37 @@ func (a *nativeApp) startUpdateCheck() {
 	a.updateHint = "正在检查 GitHub Releases…"
 	a.invalidate()
 	a.runUpdateCheck()
+}
+
+// initStartupUpdateCheck 照 main 的启动节奏：立刻回显上次状态，2 秒后静默检查。
+func (a *nativeApp) initStartupUpdateCheck() {
+	go func() {
+		status := (UpdateService{}).Status()
+		if a.win != nil {
+			a.win.Update(func() {
+				a.updateStatus = status
+				a.updateHint = a.updateHintFor(status)
+				a.invalidate()
+			})
+		}
+		if status.State == "downloading" || status.State == "checking" {
+			a.pollUpdateProgress()
+		}
+	}()
+	time.AfterFunc(2*time.Second, func() {
+		status := (UpdateService{}).Check(false)
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			a.updateStatus = status
+			a.updateHint = a.updateHintFor(status)
+			a.invalidate()
+		})
+		if status.State == "downloading" || status.State == "checking" {
+			a.pollUpdateProgress()
+		}
+	})
 }
 
 func (a *nativeApp) runUpdateCheck() {
@@ -989,15 +1057,18 @@ func (a *nativeApp) updateModal() {
 // updateQuietButton 照 main 的 .quiet：透明底、灰字；不可用时只压淡，不接点击。
 func (a *nativeApp) updateQuietButton(label string, disabled bool, action func()) {
 	attrs := []mygostyle.Attr{
-		mygostyle.Height(34), mygostyle.Padding(8, 11), mygostyle.Radius(8),
+		mygostyle.Height(38), mygostyle.Padding(8, 11), mygostyle.Radius(8),
 		mygostyle.Background(mygostyle.Transparent), mygostyle.NoShrink(true),
 	}
+	var b ui.Element
 	if disabled {
-		attrs = append(attrs, mygostyle.Opacity(0.35))
+		attrs = append(attrs, mygostyle.Opacity(0.35), mygostyle.Cursor(mygostyle.CursorDefault))
+		b = ui.ButtonBase().Style(attrs...)
 	} else {
 		attrs = append(attrs, mygostyle.Hover(mygostyle.Background(a.pal.hover)))
+		b = motionButton().Style(attrs...)
 	}
-	b := motionButton().Style(attrs...).Children(func() {
+	b.Children(func() {
 		ui.Text(label).Style(mygostyle.FontSize(13.5), mygostyle.TextColor(a.pal.muted))
 	})
 	if !disabled && action != nil {
@@ -1007,7 +1078,7 @@ func (a *nativeApp) updateQuietButton(label string, disabled bool, action func()
 
 // updatePrimaryButton 照 main 的 .primary：强调色实底、白字。
 func (a *nativeApp) updatePrimaryButton(label string, action func()) {
-	b := motionButton().Style(mygostyle.Height(38), mygostyle.Padding(10, 15), mygostyle.Radius(8), mygostyle.Background(a.pal.accentFill), mygostyle.NoShrink(true), mygostyle.Hover(mygostyle.Background(a.pal.accent))).Children(func() {
+	b := motionButton().Style(mygostyle.Height(38), mygostyle.Padding(10, 15), mygostyle.Radius(8), mygostyle.Background(a.pal.accentFill), mygostyle.NoShrink(true), mygostyle.Hover(mygostyle.Background(primaryButtonHover))).Children(func() {
 		ui.Text(label).Style(mygostyle.FontSize(13.5), mygostyle.FontWeight(mygostyle.Bold), mygostyle.TextColor(mygostyle.Hex("#ffffff")))
 	})
 	if action != nil {

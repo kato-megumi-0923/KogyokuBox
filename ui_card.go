@@ -28,6 +28,7 @@ type cardModel struct {
 	Number   string
 	Stage    string
 	Element  string
+	Elements []string
 	Art      string
 	Fallback string
 	Badges   []cardBadgeModel
@@ -117,6 +118,7 @@ func (a *nativeApp) catalogCardModel(item *nativeCatalogItem) cardModel {
 		Number:   item.Number,
 		Stage:    join("阶段", ""),
 		Element:  first("元素"),
+		Elements: item.Facets["元素"],
 		Art:      nativeCatalogArtPath(*item),
 		Fallback: nativeInitial(item.Name),
 		Tags:     item.Facets["对决标签"],
@@ -185,8 +187,16 @@ func (a *nativeApp) cardArtwork(model cardModel) {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Start)).Children(func() {
 				ui.Text("No. "+model.Number).Style(s.FontSize(11), s.FontWeight(s.Bold), s.LetterSpacing(0.55), s.TextColor(tones.tone))
 				ui.Box().Style(s.Grow(1))
-				if model.Element != "" {
-					a.cardElementBadge(model.Element, tones)
+				elements := model.Elements
+				if len(elements) == 0 && model.Element != "" {
+					elements = []string{model.Element}
+				}
+				if len(elements) > 0 {
+					ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
+						for _, elem := range elements {
+							a.cardElementBadge(elem, elementPalette(elem, a.dark))
+						}
+					})
 				}
 			})
 		})
