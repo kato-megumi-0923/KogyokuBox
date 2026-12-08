@@ -20,7 +20,7 @@ type buildInfo struct {
 }
 
 func loadBuildInfo() buildInfo {
-	fallback := buildInfo{Version: "0.5.1", Display: "0.5.1"}
+	fallback := buildInfo{Version: "0.5.0", Display: "0.5.0"}
 	raw, err := assets.ReadFile("data/version.json")
 	if err != nil {
 		return fallback
