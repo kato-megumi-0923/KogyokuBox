@@ -914,7 +914,7 @@ func (a *nativeApp) catalogGrid(items []nativeCatalogItem) {
 	columns := catalogColumns(avail)
 	cardWidth := (avail - float32(columns-1)*gap) / float32(columns)
 	ui.ScrollView().TrackScroll(a.scrollState("catalog:grid")).Style(s.Grow(1)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(gap), s.Padding(2, 0, 30, 0)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(gap), s.Padding(8, 0, 30, 0)).Children(func() {
 			for start := 0; start < len(items); start += columns {
 				begin := start
 				ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Stretch)).Children(func() {
