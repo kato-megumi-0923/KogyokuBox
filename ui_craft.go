@@ -255,7 +255,7 @@ func (a *nativeApp) craftStat(value, label string, accent bool) {
 }
 
 func (a *nativeApp) craftToolbar() {
-	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Overflow(s.ClipX), s.Align(s.Center), s.Gap(10)).Children(func() {
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Gap(6)).Children(func() {
 			a.craftChip("全部设施 "+fmt.Sprint(len(a.itemsOrEmpty())), a.craft.facility == "" || a.craft.facility == "all" || a.craft.facility == "全部设施", func() {
 				a.craft.facility = "all"
@@ -263,7 +263,7 @@ func (a *nativeApp) craftToolbar() {
 			})
 			a.craftFacilityRail()
 		})
-		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(8)).Children(func() {
 			a.searchBox("搜索产物或材料", &a.craft.query)
 			ui.Text("品阶").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 			a.craftTierMenu()
@@ -275,12 +275,12 @@ func (a *nativeApp) craftToolbar() {
 // craftTierMenu 是品阶单选：沿用我的奇波同款下拉，弹层与触发按钮同宽。
 func (a *nativeApp) craftTierMenu() {
 	options := []string{"全部", "1星", "2星", "3星", "4星", "5星"}
-	width := nativeCatalogMeasureText(a.craft.tier, 12.5) + 43
+	width := petSelectButtonWidth(a.craft.tier, 12.5, 11, 62, 0)
 	a.petSelectMenu(a.craft.tier, options, petSelectConfig{
 		Width:    width,
 		FontSize: 12.5,
 		Active:   a.craft.tier != "" && a.craft.tier != "全部",
-		Align:    s.Start,
+		Label:    "craft-tier-trigger",
 	}, func(value string) {
 		a.craft.tier = value
 		a.craft.tierOpen = false

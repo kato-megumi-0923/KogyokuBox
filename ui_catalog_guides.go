@@ -569,8 +569,7 @@ func (a *nativeApp) guideCandidates(job nativeHomesteadJob) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill)).Children(func() {
 			a.petSelectMenu(target.Label, labels, petSelectConfig{
-				Width: petSelectWidth(labels, 13, 11, 140, 320),
-				Align: s.Start,
+				Width: petSelectButtonWidth(target.Label, 13, 11, 62, 0),
 			}, func(picked string) {
 				for _, candidate := range targets {
 					if candidate.Label != picked {

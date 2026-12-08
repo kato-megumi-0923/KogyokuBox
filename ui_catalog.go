@@ -819,11 +819,11 @@ func (a *nativeApp) catalogResultBar(found int) {
 
 		ui.Box().Style(s.Grow(1))
 
-		a.petSelectMenu(a.catalogState.strength, nativeCatalogStrengthModes, petSelectConfig{Width: petToolbarMenuWidth(a.catalogState.strength, false, true)}, func(v string) {
+		a.petSelectMenu(a.catalogState.strength, nativeCatalogStrengthModes, petSelectConfig{Width: petSelectButtonWidth(a.catalogState.strength, 13, 11, 62, 0)}, func(v string) {
 			a.catalogState.strength = v
 			a.invalidate()
 		})
-		a.petSelectMenu(a.catalogState.sortKey, nativeCatalogSortKeys, petSelectConfig{Width: petToolbarMenuWidth(a.catalogState.sortKey, false, true)}, func(v string) {
+		a.petSelectMenu(a.catalogState.sortKey, nativeCatalogSortKeys, petSelectConfig{Width: petSelectButtonWidth(a.catalogState.sortKey, 13, 11, 62, 0)}, func(v string) {
 			a.catalogState.sortKey = v
 			a.invalidate()
 		})
@@ -833,7 +833,7 @@ func (a *nativeApp) catalogResultBar(found int) {
 			if !nativeContains(options, a.catalogState.sortScope) {
 				a.catalogState.sortScope = "自动"
 			}
-			a.petSelectMenu(a.catalogState.sortScope, options, petSelectConfig{Width: petToolbarMenuWidth(a.catalogState.sortScope, false, true)}, func(v string) {
+			a.petSelectMenu(a.catalogState.sortScope, options, petSelectConfig{Width: petSelectButtonWidth(a.catalogState.sortScope, 13, 11, 62, 0)}, func(v string) {
 				a.catalogState.sortScope = v
 				a.invalidate()
 			})

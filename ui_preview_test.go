@@ -799,13 +799,13 @@ func TestPreview(t *testing.T) {
 			t.Fatal("点第二张卡后界面没有重建")
 		}
 	case "craft-tier-open":
-		app.setPage(nativePageCraft)
+		// 先建好加工首帧再起 Tester，避免带着切页转场的位移量截弹层。
+		app.page.Set(nativePageCraft)
+		tt = ui.NewTester(app.view, float32(previewWidth()), float32(previewHeight()))
 		tt.Frame()
-		trigger, ok := tt.Find("pet-select-trigger")
-		if !ok {
-			t.Fatal("no craft tier trigger")
+		if err := tt.Click("craft-tier-trigger"); err != nil {
+			t.Fatal(err)
 		}
-		tt.ClickAt(ui.Point{X: trigger.X + trigger.W/2, Y: trigger.Y + trigger.H/2})
 		tt.Advance(300 * time.Millisecond)
 		tt.Frame()
 	case "craft-tier":

@@ -269,6 +269,7 @@ type nativeApp struct {
 	petCardsIn          *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
+	selectOpen          map[string]bool
 	rev                 *ui.Signal[int]
 	searchRefocus       string
 	settingsOpen        *ui.Signal[bool]
@@ -373,6 +374,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		rev:          ui.NewSignal(0),
 		settingsTab:  settingsPageData,
 		settingsOpen: ui.NewSignal(false),
+		selectOpen:   map[string]bool{},
 		updateOpen:   ui.NewSignal(false),
 		petsState: nativePetsState{
 			filter:      newFilterState(),
@@ -643,6 +645,7 @@ func (a *nativeApp) setPage(page nativePage) {
 		}
 		a.innerDirection = 0
 		a.searchRefocus = ""
+		a.selectOpen = map[string]bool{}
 		a.page.Set(page)
 	}
 	if page != nativePageCraft {

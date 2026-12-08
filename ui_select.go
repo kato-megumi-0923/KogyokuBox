@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -12,18 +14,18 @@ type petSelectConfig struct {
 	FontSize float32
 	PadX     float32
 	Active   bool
-	// Align 是弹层相对触发按钮的水平对齐方式。
-	Align s.Alignment
+	// Label 只用于需要区分的页面/预览；为空时用通用标签。
+	Label string
+	// Key 是弹层开关状态的键；同一页多个下拉必须唯一。
+	Key string
 }
 
-// petSelectWidth 按最长选项量触发按钮宽度，公式与我的奇波工具条一致：
-// 文本 + 箭头(10) + 间距(9) + 左右内边距 + 边框。
-func petSelectWidth(labels []string, fontSize, padX, min, max float32) float32 {
-	width := min
-	for _, label := range labels {
-		if w := nativeCatalogMeasureText(label, fontSize) + 10 + 9 + padX*2 + 2; w > width {
-			width = w
-		}
+// petSelectButtonWidth 对应「我的奇波」触发按钮的量法：按当前值文本量宽，
+// 再按本页自己的最小/最大控件宽夹取。不要跨页套用其他页面的数字。
+func petSelectButtonWidth(label string, fontSize, padX, min, max float32) float32 {
+	width := nativeCatalogMeasureText(label, fontSize) + 10 + 9 + padX*2 + 2
+	if min > 0 && width < min {
+		width = min
 	}
 	if max > 0 && width > max {
 		width = max
@@ -31,8 +33,22 @@ func petSelectWidth(labels []string, fontSize, padX, min, max float32) float32 {
 	return width
 }
 
+// petSelectPanelWidth 对应「我的奇波」弹层的量法：取最长选项需要的宽度。
+// 面板左右各 5、行左右各 9、圆点 6、点与文字间距 8。
+func petSelectPanelWidth(labels []string, fontSize float32) float32 {
+	width := float32(0)
+	for _, label := range labels {
+		if w := nativeCatalogMeasureText(label, fontSize) + 50; w > width {
+			width = w
+		}
+	}
+	return width
+}
+
 // petSelectMenu 是「我的奇波」同款单选下拉：38 高的自绘触发按钮，
 // 240ms 淡入位移动画，选中行浅红底、红字和圆点，不使用原生下拉的勾。
+// 宽度规则与 petToolbarPopover 一致：按钮按当前值量宽，弹层取
+// max(按钮宽, 最长选项宽)，以按钮为中心展开，不强行同宽。
 func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelectConfig, pick func(string)) {
 	if cfg.Height == 0 {
 		cfg.Height = 38
@@ -45,19 +61,30 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 	}
 	width := cfg.Width
 	if width <= 0 {
-		width = petSelectWidth(options, cfg.FontSize, cfg.PadX, 140, 240)
+		width = petSelectButtonWidth(current, cfg.FontSize, cfg.PadX, 0, 240)
 	}
 
-	open := ui.NewSignal(false)
+	openKey := cfg.Key
+	if openKey == "" {
+		openKey = cfg.Label
+	}
+	if openKey == "" {
+		openKey = current + "|" + strings.Join(options, "|")
+	}
+	open := ui.NewSignal(a.selectOpen[openKey])
 	bg, border := a.pal.paper, a.pal.line
 	if cfg.Active {
 		bg, border = a.pal.accentSoft, a.pal.accent
+	}
+	triggerLabel := "pet-select-trigger"
+	if cfg.Label != "" {
+		triggerLabel = cfg.Label
 	}
 	trigger := motionButton().Style(
 		s.Width(width), s.Height(cfg.Height), s.Padding(0, cfg.PadX), s.Radius(8),
 		s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
 		s.Hover(s.Background(a.pal.hover)),
-	).Label("pet-select-trigger").Children(func() {
+	).Label(triggerLabel).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Align(s.Center), s.Gap(9)).Children(func() {
 			color := a.pal.ink
 			if cfg.Active {
@@ -68,25 +95,27 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 		})
 	})
 	trigger.OnClick(func() {
-		open.Set(!open.Get())
+		next := !a.selectOpen[openKey]
+		for key := range a.selectOpen {
+			a.selectOpen[key] = false
+		}
+		a.selectOpen[openKey] = next
+		open.Set(next)
+		a.invalidate()
 	})
 
-	panelWidth := width
+	// 与「我的奇波」petToolbarPopover 一致：最长选项可以把面板撑宽，
+	// 但面板永远不会比按钮窄；居中后左右多出的留白相等。
+	panelWidth := max32(width, petSelectPanelWidth(options, cfg.FontSize))
 	innerWidth := panelWidth - 10
 	panelHeight := float32(len(options))*33 + 10
 	viewHeight := min32(panelHeight, 240)
 
-	align := cfg.Align
-	if align == 0 {
-		align = s.Center
-	}
-	// 弹层始终与触发按钮同宽：选项过长时在行内省略，避免不同 DPI 下
-	// 量出来的面板比按钮窄或宽一截，左右留白不一致。
-	place := ui.Placement{Side: ui.SideBottom, Align: align, Offset: 5, EdgeMargin: 8, MatchWidth: true}
+	place := ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 5, EdgeMargin: 8}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
 		panel.Style(append([]s.Attr{s.Width(panelWidth)}, popoverEnter(false)...)...).Label("pet-select-popover")
 		ui.Column().Style(
-			s.Width(s.Fill), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14),
+			s.Width(panelWidth), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14),
 			s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip),
 			s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)}),
 		).Children(func() {
@@ -109,7 +138,9 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 							ui.Text(value).Style(s.FontSize(cfg.FontSize), s.TextColor(textColor), s.Grow(1), s.MinWidth(0), s.Ellipsis(value), s.NoWrap(true))
 						})
 						row.OnClick(func() {
+							a.selectOpen[openKey] = false
 							open.Set(false)
+							a.invalidate()
 							if value != current {
 								pick(value)
 							}
@@ -119,4 +150,7 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 			})
 		})
 	}, place)
+	ui.Effect(func() {
+		a.selectOpen[openKey] = open.Get()
+	})
 }

@@ -440,7 +440,7 @@ func (a *nativeApp) homeIncomeToolbar(rightWidth float32) {
 func (a *nativeApp) incomeTierSelect() {
 	options := []string{"全部", "普通 · 1星", "优质 · 2星", "卓越 · 3星", "完美 · 4星", "臻品 · 5星"}
 	a.petSelectMenu(a.homeState.tier, options, petSelectConfig{
-		Width:  petToolbarMenuWidth(a.homeState.tier, false, true),
+		Width:  petSelectButtonWidth(a.homeState.tier, 13, 11, 62, 0),
 		Height: 38,
 		Active: a.homeState.tier != "" && a.homeState.tier != "全部",
 	}, func(v string) {
@@ -1179,9 +1179,8 @@ func (a *nativeApp) marketStrip() {
 		labels := []string{"今日实价", "明日预估", "手动倍率"}
 		a.applyMarketLabel()
 		a.petSelectMenu(a.homeState.marketLabel, labels, petSelectConfig{
-			Width: petSelectWidth(labels, 13, 8, 98, 180),
+			Width: petSelectButtonWidth(a.homeState.marketLabel, 13, 8, 62, 0),
 			PadX:  8,
-			Align: s.Start,
 		}, func(v string) {
 			a.homeState.marketLabel = v
 			a.applyMarketLabel()
@@ -1485,10 +1484,9 @@ func (a *nativeApp) productionDialog() {
 						ui.Text("土壤科技").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
 						soilLabels := []string{"未解锁", "Ⅰ +0.1 亩产", "Ⅱ +0.2 亩产"}
 						a.petSelectMenu(a.homeState.prodSoilLabel, soilLabels, petSelectConfig{
-							Width:    petSelectWidth(soilLabels, 13, 8, 126, 150),
+							Width:    petSelectButtonWidth(a.homeState.prodSoilLabel, 13, 8, 62, 0),
 							FontSize: 13,
 							PadX:     8,
-							Align:    s.Start,
 						}, func(v string) {
 							a.homeState.prodSoilLabel = v
 							switch v {
