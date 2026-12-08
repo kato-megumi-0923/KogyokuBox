@@ -32,7 +32,7 @@ func (a *nativeApp) settingsPluginsPage() {
 	}
 	a.settingsCard(func() {
 		a.settingsRow(true, func() {
-			a.settingsLabel("奇波数据采集")
+			a.settingsLabel("数据采集插件")
 			ui.Box().Style(s.Grow(1))
 			a.settingsValue(status, false)
 			switch {
@@ -162,7 +162,7 @@ func (a *nativeApp) refreshMyPets() {
 	if err != nil {
 		a.loadLocalData()
 		a.startLiveWatcher()
-		a.showToast("奇波数据采集插件不可用，请在「设置 → 插件」检查")
+		a.showToast("数据采集插件不可用，请在「设置 → 插件」检查")
 		return
 	}
 	a.petPluginRefreshing = true

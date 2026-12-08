@@ -702,7 +702,7 @@ func maskPetDataPath(path string) string {
 
 func (a *nativeApp) petSourceLine() {
 	if a.petPluginSnapshot {
-		ui.Text("数据来源：奇波数据采集插件").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
+		ui.Text("数据来源：数据采集插件").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		return
 	}
 	if a.petSourcePath == "" {
