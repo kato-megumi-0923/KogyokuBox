@@ -14,7 +14,7 @@
 
 ## 先导入数据
 
-**设置 → 数据导入 → 选择文件…**，选择 `home.inventory` 导出的 `data.json`。
+**设置 → 数据与同步 → 选择文件…**，选择 `home.inventory` 导出的 `data.json`。
 
 这一份文件同时包含奇波、背包、种子仓和田地数量，五个入口共用，不需要再导入第二个 JSON。应用启动时也会自动检测本机的 AzurLua 与 `home.inventory` 导出文件；检测不到时点「重新检测」。
 
@@ -31,6 +31,8 @@
 | **仓库** | 汇总背包物品、总件数、用途分类和星结卡；卡片 / 列表查看库存明细 |
 
 > 「我的奇波 → 仓库」是奇波个体仓库；顶部的「仓库」是物品库存，两者不是同一个页面。
+
+在「设置 → 我的奇波 → 卡片显示」可以切换「跳过空白位」。默认展示单间小屋的空白位，并按真实槽位排列；打开开关后卡片紧凑排列。从右上角齿轮打开设置。
 
 ## 数据与隐私
 
@@ -52,33 +54,31 @@
 - `build/KogyokuBox.exe`
 - `build/latest.json`（更新清单，版本、大小、SHA-256、更新说明）
 
-版本号写在 `mygo.json`；`main.go` 的 `loadBuildInfo` 里有一份同版本 fallback，发版时两处一起改。更新日志必须先写进本文件的「更新日志」，再执行构建——`latest.json` 会从这里抽取说明。
+版本号写在 `mygo.json`；`internal/app/app.go` 的 `loadBuildInfo` 里有一份同版本 fallback，发版时两处一起改。更新日志必须先写进本文件的「更新日志」，再执行构建——`latest.json` 会从这里抽取说明。
 
 > 必须走 `build.ps1`。直接 `go build` 得到的是控制台程序，双击会多一个黑窗，Explorer 里也没有程序图标。
 
 ## 目录与实现
 
 ```text
-main.go                 Go 宿主、窗口、数据源与更新器
-ui_app.go               根视图、导航、主题与窗口外壳
-ui_pets*.go             我的奇波、个体筛选、仓库选项、星结补漏
-ui_catalog*.go          图鉴、属性克制、家园配置、捕捉点位
-ui_home*.go             烹饪收益、作物、推荐排产
-ui_craft.go             加工
-ui_storage.go           仓库
-ui_settings.go          设置
-native_data.go          本地存档读取与解析
-datasource.go           AzurLua / home.inventory 自动检测
-update.go               检查更新与替换
-web/data/               图鉴、图标、地图等本地素材
-web/version.json        构建时写入的版本信息
-web/home/engine.js      烹饪收益的旧版纯计算参考
-web/release.js          放生判定的旧版纯计算参考
-tools/build-engine.py   从旧计算器重新生成 home/engine.js
-tools/check-engine.mjs  用同一份 settings.json 对拍计算结果
+main.go                          启动入口
+internal/app/app.go              原生窗口和启动流程
+internal/app/ui_app.go           根视图、导航与窗口外壳
+internal/app/ui_pets*.go          我的奇波、个体筛选、仓库选项、星结补漏
+internal/app/ui_catalog*.go       图鉴、属性克制、家园配置、捕捉点位
+internal/app/ui_home*.go          烹饪收益、作物、推荐排产
+internal/app/ui_craft.go          加工
+internal/app/ui_storage.go        仓库
+internal/app/ui_settings.go       设置
+internal/app/native_data.go       本地存档读取与解析
+internal/app/datasource.go        AzurLua / home.inventory 自动检测
+internal/app/update.go            检查更新与替换
+assets/data/                     游戏数据、图片、地图及构建生成的 version.json
+assets/icons/                    程序图标
+tools/reference/                 旧版烹饪、放生计算和界面图标参考
 ```
 
-界面全部由 Go 侧的 MyGo 组件树构建，旧 WebView 的 `index.html`、`app.js`、`pages.js`、`style.css` 和 `home/view.js` 已移除；`web/` 保留数据、图片、`version.json`，以及两份不参与运行的纯计算参考。家园收益的计算内核在 Go 的 `ui_home_engine.go`，逻辑对标 `web/home/engine.js`，仍可用 `tools/check-engine.mjs` 对拍计算结果。
+界面由 Go 侧的 MyGo 组件树构建。程序内嵌 `assets/` 下的运行资源，旧版 JavaScript 参考放在 `tools/reference/`。生成烹饪计算参考并打印旧引擎的收益榜，可以使用下列命令。
 
 ```powershell
 python tools/build-engine.py

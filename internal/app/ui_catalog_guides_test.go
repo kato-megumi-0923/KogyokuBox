@@ -1,0 +1,264 @@
+package app
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func TestGuideRecommendationLocatesPetInItsHouse(t *testing.T) {
+	for _, mode := range []struct {
+		name      string
+		list      int
+		showEmpty bool
+	}{
+		{"slots", 0, true},
+		{"cards", 0, false},
+		{"list", 1, true},
+	} {
+		t.Run(mode.name, func(t *testing.T) {
+			t.Setenv("LOCALAPPDATA", t.TempDir())
+			app := newNativeApp(buildInfo{}, false)
+			app.page.Set(nativePageCatalog)
+			app.catalogState.subview = 2
+			app.petsState.collection.mode = mode.list
+			app.releaseConfig.ShowEmptyPetSlots = mode.showEmpty
+
+			guides, err := loadNativeHomesteadGuides()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var mining nativeHomesteadJob
+			for _, job := range guides.Homestead.Jobs {
+				if job.Job == "采矿" {
+					mining = job
+					break
+				}
+			}
+			app.guides = &nativeHomesteadGuides{Homestead: nativeHomesteadGuide{
+				Title: "劳作推荐", Jobs: []nativeHomesteadJob{mining},
+			}}
+			app.pets = &nativePetExport{
+				Boxes: []nativePetBox{
+					{Index: 1, Name: "其他小屋", Limit: 30},
+					{Index: 2, Name: "采矿小屋", Limit: 30},
+				},
+				LaborEfficiency: map[string]map[string]int{
+					"50": {mining.OutputTargets[0].Field: 1500},
+				},
+			}
+			for slot := 1; slot <= 30; slot++ {
+				pet := nativePet{
+					GUID: fmt.Sprintf("pet-%02d", slot), Name: fmt.Sprintf("奇波%02d", slot),
+					BoxIndex: 2, BoxName: "采矿小屋", BoxSlot: slot,
+				}
+				if slot >= 25 {
+					pet.Labor = []nativePetLabor{{LaborID: mining.LaborID, LaborGrade: 50}}
+				}
+				app.pets.Pets = append(app.pets.Pets, pet)
+			}
+
+			tt := ui.NewTester(app.view, 1000, 680)
+			tt.Frame()
+			if _, ok := tt.Find("奇波30"); ok {
+				t.Fatal("mining showed more than five recommendations")
+			}
+			if _, ok := tt.Find("奇波29"); !ok {
+				t.Fatal("fifth mining recommendation is missing")
+			}
+			score, ok := tt.Find("评分 50 · 基础 +17%")
+			if !ok {
+				t.Fatal("base efficiency score is missing")
+			}
+			tt.MoveTo(ui.Point{X: score.X + score.W/2, Y: score.Y + score.H/2})
+			tt.Advance(time.Second)
+			tt.Frame()
+			if _, ok := tt.Find(fmt.Sprintf("%s = 1500 · 15.00%%（存档配表） · 未取整基础效率 +17.65%%",
+				mining.OutputTargets[0].Field)); !ok {
+				t.Fatal("score tooltip did not show source and unrounded efficiency")
+			}
+
+			if err := tt.Click("奇波29"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Advance(time.Second)
+			tt.Frame()
+			if app.page.Peek() != nativePagePets || app.petsState.box != "采矿小屋" ||
+				app.petsState.selected != "pet-29" || !app.petsState.detailOpen {
+				t.Fatalf("jump selected %q in %q", app.petsState.selected, app.petsState.box)
+			}
+			label := "奇波29"
+			if mode.showEmpty && mode.list == 0 {
+				label = "29 号位 · 奇波29"
+			}
+			rect, ok := tt.Find(label)
+			if !ok || rect.Y < 60 || rect.Y+rect.H > 680 {
+				t.Fatalf("target %q not scrolled into view: %+v, found=%v", label, rect, ok)
+			}
+		})
+	}
+}
+
+func TestGuideTargetDefaultsAndKeepsScroll(t *testing.T) {
+	app := newNativeApp(buildInfo{}, false)
+	app.page.Set(nativePageCatalog)
+	app.catalogState.subview = 2
+	guides, err := loadNativeHomesteadGuides()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.guides = guides
+
+	var labor []nativePetLabor
+	for _, job := range guides.Homestead.Jobs {
+		labor = append(labor, nativePetLabor{LaborID: job.LaborID, LaborGrade: 50})
+	}
+	app.pets = &nativePetExport{LaborEfficiency: map[string]map[string]int{
+		"50": {"EggTimeReduct": 1500, "GatherTimeReduct": 1000, "SeedRecycle": 2000},
+	}}
+	for i := range 5 {
+		app.pets.Pets = append(app.pets.Pets, nativePet{
+			GUID: fmt.Sprintf("worker-%d", i), Name: fmt.Sprintf("工种奇波%d", i), Labor: labor,
+		})
+	}
+	tt := ui.NewTester(app.view, 1260, 730)
+	tt.Frame()
+
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatalf("click %q: %v", label, err)
+		}
+		tt.Advance(400 * time.Millisecond)
+		tt.Frame()
+	}
+
+	if _, ok := tt.Find("孵化桩 · 5 小时基准"); !ok {
+		t.Fatal("care did not start on the hatching post")
+	}
+	click("照料产出场景")
+	click("投食点")
+	if _, ok := tt.Find("投食点"); !ok {
+		t.Fatal("could not override the default care target")
+	}
+
+	scroll := app.scrollState("catalog:guide:labor")
+	scroll.ScrollTo(0, math.MaxFloat32)
+	tt.Frame()
+	before := scroll.Y()
+	if before <= 0 || before != scroll.MaxY() {
+		t.Fatalf("guide did not reach the bottom: %.1f / %.1f", before, scroll.MaxY())
+	}
+	if _, ok := tt.Find("种植后 · 成熟阶段"); !ok {
+		t.Fatal("farming did not start on the maturity stage")
+	}
+	for _, target := range []struct {
+		label string
+		id    int
+	}{
+		{"播种 · 节省种子", 1011},
+		{"种植后 · 成熟阶段", 1001},
+	} {
+		before = scroll.Y()
+		click("耕作产出场景")
+		if scroll.Y() != before {
+			t.Fatalf("opening the target list moved the guide from %.1f to %.1f", before, scroll.Y())
+		}
+		click(target.label)
+		if got := app.catalogState.guideTarget[5]; got != target.id {
+			t.Fatalf("selected farming target %d, want %d", got, target.id)
+		}
+		expected := min(before, scroll.MaxY())
+		if scroll.Y() <= 0 || math.Abs(float64(scroll.Y()-expected)) > 1 {
+			t.Fatalf("switching farming targets moved the guide from %.1f to %.1f, expected %.1f", before, scroll.Y(), expected)
+		}
+	}
+	if got := app.catalogState.guideTarget[9]; got != 2004 {
+		t.Fatalf("farming change replaced the chosen care target: %d", got)
+	}
+}
+
+func TestGuideOutputUsesMatchingTalentAndWorkRules(t *testing.T) {
+	guides, err := loadNativeHomesteadGuides()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &nativeApp{pets: &nativePetExport{
+		LaborEfficiency: map[string]map[string]int{
+			"69": {
+				"EggTimeReduct": 6247, "GatherTimeReduct": 2208, "PastureTimeReduct": 2208,
+				"TimeReduct": 6900, "AccessoryTimeReduct": 6603, "WaterTimeReduct": 1125,
+				"SeedRecycle": 1411, "SeedHarvest": 1411,
+			},
+		},
+		HomeTalents: map[string]nativePetTalent{},
+	}}
+	pet := nativePet{}
+	for _, job := range guides.Homestead.Jobs {
+		pet.Labor = append(pet.Labor, nativePetLabor{LaborID: job.LaborID, LaborGrade: 69})
+	}
+	for id, talent := range map[int64]nativePetTalent{
+		50010220: {Name: "促进孵化", Level: 2, Desc: "所有奇波蛋孵化时间-1350秒。"},
+		20040130: {Level: 3, Desc: "派驻于投食点时，产出间隔时间-10%。"},
+		20040210: {Level: 1, Desc: "派驻于投食点时，每次狩猎成功，3%概率获得双倍产物。"},
+		20030130: {Level: 3, Desc: "派驻于矿场时，开采间隔时间-10%。"},
+		20010230: {Level: 3, Desc: "派驻于林果园时，每次采伐成功，10%概率获得双倍产物。"},
+		20050330: {Level: 3, Desc: "元素祭坛水元素产物10%概率翻倍。"},
+		30030130: {Level: 3, Desc: "派驻于熔炉、熔炼铺时，加工所需时间-10%。"},
+		30030230: {Level: 3, Desc: "加工完成后，2%概率返还一个基础材料。"},
+		30040230: {Level: 3, Desc: "派驻于制革台、制革铺时，加工所需时间-10%。"},
+		80080130: {Level: 3, Desc: "派驻锻造铺时，加工所需时间-10%。"},
+		10020330: {Level: 3, Desc: "浇灌作物后，作物成熟所需时间-10%。"},
+		10010330: {Level: 3, Desc: "种植作物时，作物成熟所需时间-10%。"},
+	} {
+		pet.TalentIDs = append(pet.TalentIDs, id)
+		app.pets.HomeTalents[strconv.FormatInt(id, 10)] = talent
+	}
+	app.pets.Pets = []nativePet{pet}
+	candidates := map[int]guideCandidate{}
+	for _, job := range guides.Homestead.Jobs {
+		candidates[job.LaborID] = app.guideJobCandidates(job)[0]
+	}
+	if got := candidates[9].talentsForTarget(guideHatchingTarget); len(got) != 1 || got[0].Name != "促进孵化" {
+		t.Fatalf("孵化桩天赋 = %+v", got)
+	}
+
+	for _, tt := range []struct {
+		name   string
+		labor  int
+		target int
+		field  string
+		want   float64
+	}{
+		{"孵化桩", 9, guideHatchingTarget, "EggTimeReduct", 18000.0/5405.4 - 1},
+		{"投食点", 9, 2004, "GatherTimeReduct", 1.03/(.7792*.9) - 1},
+		{"牧场采收", 9, 3001, "PastureTimeReduct", 1/.7792 - 1},
+		{"采矿", 7, 2003, "GatherTimeReduct", 1/(.7792*.9) - 1},
+		{"伐木", 3, 2001, "GatherTimeReduct", 1.1/.7792 - 1},
+		{"水元素祭坛", 4, 200503, "GatherTimeReduct", 1.1/.7792 - 1},
+		{"暗元素祭坛", 4, 200501, "GatherTimeReduct", 1/.7792 - 1},
+		{"燃火", 1, 3003, "TimeReduct", 1/(.31*.9) - 1},
+		{"制革", 2, 3004, "TimeReduct", 1/(.31*.9) - 1},
+		{"纺织", 2, 3007, "TimeReduct", 1/.31 - 1},
+		{"锻造", 11, 8008, "AccessoryTimeReduct", 1/(.3397*.9) - 1},
+		{"浇水", 6, 1002, "WaterTimeReduct", 1/(.8875-.1) - 1},
+		{"成熟阶段", 5, 1001, "maturity", 1/.9 - 1},
+		{"节省种子", 5, 1011, "SeedRecycle", .1411},
+		{"获得种子", 5, 1037, "SeedHarvest", .1411},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			result := app.guideOutput(candidates[tt.labor], tt.target, tt.field)
+			if !result.HasTotal || math.Abs(result.Total-tt.want) > 1e-9 {
+				t.Fatalf("guideOutput total = %v, want %v", result, tt.want)
+			}
+		})
+	}
+	withoutTalent := app.guideOutput(guideCandidate{Grade: 69}, guideHatchingTarget, "EggTimeReduct")
+	if !withoutTalent.HasTotal || math.Abs(withoutTalent.Total-(1/.3753-1)) > 1e-9 {
+		t.Fatalf("孵化桩无天赋时的效率 = %+v", withoutTalent)
+	}
+}

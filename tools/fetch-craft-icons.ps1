@@ -1,8 +1,8 @@
-# 抓取 crafting.json 里每条产物的缩略图，落到 web/data/craft/<outputId>.webp
+# 抓取 crafting.json 里每条产物的缩略图，落到 assets/data/craft/<outputId>.webp
 # 并把每条 item.image 改写为本地相对路径，便于离线使用。
 param(
-  [string]$DataPath = "web/data/crafting.json",
-  [string]$OutDir   = "web/data/craft"
+  [string]$DataPath = "assets/data/crafting.json",
+  [string]$OutDir   = "assets/data/craft"
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot

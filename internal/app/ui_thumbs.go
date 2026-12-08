@@ -1,0 +1,314 @@
+package app
+
+import (
+	"bytes"
+	"container/list"
+	"image"
+	"image/color"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+
+	"kogyokubox/assets"
+
+	"github.com/egoist/mygo/ui"
+)
+
+type thumbKey struct {
+	Path   string
+	Size   int
+	Pixel  bool
+	Shadow bool
+}
+
+type thumbEntry struct {
+	key     thumbKey
+	bitmap  *ui.Bitmap
+	bytes   int64
+	element *list.Element
+}
+
+// thumbCache is a small decoded-image cache shared by every native page.
+// Keys include the requested size so a 58px card never pins a 512px detail
+// image, and the LRU budget keeps long scrolling from growing without bound.
+type thumbCache struct {
+	maxBytes int64
+	used     int64
+	entries  map[thumbKey]*thumbEntry
+	lru      *list.List
+	failed   map[thumbKey]bool
+}
+
+func newThumbCache(maxBytes int64) *thumbCache {
+	return &thumbCache{
+		maxBytes: maxBytes,
+		entries:  map[thumbKey]*thumbEntry{},
+		lru:      list.New(),
+		failed:   map[thumbKey]bool{},
+	}
+}
+
+func (t *thumbCache) bitmap(path string, size int) *ui.Bitmap {
+	if path == "" {
+		return nil
+	}
+	if size < 32 {
+		size = 32
+	}
+	if size > 768 {
+		size = 768
+	}
+	key := thumbKey{Path: path, Size: size}
+	if entry, ok := t.entries[key]; ok {
+		t.lru.MoveToFront(entry.element)
+		return entry.bitmap
+	}
+	if t.failed[key] {
+		return nil
+	}
+	raw, err := assets.ReadFile(path)
+	if err != nil {
+		t.failed[key] = true
+		return nil
+	}
+	bitmap, err := ui.DecodeBitmapScaled(raw, size)
+	if err != nil {
+		t.failed[key] = true
+		return nil
+	}
+	return t.store(key, bitmap, size)
+}
+
+// pixelBitmap keeps pixel art crisp: it decodes the sprite once and samples
+// its nearest pixel for every destination pixel, instead of letting the
+// scaler average the source grid into a blurry thumbnail.
+func (t *thumbCache) pixelBitmap(path string, size int) *ui.Bitmap {
+	if path == "" {
+		return nil
+	}
+	if size < 32 {
+		size = 32
+	}
+	if size > 768 {
+		size = 768
+	}
+	key := thumbKey{Path: path, Size: size, Pixel: true}
+	if entry, ok := t.entries[key]; ok {
+		t.lru.MoveToFront(entry.element)
+		return entry.bitmap
+	}
+	if t.failed[key] {
+		return nil
+	}
+	raw, err := assets.ReadFile(path)
+	if err != nil {
+		t.failed[key] = true
+		return nil
+	}
+	src, _, err := image.Decode(bytes.NewReader(raw))
+	if err != nil {
+		t.failed[key] = true
+		return nil
+	}
+	b := src.Bounds()
+	sw, sh := b.Dx(), b.Dy()
+	dw, dh := size, size
+	if sw >= sh {
+		dh = size * sh / sw
+	} else {
+		dw = size * sw / sh
+	}
+	if dw < 1 {
+		dw = 1
+	}
+	if dh < 1 {
+		dh = 1
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, dw, dh))
+	for y := 0; y < dh; y++ {
+		sy := b.Min.Y + y*sh/dh
+		for x := 0; x < dw; x++ {
+			sx := b.Min.X + x*sw/dw
+			dst.Set(x, y, src.At(sx, sy))
+		}
+	}
+	return t.store(key, ui.NewBitmap(dst).Pixelated(), size)
+}
+
+// cardArtBitmap 预烘一张带投影像的立绘，对应 main 的
+// filter: drop-shadow(0 8px 6px #2840353a)。画布比立绘多留 12px，
+// 让 8px 偏移和模糊不被裁边；立绘本体的显示尺寸仍是 artSize。
+func (t *thumbCache) cardArtBitmap(path string, artSize int, pixel bool) *ui.Bitmap {
+	if path == "" {
+		return nil
+	}
+	if artSize < 32 {
+		artSize = 32
+	}
+	if artSize > 768 {
+		artSize = 768
+	}
+	size := artSize + 24
+	key := thumbKey{Path: path, Size: artSize, Pixel: pixel, Shadow: true}
+	if entry, ok := t.entries[key]; ok {
+		t.lru.MoveToFront(entry.element)
+		return entry.bitmap
+	}
+	if t.failed[key] {
+		return nil
+	}
+	raw, err := assets.ReadFile(path)
+	if err != nil {
+		t.failed[key] = true
+		return nil
+	}
+	src, _, err := image.Decode(bytes.NewReader(raw))
+	if err != nil {
+		t.failed[key] = true
+		return nil
+	}
+	b := src.Bounds()
+	scale := min(float64(artSize)/float64(b.Dx()), float64(artSize)/float64(b.Dy()))
+	dw := max(1, int(float64(b.Dx())*scale+0.5))
+	dh := max(1, int(float64(b.Dy())*scale+0.5))
+	ox, oy := (size-dw)/2, (size-dh)/2
+
+	// 像素画按最近邻缩放，保持 main 的硬边，不用平滑插值。
+	// 只取 alpha 做三次盒糊，等价于 CSS 的 6px 高斯模糊。
+	alpha := make([]float32, size*size)
+	const offsetY = 8
+	for y := 0; y < dh; y++ {
+		dy := oy + offsetY + y
+		if dy < 0 || dy >= size {
+			continue
+		}
+		sy := b.Min.Y + y*b.Dy()/dh
+		for x := 0; x < dw; x++ {
+			dx := ox + x
+			if dx < 0 || dx >= size {
+				continue
+			}
+			sx := b.Min.X + x*b.Dx()/dw
+			_, _, _, a := src.At(sx, sy).RGBA()
+			if a > 0 {
+				alpha[dy*size+dx] = float32(a) / 65535
+			}
+		}
+	}
+	tmp := make([]float32, len(alpha))
+	for i := 0; i < 3; i++ {
+		boxBlur(alpha, tmp, size, 3)
+		boxBlur(tmp, alpha, size, 3)
+	}
+
+	dst := image.NewNRGBA(image.Rect(0, 0, size, size))
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			a := alpha[y*size+x] * 58 / 255
+			if a <= 0 {
+				continue
+			}
+			dst.SetNRGBA(x, y, color.NRGBA{R: 40, G: 64, B: 53, A: uint8(a*255 + 0.5)})
+		}
+	}
+	// 投影在下，立绘在上，合成一张图，卡片只显示一个图层。
+	drawPixelOver(dst, image.Rect(ox, oy, ox+dw, oy+dh), src, b)
+	bitmap := ui.NewBitmap(dst)
+	if pixel {
+		bitmap = bitmap.Pixelated()
+	}
+	return t.store(key, bitmap, size)
+}
+
+// drawPixelOver 把 src 最近邻缩放到 dr，并按 alpha 叠到 dst 上。
+func drawPixelOver(dst *image.NRGBA, dr image.Rectangle, src image.Image, sr image.Rectangle) {
+	for y := 0; y < dr.Dy(); y++ {
+		sy := sr.Min.Y + y*sr.Dy()/dr.Dy()
+		for x := 0; x < dr.Dx(); x++ {
+			sx := sr.Min.X + x*sr.Dx()/dr.Dx()
+			c := color.NRGBAModel.Convert(src.At(sx, sy)).(color.NRGBA)
+			if c.A == 0 {
+				continue
+			}
+			dx, dy := dr.Min.X+x, dr.Min.Y+y
+			if dx < dst.Rect.Min.X || dx >= dst.Rect.Max.X || dy < dst.Rect.Min.Y || dy >= dst.Rect.Max.Y {
+				continue
+			}
+			di := dst.PixOffset(dx, dy)
+			if c.A == 255 || dst.Pix[di+3] == 0 {
+				dst.Pix[di] = c.R
+				dst.Pix[di+1] = c.G
+				dst.Pix[di+2] = c.B
+				dst.Pix[di+3] = c.A
+				continue
+			}
+			sa, da := uint32(c.A), uint32(dst.Pix[di+3])
+			outA := sa*255 + da*(255-sa)
+			dst.Pix[di] = uint8((uint32(c.R)*sa*255 + uint32(dst.Pix[di])*da*(255-sa)) / outA)
+			dst.Pix[di+1] = uint8((uint32(c.G)*sa*255 + uint32(dst.Pix[di+1])*da*(255-sa)) / outA)
+			dst.Pix[di+2] = uint8((uint32(c.B)*sa*255 + uint32(dst.Pix[di+2])*da*(255-sa)) / outA)
+			dst.Pix[di+3] = uint8((outA + 127) / 255)
+		}
+	}
+}
+
+func boxBlur(src, dst []float32, size, radius int) {
+	window := float32(radius*2 + 1)
+	for y := 0; y < size; y++ {
+		row := y * size
+		var sum float32
+		for x := 0; x <= radius; x++ {
+			sum += src[row+x]
+		}
+		for x := 0; x < size; x++ {
+			dst[row+x] = sum / window
+			if add := x + radius + 1; add < size {
+				sum += src[row+add]
+			}
+			if sub := x - radius; sub >= 0 {
+				sum -= src[row+sub]
+			}
+		}
+	}
+	for x := 0; x < size; x++ {
+		var sum float32
+		for y := 0; y <= radius; y++ {
+			sum += dst[y*size+x]
+		}
+		for y := 0; y < size; y++ {
+			alpha := sum / window
+			if add := y + radius + 1; add < size {
+				sum += dst[add*size+x]
+			}
+			if sub := y - radius; sub >= 0 {
+				sum -= dst[sub*size+x]
+			}
+			src[y*size+x] = alpha
+		}
+	}
+}
+
+func (t *thumbCache) store(key thumbKey, bitmap *ui.Bitmap, size int) *ui.Bitmap {
+	bytes := int64(size) * int64(size) * 4
+	entry := &thumbEntry{key: key, bitmap: bitmap, bytes: bytes}
+	entry.element = t.lru.PushFront(key)
+	t.entries[key] = entry
+	t.used += bytes
+	t.evict()
+	return bitmap
+}
+
+func (t *thumbCache) evict() {
+	for t.used > t.maxBytes && t.lru.Len() > 1 {
+		back := t.lru.Back()
+		key := back.Value.(thumbKey)
+		entry := t.entries[key]
+		if entry == nil {
+			t.lru.Remove(back)
+			continue
+		}
+		delete(t.entries, key)
+		t.lru.Remove(back)
+		t.used -= entry.bytes
+	}
+}

@@ -9,7 +9,7 @@ from PIL import Image
 
 from catalog import DATA_FILE, PROJECT
 
-ART_DIR = PROJECT / "web" / "data" / "art"
+ART_DIR = PROJECT / "assets" / "data" / "art"
 
 
 def download(row):

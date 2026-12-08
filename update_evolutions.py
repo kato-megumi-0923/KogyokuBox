@@ -7,7 +7,7 @@ from pathlib import Path
 
 from catalog import DATA_FILE, PROJECT, write_json
 
-EVOLUTIONS_FILE = PROJECT / "web" / "data" / "evolutions.json"
+EVOLUTIONS_FILE = PROJECT / "assets" / "data" / "evolutions.json"
 BWIKI_API = "https://wiki.biligame.com/ap/api.php"
 
 # BWIKI 尚未收录的 3 条进化线（按游戏图鉴编号与连续 ID 补齐）

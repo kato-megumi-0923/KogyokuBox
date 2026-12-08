@@ -3,5 +3,5 @@ __pycache__/
 *.tmp
 /up.json
 /build/
-/web/version.json
+/assets/data/version.json
 /kogyokubox.exe

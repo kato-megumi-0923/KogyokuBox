@@ -8,7 +8,7 @@
 | 位置 | 改什么 |
 |---|---|
 | `mygo.json` | `"version": "0.4.0"` |
-| `main.go` | `loadBuildInfo` 里的 `fallback := buildInfo{Version: "0.4.0", Display: "0.4.0"}` |
+| `internal/app/app.go` | `loadBuildInfo` 里的 `fallback := buildInfo{Version: "0.4.0", Display: "0.4.0"}` |
 | GitHub tag | 发版时打成 `v0.4.0-<YYYYMMDD>` |
 
 > tag 千万别沿用旧版本号。客户端的版本比较是「远端低于本地就不更新」，tag 留在旧版本会让所有人显示「已是最新」，实际永远收不到更新。

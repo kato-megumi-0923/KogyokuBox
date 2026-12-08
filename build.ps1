@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $projectPath = $PSScriptRoot
 $buildPath = Join-Path $projectPath 'build'
 $stageName = '.mygo-' + [guid]::NewGuid().ToString('N')
@@ -25,8 +25,8 @@ Remove-MyGoStages
 
 Push-Location -LiteralPath $projectPath
 try {
-    # 版本号 + 构建日期写进 web/version.json，供 main.go 注入窗口标题与前端显示。
-    $meta = Get-Content -LiteralPath (Join-Path $projectPath 'mygo.json') -Raw | ConvertFrom-Json
+    # 版本号 + 构建日期写进 assets/data/version.json，供原生窗口显示并用于更新比较。
+    $meta = Get-Content -LiteralPath (Join-Path $projectPath 'mygo.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $buildDate = Get-Date -Format 'yyyyMMdd'
     # 精确到秒的 UTC 构建时间，供静默更新比较新旧版本（本地重建的包不会被旧版覆盖）。
     $builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -36,7 +36,7 @@ try {
         builtAt = $builtAt
         display = "$($meta.version) · $buildDate"
     } | ConvertTo-Json
-    $versionPath = Join-Path $projectPath 'web/version.json'
+    $versionPath = Join-Path $projectPath 'assets/data/version.json'
     [System.IO.File]::WriteAllText($versionPath, $payload, (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "Version: $($meta.version) · $buildDate"
 

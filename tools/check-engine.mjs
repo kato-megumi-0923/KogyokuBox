@@ -25,10 +25,10 @@ globalThis.localStorage = {
 globalThis.fetch = async () => ({
   ok: true,
   json: async () =>
-    JSON.parse(readFileSync(join(root, "web/data/homestead_data.json"), "utf8")),
+    JSON.parse(readFileSync(join(root, "assets/data/homestead_data.json"), "utf8")),
 });
 
-const source = readFileSync(join(root, "web/home/engine.js"), "utf8");
+const source = readFileSync(join(root, "tools/reference/home-engine.js"), "utf8");
 new Function(source)();
 
 const engine = window.HomeEngine;

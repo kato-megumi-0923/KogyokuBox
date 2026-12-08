@@ -11,8 +11,8 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression
 
 $root = Split-Path -Parent $PSScriptRoot
-$srcPath = Join-Path $root "web\data\homestead_data.json"
-$outPath = Join-Path $root "web\data\crafting.json"
+$srcPath = Join-Path $root "assets\data\homestead_data.json"
+$outPath = Join-Path $root "assets\data\crafting.json"
 
 $src = Get-Content $srcPath -Raw | ConvertFrom-Json
 $products = $src.products | Where-Object { $_.outputType -eq "物品" }

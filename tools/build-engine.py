@@ -1,4 +1,4 @@
-"""从星原计算器的 app.js 里抽出纯计算部分，生成 web/home/engine.js。
+"""从星原计算器的 app.js 里抽出纯计算部分，生成 tools/reference/home-engine.js。
 
 计算器的 app.js 是「计算 + 渲染」混在一个 IIFE 里的，收益表、推荐排田这些算法
 都夹在 DOM 代码中间。小玉工具箱要把界面按设计稿重做，所以先把计算边界切出来：
@@ -39,7 +39,7 @@ def resolve_source() -> Path:
 
 SRC = resolve_source()
 APP = SRC / "web" / "app.js"
-OUT = PROJECT / "web" / "home" / "engine.js"
+OUT = PROJECT / "tools" / "reference" / "home-engine.js"
 
 FUNCTIONS = [
     "fmtNum", "fmtDuration", "fmtPlotHours",
