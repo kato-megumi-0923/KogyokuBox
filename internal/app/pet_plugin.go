@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -144,8 +145,20 @@ func fetchPetPluginBytes(client *http.Client, location string, limit int64) ([]b
 	return readPetPluginBytes(response.Body, limit)
 }
 
+func withCacheBust(raw string) string {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	query := parsed.Query()
+	query.Set("cb", strconv.FormatInt(time.Now().Unix(), 10))
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
+}
+
 func downloadPetPlugin(client *http.Client, releaseURL, root string) (string, error) {
-	raw, err := fetchPetPluginBytes(client, releaseURL, 32<<10)
+	// releases/latest/download 走 CDN，刚发完版会短暂命旧缓存；带一个时间戳绕开。
+	raw, err := fetchPetPluginBytes(client, withCacheBust(releaseURL), 32<<10)
 	if err != nil {
 		return "", err
 	}
