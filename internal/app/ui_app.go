@@ -289,13 +289,11 @@ type nativeApp struct {
 	toastHint           string
 	toastSeq            int
 	refreshStarted      time.Time
-	spinT               float32
-	spinFade            float32
-	spinStop            bool
-	spinning            bool
+	refreshPhase        string  // "" | loading | success | error
+	refreshT            float32 // 当前状态已持续秒数
+	refreshFade         float32 // 指示器可见度 0..1
+	refreshLoop         bool
 	refreshBusy         bool
-	refreshFlash        string
-	flashSeq            int
 	toastIn             *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
@@ -403,6 +401,8 @@ var (
 	iconMinimize = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 12h12"/></svg>`))
 	iconMaximize = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>`))
 	iconRestore  = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="8.5" width="10" height="10" rx="1.4"/><path d="M8.5 8.5V7a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 18.5 7v7a1.5 1.5 0 0 1-1.5 1.5h-1.5"/></svg>`))
+	iconCheck    = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.6 4.6L19 7"/></svg>`))
+	iconCross    = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg>`))
 	iconRefresh  = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`))
 	iconClose    = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg>`))
 	iconLock     = ui.MustParseSVG([]byte(`<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M8 1C9.65685 1 11 2.34315 11 4V6C12.1046 6 13 6.89543 13 8V13C13 14.1046 12.1046 15 11 15H5C3.89543 15 3 14.1046 3 13V8C3 6.89543 3.89543 6 5 6V4C5 2.34315 6.34315 1 8 1ZM8 9.5C7.44772 9.5 7 9.94772 7 10.5C7 11.0523 7.44772 11.5 8 11.5C8.55228 11.5 9 11.0523 9 10.5C9 9.94772 8.55228 9.5 8 9.5ZM8 2C6.89543 2 6 2.89543 6 4V6H10V4C10 2.89543 9.10457 2 8 2Z"/></svg>`))
@@ -832,25 +832,29 @@ func parseNativePageKey(name string) (nativePage, bool) {
 	return nativePagePets, false
 }
 
-// spinMinimum 是五点环至少展示的时长：周期 2.6s 的一半，每点正好走完 360°。
-const spinMinimum = 1300 * time.Millisecond
+const (
+	// 涟漪一圈 1.4s；加载至少转满一圈。
+	refreshRippleCycle = 1.4
+	refreshSpinMinimum = 1400 * time.Millisecond
+	// 结束后定格停留时间，再淡回箭头。
+	refreshHoldSuccess = 1000 * time.Millisecond
+	refreshHoldError   = 1400 * time.Millisecond
+	refreshRingSize    = 22.0
+	refreshRingStroke  = 2.5
+)
 
-// refreshButton 是右上角的通用刷新：空闲显示箭头，刷新中交叉淡入 5 点环。
+// refreshButton 是右上角的通用刷新：空闲箭头，加载涟漪，结束定格对勾或叉。
 func (a *nativeApp) refreshButton() {
-	color := a.pal.muted
-	if a.refreshFlash == "fail" {
-		color = s.Hex("#c0492f")
-	}
 	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Box().Style(s.Width(36), s.Height(36), s.Position(s.Relative)).Children(func() {
-			fade := a.spinFade
+			fade := a.refreshFade
 			if fade < 1 {
 				ui.Icon(iconRefresh).Style(
 					s.Position(s.Absolute), s.Left(9.5), s.Top(9.5),
-					s.Width(17), s.Height(17), s.TextColor(color), s.Opacity(1-fade))
+					s.Width(17), s.Height(17), s.TextColor(a.pal.muted), s.Opacity(1-fade))
 			}
 			if fade > 0 {
-				a.spinnerDots(color, fade)
+				a.refreshIndicator(fade)
 			}
 		})
 	})
@@ -858,42 +862,89 @@ func (a *nativeApp) refreshButton() {
 	b.OnClick(a.refreshData)
 }
 
-// spinnerDots 画 Windows ProgressRing 那套五点：等距起步、同一缓动加 0.1s 相位差，
-// 慢速段挤在一起、快速段拉开；首尾各 6% 做淡入淡出，避免接缝。
-func (a *nativeApp) spinnerDots(color s.Color, fade float32) {
-	const (
-		cycle  = 2.6
-		radius = 12.5
-		dot    = 4.0
-		center = 18.0
-	)
-	for i := 0; i < 5; i++ {
-		local := math.Mod(float64(a.spinT)-float64(i)*0.1, cycle)
-		if local < 0 {
-			local += cycle
+// refreshIndicator 按状态画涟漪、定格圆环与对勾/叉。
+func (a *nativeApp) refreshIndicator(fade float32) {
+	rose := s.Hex("#f43f5e")
+	red := s.Hex("#ef4444")
+	const center = 18.0
+	t := a.refreshT
+	switch a.refreshPhase {
+	case "loading":
+		for i := 0; i < 2; i++ {
+			p := math.Mod(float64(t)/refreshRippleCycle+float64(i)*0.5, 1)
+			scale := 0.12 + 0.88*float64(cubicY(float32(p), 0, 0.2, 0.8, 1))
+			size := refreshRingSize * scale
+			ui.Box().Style(
+				s.Position(s.Absolute),
+				s.Left(float32(center-size/2)), s.Top(float32(center-size/2)),
+				s.Width(float32(size)), s.Height(float32(size)), s.Radius(999),
+				s.BorderWidth(refreshRingStroke), s.BorderColor(rose),
+				s.Opacity(fade*float32(1-p)),
+			)
 		}
-		p := local / cycle
-		angle := float64(easeSpinner(float32(p)))*720 + float64(i)*72
-		rad := angle * math.Pi / 180
-		x := center + radius*math.Sin(rad)
-		y := center - radius*math.Cos(rad)
-		opacity := fade
-		switch {
-		case p < 0.06:
-			opacity *= float32(p / 0.06)
-		case p > 0.94:
-			opacity *= float32((1 - p) / 0.06)
+	case "success", "error":
+		color := rose
+		if a.refreshPhase == "error" {
+			color = red
+		}
+		// 圆环弹性放大：0.65 → 1，0.5s，带回弹。
+		ringScale := 0.65 + 0.35*cubicY(minF32(t/0.5, 1), 0.34, 1, 0.56, 1)
+		size := refreshRingSize * float64(ringScale)
+		dx := float32(0)
+		if a.refreshPhase == "error" {
+			dx = refreshShake(t)
 		}
 		ui.Box().Style(
-			s.Position(s.Absolute), s.Left(float32(x-dot/2)), s.Top(float32(y-dot/2)),
-			s.Width(dot), s.Height(dot), s.Radius(999),
-			s.Background(color), s.Opacity(opacity),
+			s.Position(s.Absolute),
+			s.Left(float32(center-size/2)+dx), s.Top(float32(center-size/2)),
+			s.Width(float32(size)), s.Height(float32(size)), s.Radius(999),
+			s.BorderWidth(refreshRingStroke), s.BorderColor(color), s.Opacity(fade),
 		)
+		// 对勾/叉弹入：0.12s 后开始，0.3s 到 1。
+		glyph := iconCheck
+		if a.refreshPhase == "error" {
+			glyph = iconCross
+		}
+		if pop := cubicY(minF32((t-0.12)/0.3, 1), 0.34, 1.2, 0.64, 1); t > 0.12 && pop > 0 {
+			ui.Icon(glyph).Style(
+				s.Position(s.Absolute), s.Left(center-7+dx), s.Top(center-7),
+				s.Width(14), s.Height(14), s.TextColor(color),
+				s.Opacity(fade*pop), s.Scale(0.6+0.4*pop))
+		}
 	}
 }
 
-// easeSpinner 求 cubic-bezier(.45,.05,.55,.95) 在 x 处的 y：慢 → 快 → 慢。
-func easeSpinner(x float32) float32 {
+// refreshShake 复刻 0.42s 的横向抖动，0.1s 后开始。
+func refreshShake(t float32) float32 {
+	u := (t - 0.1) / 0.42
+	if u < 0 || u > 1 {
+		return 0
+	}
+	switch {
+	case u < 0.2:
+		return -4 * (u / 0.2)
+	case u < 0.4:
+		return -4 + 8*((u-0.2)/0.2)
+	case u < 0.6:
+		return 4 - 7*((u-0.4)/0.2)
+	case u < 0.8:
+		return -3 + 5*((u-0.6)/0.2)
+	}
+	return 2 - 2*((u-0.8)/0.2)
+}
+
+func minF32(v, limit float32) float32 {
+	if v < 0 {
+		return 0
+	}
+	if v > limit {
+		return limit
+	}
+	return v
+}
+
+// cubicY 求 cubic-bezier(x1,y1,x2,y2) 在 x 处的 y；y 可超过 1（回弹用）。
+func cubicY(x, x1, y1, x2, y2 float32) float32 {
 	curve := func(t, c1, c2 float32) float32 {
 		u := 1 - t
 		return 3*u*u*t*c1 + 3*u*t*t*c2 + t*t*t
@@ -904,14 +955,14 @@ func easeSpinner(x float32) float32 {
 	}
 	t := x
 	for i := 0; i < 8; i++ {
-		d := slope(t, 0.45, 0.55)
+		d := slope(t, x1, x2)
 		if d == 0 {
 			break
 		}
-		t -= (curve(t, 0.45, 0.55) - x) / d
+		t -= (curve(t, x1, x2) - x) / d
 		t = clampSpinner(t)
 	}
-	return curve(t, 0.05, 0.95)
+	return curve(t, y1, y2)
 }
 
 func clampSpinner(v float32) float32 {
@@ -924,79 +975,6 @@ func clampSpinner(v float32) float32 {
 	return v
 }
 
-// startRefreshSpin 开始五点环并淡入；停止时先淡出再收尾。
-func (a *nativeApp) startRefreshSpin() {
-	if a.win == nil {
-		return
-	}
-	a.spinT = 0
-	a.spinFade = 0
-	a.spinStop = false
-	if a.spinning {
-		return
-	}
-	a.spinning = true
-	go func() {
-		last := time.Now()
-		for {
-			time.Sleep(16 * time.Millisecond)
-			now := time.Now()
-			dt := float32(now.Sub(last).Seconds())
-			last = now
-			stop := a.spinStop
-			t := a.spinT + dt
-			fade := a.spinFade
-			if stop {
-				fade -= dt / 0.09
-				if fade < 0 {
-					fade = 0
-				}
-			} else {
-				fade += dt / 0.09
-				if fade > 1 {
-					fade = 1
-				}
-			}
-			a.win.Update(func() {
-				a.spinT = t
-				a.spinFade = fade
-				if stop && fade <= 0 {
-					a.spinning = false
-					a.spinStop = false
-					a.spinT = 0
-				}
-				a.invalidate()
-			})
-			if stop && fade <= 0 {
-				return
-			}
-		}
-	}()
-}
-
-func (a *nativeApp) stopRefreshSpin() {
-	a.spinStop = true
-}
-
-// flashRefresh 只在失败时染色；成功保持中性灰。
-func (a *nativeApp) flashRefresh(state string) {
-	a.refreshFlash = state
-	a.flashSeq++
-	seq := a.flashSeq
-	time.AfterFunc(1400*time.Millisecond, func() {
-		if a.win == nil {
-			return
-		}
-		a.win.Update(func() {
-			if a.flashSeq != seq {
-				return
-			}
-			a.refreshFlash = ""
-			a.invalidate()
-		})
-	})
-}
-
 // refreshData 按当前数据源刷新：插件启用时走游戏采集，否则重读本地 JSON。
 func (a *nativeApp) refreshData() {
 	if a.refreshBusy || a.petPluginRefreshing {
@@ -1004,7 +982,7 @@ func (a *nativeApp) refreshData() {
 	}
 	a.refreshStarted = time.Now()
 	a.refreshBusy = true
-	a.startRefreshSpin()
+	a.beginRefreshPhase("loading")
 	if a.settings.PetPluginEnabled {
 		a.refreshMyPets()
 		return
@@ -1014,11 +992,67 @@ func (a *nativeApp) refreshData() {
 	a.finishRefresh(false, nil)
 }
 
-// finishRefresh 收尾：无论成功失败都先转满一圈（spinMinimum），再淡出点环。
-// after 在 UI 线程执行，用于应用数据；fail 时只做红色反馈。
+// beginRefreshPhase 切到某个刷新状态并（必要时）启动帧循环。
+func (a *nativeApp) beginRefreshPhase(phase string) {
+	a.refreshPhase = phase
+	a.refreshT = 0
+	if phase == "loading" {
+		a.refreshFade = 0
+	} else {
+		a.refreshFade = 1
+	}
+	if a.refreshLoop || a.win == nil {
+		return
+	}
+	a.refreshLoop = true
+	go func() {
+		last := time.Now()
+		for {
+			time.Sleep(16 * time.Millisecond)
+			now := time.Now()
+			dt := float32(now.Sub(last).Seconds())
+			last = now
+			t := a.refreshT + dt
+			fade := a.refreshFade
+			phase := a.refreshPhase
+			switch phase {
+			case "loading":
+				fade = minF32(fade+dt/0.09, 1)
+			case "success", "error":
+				hold := float32(refreshHoldSuccess.Seconds())
+				if phase == "error" {
+					hold = float32(refreshHoldError.Seconds())
+				}
+				if t > hold {
+					fade = maxF32(fade-dt/0.12, 0)
+				}
+			default:
+				if fade <= 0 {
+					return
+				}
+			}
+			done := (phase == "success" || phase == "error") && fade <= 0
+			a.win.Update(func() {
+				a.refreshT = t
+				a.refreshFade = fade
+				if done {
+					a.refreshPhase = ""
+					a.refreshT = 0
+					a.refreshLoop = false
+				}
+				a.invalidate()
+			})
+			if done {
+				return
+			}
+		}
+	}()
+}
+
+// finishRefresh 收尾：先保证加载状态至少一个涟漪周期，再定格兰或叉，之后淡回箭头。
 func (a *nativeApp) finishRefresh(fail bool, after func()) {
 	go func() {
-		if remain := spinMinimum - time.Since(a.refreshStarted); remain > 0 {
+		if remain := refreshSpinMinimum - time.Since(a.refreshStarted); remain > 0 {
 			time.Sleep(remain)
 		}
 		if a.win == nil {
@@ -1027,16 +1061,24 @@ func (a *nativeApp) finishRefresh(fail bool, after func()) {
 		a.win.Update(func() {
 			a.refreshBusy = false
 			a.petPluginRefreshing = false
-			a.stopRefreshSpin()
+			phase := "success"
 			if fail {
-				a.flashRefresh("fail")
+				phase = "error"
 			}
+			a.beginRefreshPhase(phase)
 			if after != nil {
 				after()
 			}
 			a.invalidate()
 		})
 	}()
+}
+
+func maxF32(v, limit float32) float32 {
+	if v > limit {
+		return v
+	}
+	return limit
 }
 
 // pinButton 照 main 的 .pin-trigger：未钉住时图钉斜放 -45°、中性色；
