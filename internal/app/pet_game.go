@@ -94,18 +94,6 @@ func removePetGameSide(entry, digest, gameExe string) error {
 	return err
 }
 
-// findPetGameExecutable 让插件读运行中游戏进程的完整路径，自动填游戏目录。
-func findPetGameExecutable(entry string) (string, error) {
-	reply, err := runPetPluginTool(entry, "--find-game")
-	if err != nil {
-		return "", err
-	}
-	if reply.Game == "" {
-		return "", fmt.Errorf("当前没有运行中的游戏")
-	}
-	return reply.Game, nil
-}
-
 func (a *nativeApp) setPetPluginGameInstalled(installed bool) {
 	if a.settings.PetPluginGameInstalled == installed {
 		return
@@ -175,30 +163,4 @@ func (a *nativeApp) savePetLauncherDir(dir string) {
 	}
 	a.settings = next
 	a.invalidate()
-}
-
-// detectPetGameDir 从运行中的游戏进程反推目录，失败时保留手动选择的结果。
-func (a *nativeApp) detectPetGameDir() {
-	_, entry, err := installedPetPlugin(configRoot(), a.settings.PetPluginPackage)
-	if err != nil {
-		a.petPluginMessage = "请先安装插件，再自动检测游戏目录"
-		a.invalidate()
-		return
-	}
-	go func() {
-		exe, err := findPetGameExecutable(entry)
-		a.win.Update(func() {
-			if err != nil {
-				a.petPluginMessage = err.Error()
-				a.invalidate()
-				return
-			}
-			dir := filepath.Dir(exe)
-			if strings.TrimSpace(a.settings.PetPluginLauncherDir) == "" {
-				// 启动器一般是游戏根目录下的版本文件夹，这里只做提示，不猜路径。
-				_ = dir
-			}
-			a.savePetGameDir(dir)
-		})
-	}()
 }

@@ -26,7 +26,7 @@ func (a *nativeApp) petLauncherDirText() string {
 // petGameHint 说明游戏目录的用途与游戏侧是否已经写入。
 func (a *nativeApp) petGameHint() string {
 	if strings.TrimSpace(a.settings.PetPluginGameDir) == "" {
-		return "选择 AzurPromilia.exe 所在目录；启用插件时会往该目录写入游戏侧采集组件。"
+		return "先选择游戏目录（AzurPromilia.exe 所在文件夹）；启用插件时才会往该目录写入游戏侧组件。"
 	}
 	if !a.settings.PetPluginEnabled {
 		return "游戏目录已设置，启用插件后写入游戏侧组件。"
@@ -44,7 +44,6 @@ func (a *nativeApp) petGameSettingsCard() {
 			ui.Box().Style(s.Grow(1))
 			a.settingsValue(a.petGameDirText(), false)
 			a.settingsAction("选择…", a.choosePetGameDir)
-			a.settingsAction("检测", a.detectPetGameDir)
 		})
 		a.settingsRow(false, func() {
 			a.settingsLabel("游戏启动器目录")
