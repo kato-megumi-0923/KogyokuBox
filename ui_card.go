@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -35,9 +37,24 @@ type cardModel struct {
 
 const (
 	cardArtHeight float32 = 160
-	cardHeight    float32 = 292
 	cardMinWidth  float32 = 175
 )
+
+// main 的卡片 hover 是 140ms：上浮 3px，同时出现大范围浅阴影。
+var cardHoverMotion = &ui.Transition{
+	Animation: ui.Animation{Duration: 140 * time.Millisecond, Ease: ui.EaseOut},
+	Pose:      true,
+}
+
+// cardArtGlow 对应 main 美术区的径向白光：#fff9 在 6%，65% 处收透明。
+var cardArtGlow = ui.RadialGradient{
+	Stops: []ui.GradientStop{
+		{Color: s.RGBA(255, 255, 255, 0.60), At: 0.06},
+		{Color: s.RGBA(255, 255, 255, 0), At: 0.65},
+	},
+	Center: ui.Point{X: 0.5, Y: 0.46},
+	Radius: 120,
+}
 
 type elementTint struct {
 	tint s.Color
@@ -116,12 +133,12 @@ func (a *nativeApp) cardView(model cardModel, width float32, selected bool, onCl
 	if selected {
 		border = a.pal.accent
 	}
-	b := ui.ButtonBase().Style(s.Width(width), s.Height(cardHeight), s.Radius(15), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Padding(0), s.Align(s.Stretch), s.Justify(s.Start), s.Overflow(s.Clip), s.Hover(s.BorderColor(a.pal.muted))).Children(func() {
+	b := ui.ButtonBase().Style(ui.Animate(cardHoverMotion), s.Width(width), s.Radius(15), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Padding(0), s.Align(s.Stretch), s.Justify(s.Start), s.Overflow(s.Clip), s.Hover(s.BorderColor(a.pal.muted), s.Translate(0, -3), s.Shadow(s.BoxShadow{Y: 8, Blur: 22, Color: s.RGBA(22, 22, 31, 0.082)}))).Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			a.cardArtwork(model)
-			ui.Column().Style(s.Width(s.Fill), s.Padding(12, 13, 13, 13), s.Gap(0)).Children(func() {
-				ui.Row().Style(s.Width(s.Fill), s.Align(s.End), s.Gap(7)).Children(func() {
-					ui.Text(model.Name).Style(s.FontSize(16), s.FontWeight(s.Bold), s.Grow(1), s.MaxLines(1))
+			ui.Column().Style(s.Width(s.Fill), s.Padding(12, 13, 13, 13), s.Gap(0), s.Justify(s.Start)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Baseline), s.Gap(7)).Children(func() {
+					ui.Text(model.Name).Style(s.FontSize(16), s.FontWeight(s.Bold), s.Grow(1))
 					if model.Stage != "" {
 						ui.Text(model.Stage).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
 					}
@@ -146,10 +163,13 @@ func (a *nativeApp) cardView(model cardModel, width float32, selected bool, onCl
 // cardArtwork 是一整块元素色大图区：底色 + 两圈装饰 + 左上编号与元素徽章 + 居中立绘。
 func (a *nativeApp) cardArtwork(model cardModel) {
 	tones := elementPalette(model.Element, a.dark)
-	ui.Box().Style(s.Width(s.Fill), s.Height(cardArtHeight), s.Margin(7, 7, 0, 7), s.Radius(10), s.Background(tones.tint), s.Overflow(s.Clip)).Children(func() {
+	ui.Box().Style(s.Height(cardArtHeight), s.Margin(7, 7, 0, 7), s.Radius(10), s.Background(tones.tint), s.Overflow(s.Clip)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), ui.GradientFill(cardArtGlow))
 		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(func(p *ui.Painter, r ui.Rect) {
-			cx, cy := r.X+r.W/2, r.Y+r.H*0.47
+			cx := r.X + r.W/2
 			ring := func(size float32, dashed bool, alpha float32) {
+				// main 的 top:50% + translateY(-44%) 换成圆心：50% + 6% 直径。
+				cy := r.Y + r.H*0.5 + size*0.06
 				rect := ui.Rect{X: cx - size/2, Y: cy - size/2, W: size, H: size}
 				color := s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, alpha)
 				if dashed {
@@ -161,9 +181,9 @@ func (a *nativeApp) cardArtwork(model cardModel) {
 			ring(116, false, 0.26)
 			ring(139, true, 0.16)
 		})
-		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(9, 9)).Children(func() {
+		ui.Box().Style(s.Position(s.Absolute), s.Top(9), s.Left(9), s.Right(9)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Start)).Children(func() {
-				ui.Text("No. "+model.Number).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(tones.tone))
+				ui.Text("No. "+model.Number).Style(s.FontSize(11), s.FontWeight(s.Bold), s.LetterSpacing(0.55), s.TextColor(tones.tone))
 				ui.Box().Style(s.Grow(1))
 				if model.Element != "" {
 					a.cardElementBadge(model.Element, tones)
@@ -171,6 +191,10 @@ func (a *nativeApp) cardArtwork(model cardModel) {
 			})
 		})
 		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(12, 0, 0, 0)).Children(func() {
+			if bmp := a.assets.cardArtBitmap(model.Art, 126); bmp != nil {
+				ui.Image(bmp).Fit(ui.Contain).Style(s.Width(150), s.Height(150))
+				return
+			}
 			a.image(model.Art, 126, 126, model.Fallback)
 		})
 	})
@@ -182,9 +206,18 @@ func (a *nativeApp) cardElementBadge(element string, tones elementTint) {
 	if runes := []rune(element); len(runes) > 1 {
 		label = string(runes[0])
 	}
-	ui.Box().Style(s.Width(23), s.Height(23), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Background(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.10)), s.BorderWidth(1), s.BorderColor(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24))).Children(func() {
+	fill := tintOnWhite(tones.tint)
+	ui.Box().Style(s.Width(23), s.Height(23), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Background(fill), s.BorderWidth(1), s.BorderColor(s.RGBA(tones.tone.R, tones.tone.G, tones.tone.B, 0.24))).Children(func() {
 		ui.Text(label).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(tones.tone))
 	})
+}
+
+// tintOnWhite 对应 main 的 color-mix(in srgb, var(--tint) 52%, white)。
+func tintOnWhite(tint s.Color) s.Color {
+	mix := func(v uint8) uint8 {
+		return uint8((float32(v)*0.52 + 255*0.48) + 0.5)
+	}
+	return s.RGB(mix(tint.R), mix(tint.G), mix(tint.B))
 }
 
 // cardTags 是对决标签行，旧版会自动换行；原生没有 wrap 布局，超出就裁掉。
@@ -199,7 +232,7 @@ func (a *nativeApp) cardTags(tags []string) {
 func (a *nativeApp) cardBadgeModel(badge cardBadgeModel) {
 	bg, border, text := s.Hex("#edf3f8"), s.Hex("#cfdde8"), s.Hex("#2b5275")
 	if badge.Tier == "T0" {
-		bg, border, text = s.Hex("#f7efd5"), s.Hex("#e3d19a"), s.Hex("#7c5f18")
+		bg, border, text = s.Hex("#f8ecd0"), s.Hex("#e7cc96"), s.Hex("#785116")
 	}
 	ui.Text(badge.Text).Style(s.FontSize(11), s.FontWeight(s.Bold), s.NoWrap(true), s.Padding(3, 7), s.Radius(5), s.Background(bg), s.TextColor(text), s.BorderWidth(1), s.BorderColor(border))
 }
@@ -210,7 +243,7 @@ func (a *nativeApp) cardBadge(text string) {
 
 // cardSummary 是卡片底部的两行摘要，上边框分隔，label 灰、值加粗。
 func (a *nativeApp) cardSummary(rows []cardSummaryRow) {
-	ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line), s.Margin(7, 0, 0, 0))
+	ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
 	ui.Column().Style(s.Width(s.Fill), s.Gap(3), s.Padding(7, 0, 0, 0)).Children(func() {
 		for _, row := range rows {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {

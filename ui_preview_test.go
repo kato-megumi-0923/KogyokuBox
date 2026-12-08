@@ -31,6 +31,13 @@ func previewHeight() int {
 	return 900
 }
 
+func previewWidth() int {
+	if value, err := strconv.Atoi(os.Getenv("PREVIEW_WIDTH")); err == nil && value > 0 {
+		return value
+	}
+	return 1260
+}
+
 func TestPreview(t *testing.T) {
 	name := os.Getenv("PREVIEW")
 	if name == "" {
@@ -40,7 +47,7 @@ func TestPreview(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
 
-	tt := ui.NewTester(app.view, 1260, float32(previewHeight()))
+	tt := ui.NewTester(app.view, float32(previewWidth()), float32(previewHeight()))
 	tt.Frame()
 
 	// openFilter 走真实入口同一条路径：先把筛选条件克隆进草稿，再打开弹窗。
@@ -241,6 +248,18 @@ func TestPreview(t *testing.T) {
 		if len(app.catalog.Items) > 0 {
 			app.catalogState.selected = app.catalog.Items[0].ID
 		}
+		tt.Frame()
+		tt.Advance(300 * time.Millisecond)
+		tt.Frame()
+	case "catalog-card-hover":
+		app.setPage(nativePageCatalog)
+		if len(app.catalog.Items) > 0 {
+			app.catalogState.selected = app.catalog.Items[0].ID
+		}
+		tt.Frame()
+		tt.Advance(300 * time.Millisecond)
+		tt.MoveTo(ui.Point{X: 130, Y: 400})
+		tt.Advance(200 * time.Millisecond)
 		tt.Frame()
 	case "catalog-scrolled":
 		app.setPage(nativePageCatalog)

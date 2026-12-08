@@ -910,20 +910,14 @@ func (a *nativeApp) catalogGrid(items []nativeCatalogItem) {
 	c := ui.Current()
 	width := c.Size().Get().Width
 	avail := width - 72
-	const gap float32 = 12
-	columns := int((avail + gap) / (cardMinWidth + gap))
-	if columns < 2 {
-		columns = 2
-	}
-	if columns > 6 {
-		columns = 6
-	}
+	const gap float32 = 15
+	columns := catalogColumns(avail)
 	cardWidth := (avail - float32(columns-1)*gap) / float32(columns)
 	ui.ScrollView().TrackScroll(a.scrollState("catalog:grid")).Style(s.Grow(1)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(gap), s.Padding(2, 0, 10, 0)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(gap), s.Padding(2, 0, 30, 0)).Children(func() {
 			for start := 0; start < len(items); start += columns {
 				begin := start
-				ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Stretch)).Children(func() {
 					for i := begin; i < begin+columns && i < len(items); i++ {
 						a.catalogCard(&items[i], cardWidth)
 					}
@@ -931,6 +925,17 @@ func (a *nativeApp) catalogGrid(items []nativeCatalogItem) {
 			}
 		})
 	})
+}
+
+// catalogColumns 对应 main 的 repeat(auto-fill, minmax(175px, 1fr))：列数只由
+// 可用宽度决定，不设上限。
+func catalogColumns(avail float32) int {
+	const gap float32 = 15
+	columns := int((avail + gap) / (cardMinWidth + gap))
+	if columns < 1 {
+		columns = 1
+	}
+	return columns
 }
 
 func (a *nativeApp) catalogCard(item *nativeCatalogItem, width float32) {
