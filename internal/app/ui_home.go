@@ -145,7 +145,6 @@ func (a *nativeApp) syncHomePlots() {
 }
 
 func (a *nativeApp) saveCookSettings() {
-	a.settings.MarketBoosts = a.settings.MarketBoosts
 	_ = (SettingsService{}).Save(a.settings)
 	a.invalidateCook()
 }
