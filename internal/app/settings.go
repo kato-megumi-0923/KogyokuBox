@@ -60,10 +60,9 @@ type UserSettings struct {
 	// PetPluginLastRead 记录上次插件采集成功的时间，用来在设置页展示真实状态；
 	// 插件是短进程，没有长连接可探活，所以只记"上次成功"而不是"当前可用"。
 	PetPluginLastRead string `json:"petPluginLastRead,omitempty"`
-	// 游戏侧安装需要知道游戏主程序所在目录；启动器目录单独存，便于以后从工具箱启动。
-	PetPluginGameDir      string `json:"petPluginGameDir,omitempty"`
-	PetPluginLauncherDir  string `json:"petPluginLauncherDir,omitempty"`
-	PetPluginGameInstalled bool  `json:"petPluginGameInstalled,omitempty"`
+	// 游戏侧安装需要知道游戏主程序所在目录；只记录游戏目录，启动器不参与安装。
+	PetPluginGameDir       string `json:"petPluginGameDir,omitempty"`
+	PetPluginGameInstalled bool   `json:"petPluginGameInstalled,omitempty"`
 }
 
 type SettingsService struct{}

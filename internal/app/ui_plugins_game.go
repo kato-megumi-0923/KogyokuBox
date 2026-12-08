@@ -16,13 +16,6 @@ func (a *nativeApp) petGameDirText() string {
 	return "未设置"
 }
 
-func (a *nativeApp) petLauncherDirText() string {
-	if dir := strings.TrimSpace(a.settings.PetPluginLauncherDir); dir != "" {
-		return dir
-	}
-	return "未设置"
-}
-
 // petGameHint 说明游戏目录的用途与游戏侧是否已经写入。
 func (a *nativeApp) petGameHint() string {
 	if strings.TrimSpace(a.settings.PetPluginGameDir) == "" {
@@ -44,12 +37,6 @@ func (a *nativeApp) petGameSettingsCard() {
 			ui.Box().Style(s.Grow(1))
 			a.settingsValue(a.petGameDirText(), false)
 			a.settingsAction("选择…", a.choosePetGameDir)
-		})
-		a.settingsRow(false, func() {
-			a.settingsLabel("游戏启动器目录")
-			ui.Box().Style(s.Grow(1))
-			a.settingsValue(a.petLauncherDirText(), false)
-			a.settingsAction("选择…", a.choosePetLauncherDir)
 		})
 	})
 	if hint := a.petGameHint(); hint != "" {
@@ -76,19 +63,4 @@ func (a *nativeApp) choosePetGameDir() {
 		return
 	}
 	a.savePetGameDir(dir)
-}
-
-func (a *nativeApp) choosePetLauncherDir() {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent:      mygo.CallerWindow(context.Background()),
-		Title:       "选择游戏启动器目录",
-		ButtonLabel: "选择",
-		Message:     "选择游戏启动器所在的文件夹",
-		DefaultPath: a.settings.PetPluginLauncherDir,
-		Directory:   true,
-	})
-	if err != nil || len(paths) == 0 {
-		return
-	}
-	a.savePetLauncherDir(paths[0])
 }

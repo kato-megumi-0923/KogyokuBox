@@ -152,15 +152,3 @@ func (a *nativeApp) savePetGameDir(dir string) {
 	}
 	a.invalidate()
 }
-
-func (a *nativeApp) savePetLauncherDir(dir string) {
-	next := a.settings
-	next.PetPluginLauncherDir = strings.TrimSpace(dir)
-	if err := (SettingsService{}).Save(next); err != nil {
-		a.petPluginMessage = "无法保存启动器目录：" + err.Error()
-		a.invalidate()
-		return
-	}
-	a.settings = next
-	a.invalidate()
-}
