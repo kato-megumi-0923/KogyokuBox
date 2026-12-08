@@ -22,8 +22,8 @@ import (
 	"time"
 )
 
-// The first plugin release will supply the download manifest URL.
-const petPluginReleaseURL = ""
+// release.json 走 releases/latest/download，302 到 CDN，不占 api.github.com 的配额。
+const petPluginReleaseURL = "https://github.com/kato-megumi-0923/KogyokuBox-PetPlugin/releases/latest/download/release.json"
 
 var errPetPluginWaitingRuntime = errors.New("等待游戏采集组件连接")
 
