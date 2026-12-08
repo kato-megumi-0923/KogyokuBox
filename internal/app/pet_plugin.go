@@ -32,7 +32,32 @@ const (
 	petPluginEntry    = "KogyokuPetPlugin.exe"
 	petPluginMaxZip   = 48 << 20
 	petPluginMaxExe   = 96 << 20
+	petPluginMaxTree  = 32 << 20
 )
+
+// 插件包除清单和 EXE 外还带一份游戏侧运行时：宿主、xinput 代理、启动脚本和采集模组。
+// 只允许这些固定路径，避免压缩包里出现任意文件。
+var petPluginRuntimeFiles = map[string]int64{
+	"runtime/AzurLuaHost.dll":                      32 << 20,
+	"runtime/xinput1_4.dll":                        8 << 20,
+	"runtime/runtime/bootstrap.lua":                1 << 20,
+	"runtime/enabled.ini":                          4 << 10,
+	"runtime/loader.ini":                           4 << 10,
+	"runtime/mods/kogyoku.petbridge/mod.ini":       4 << 10,
+	"runtime/mods/kogyoku.petbridge/mod.lua":       1 << 20,
+	"runtime/mods/kogyoku.petbridge/dispatch.lua":  1 << 20,
+	"runtime/mods/kogyoku.petbridge/collector.lua": 1 << 20,
+	"runtime/mods/kogyoku.petbridge/stages.lua":    4 << 20,
+}
+
+var petPluginRequiredFiles = []string{
+	"manifest.json",
+	petPluginEntry,
+	"runtime/AzurLuaHost.dll",
+	"runtime/xinput1_4.dll",
+	"runtime/runtime/bootstrap.lua",
+	"runtime/mods/kogyoku.petbridge/mod.lua",
+}
 
 type petPluginManifest struct {
 	ID       string `json:"id"`
@@ -150,10 +175,10 @@ func installPetPluginZip(raw []byte, dest string) error {
 	if err != nil {
 		return fmt.Errorf("插件压缩包无效：%w", err)
 	}
-	if len(bundle.File) != 2 {
-		return fmt.Errorf("插件包必须包含清单和入口文件")
-	}
 	limits := map[string]int64{"manifest.json": 16 << 10, petPluginEntry: petPluginMaxExe}
+	for name, limit := range petPluginRuntimeFiles {
+		limits[name] = limit
+	}
 	parent := filepath.Dir(dest)
 	if err := os.MkdirAll(parent, 0700); err != nil {
 		return err
@@ -163,12 +188,24 @@ func installPetPluginZip(raw []byte, dest string) error {
 		return err
 	}
 	defer os.RemoveAll(stage)
+	seen := map[string]bool{}
+	var total int64
 	for _, entry := range bundle.File {
+		if entry.Mode().IsDir() || strings.HasSuffix(entry.Name, "/") {
+			continue
+		}
 		limit := limits[entry.Name]
-		if limit == 0 || !entry.Mode().IsRegular() || entry.UncompressedSize64 > uint64(limit) {
+		if limit == 0 || !entry.Mode().IsRegular() || seen[entry.Name] {
 			return fmt.Errorf("插件包含有无效文件")
 		}
-		delete(limits, entry.Name)
+		if entry.UncompressedSize64 > uint64(limit) {
+			return fmt.Errorf("插件包含有无效文件")
+		}
+		total += int64(entry.UncompressedSize64)
+		if total > petPluginMaxTree {
+			return fmt.Errorf("插件包超过大小限制")
+		}
+		seen[entry.Name] = true
 		in, err := entry.Open()
 		if err != nil {
 			return err
@@ -178,27 +215,45 @@ func installPetPluginZip(raw []byte, dest string) error {
 		if err != nil {
 			return err
 		}
-		if entry.Name == "manifest.json" {
+		switch {
+		case entry.Name == "manifest.json":
 			if _, err := parsePetPluginManifest(payload); err != nil {
 				return err
 			}
-		} else {
-			exe, err := pe.NewFile(bytes.NewReader(payload))
-			if err != nil {
-				return fmt.Errorf("插件入口不是有效的 Windows 程序")
-			}
-			machine := exe.Machine
-			exe.Close()
-			want := map[string]uint16{"amd64": pe.IMAGE_FILE_MACHINE_AMD64, "arm64": pe.IMAGE_FILE_MACHINE_ARM64, "386": pe.IMAGE_FILE_MACHINE_I386}
-			if machine != want[runtime.GOARCH] {
-				return fmt.Errorf("插件与当前系统架构不兼容")
+		case strings.HasSuffix(entry.Name, ".dll"):
+			if err := checkPluginBinary(payload); err != nil {
+				return err
 			}
 		}
-		if err := os.WriteFile(filepath.Join(stage, entry.Name), payload, 0700); err != nil {
+		target := filepath.Join(stage, filepath.FromSlash(entry.Name))
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			return err
+		}
+		if err := os.WriteFile(target, payload, 0700); err != nil {
 			return err
 		}
 	}
+	for _, name := range petPluginRequiredFiles {
+		if !seen[name] {
+			return fmt.Errorf("插件包缺少 %s", name)
+		}
+	}
 	return os.Rename(stage, dest)
+}
+
+// checkPluginBinary 确认包里的 DLL 与本机架构一致。
+func checkPluginBinary(payload []byte) error {
+	exe, err := pe.NewFile(bytes.NewReader(payload))
+	if err != nil {
+		return fmt.Errorf("插件入口不是有效的 Windows 程序")
+	}
+	machine := exe.Machine
+	exe.Close()
+	want := map[string]uint16{"amd64": pe.IMAGE_FILE_MACHINE_AMD64, "arm64": pe.IMAGE_FILE_MACHINE_ARM64, "386": pe.IMAGE_FILE_MACHINE_I386}
+	if machine != want[runtime.GOARCH] {
+		return fmt.Errorf("插件与当前系统架构不兼容")
+	}
+	return nil
 }
 
 func readPetPluginSnapshot(entry string) (*nativePetExport, error) {

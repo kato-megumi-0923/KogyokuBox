@@ -78,6 +78,8 @@ func Run() {
 		application.initStartupUpdateCheck()
 		// 插件已启用时随窗口启动采集桥；停用或退出时再收掉。
 		application.syncPetBridge()
+		application.applyPetGameSide(application.settings.PetPluginEnabled,
+			application.settings.PetPluginPackage, application.settings.PetPluginPackage)
 	})
 
 	if err := mygo.App.Run(); err != nil {

@@ -11,6 +11,7 @@ import (
 
 func (a *nativeApp) settingsPluginsPage() {
 	a.settingsPageTitle("插件")
+	a.petGameSettingsCard()
 	digest := a.settings.PetPluginPackage
 	manifest, _, err := installedPetPlugin(configRoot(), digest)
 	status := "未安装"
@@ -83,9 +84,10 @@ func (a *nativeApp) savePetPlugin(digest string, enabled bool) bool {
 		return false
 	}
 	previous := a.settings
+	previousDigest := previous.PetPluginPackage
 	a.settings = next
 	a.petPluginMessage = ""
-	if !enabled || previous.PetPluginPackage != digest {
+	if !enabled || previousDigest != digest {
 		a.stopPetBridge()
 		if a.petPluginSnapshot {
 			a.reloadPets(a.petSourcePath)
@@ -93,6 +95,7 @@ func (a *nativeApp) savePetPlugin(digest string, enabled bool) bool {
 		a.startLiveWatcher()
 	}
 	a.syncPetBridge()
+	a.applyPetGameSide(enabled, digest, previousDigest)
 	a.invalidate()
 	return true
 }

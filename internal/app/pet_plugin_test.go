@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -47,9 +49,20 @@ func main() {
 	}
 	var buffer bytes.Buffer
 	bundle := zip.NewWriter(&buffer)
+	dll := minimalPEImage()
 	for name, payload := range map[string][]byte{
-		"manifest.json": []byte(`{"id":"kogyoku.pets","version":"0.1.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe"}`),
-		petPluginEntry:  entry,
+		"manifest.json":                                []byte(`{"id":"kogyoku.pets","version":"0.1.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe"}`),
+		petPluginEntry:                                 entry,
+		"runtime/AzurLuaHost.dll":                      dll,
+		"runtime/xinput1_4.dll":                        dll,
+		"runtime/runtime/bootstrap.lua":                []byte("-- fixture\n"),
+		"runtime/enabled.ini":                          []byte("[mods]\r\nkogyoku.petbridge=1\r\n"),
+		"runtime/loader.ini":                           []byte("[loader]\r\ngraphics_library=\r\n"),
+		"runtime/mods/kogyoku.petbridge/mod.ini":       []byte("[mod]\r\nid=kogyoku.petbridge\r\n"),
+		"runtime/mods/kogyoku.petbridge/mod.lua":       []byte("return {}\n"),
+		"runtime/mods/kogyoku.petbridge/dispatch.lua":  []byte("return {}\n"),
+		"runtime/mods/kogyoku.petbridge/collector.lua": []byte("return {}\n"),
+		"runtime/mods/kogyoku.petbridge/stages.lua":    []byte("return {}\n"),
 	} {
 		file, err := bundle.Create(name)
 		if err != nil {
@@ -128,5 +141,92 @@ func main() {
 	}
 	if _, err := os.Stat(installedEntry); !os.IsNotExist(err) {
 		t.Fatalf("uninstall left the plugin executable: %v", err)
+	}
+}
+
+// minimalPEImage 构造一个能被 debug/pe 识别的空 PE64，用于填充 DLL 条目。
+func minimalPEImage() []byte {
+	var buffer bytes.Buffer
+	dos := make([]byte, 0x40)
+	copy(dos, "MZ")
+	binary.LittleEndian.PutUint32(dos[0x3c:], 0x40)
+	buffer.Write(dos)
+	buffer.WriteString("PE\x00\x00")
+	coff := make([]byte, 20)
+	binary.LittleEndian.PutUint16(coff[0:], 0x8664)
+	binary.LittleEndian.PutUint16(coff[16:], 240)
+	binary.LittleEndian.PutUint16(coff[18:], 0x2022)
+	buffer.Write(coff)
+	optional := make([]byte, 240)
+	binary.LittleEndian.PutUint16(optional[0:], 0x20b)
+	binary.LittleEndian.PutUint32(optional[56:], 0x1000)
+	binary.LittleEndian.PutUint32(optional[60:], 0x200)
+	binary.LittleEndian.PutUint32(optional[108:], 16)
+	buffer.Write(optional)
+	return buffer.Bytes()
+}
+
+// TestInstallPetPluginZipRequiresRuntime 检查缺少游戏侧运行时的包会被拒绝，
+// 避免升级后插件能装但游戏侧永远是等待状态。
+func TestInstallPetPluginZipRequiresRuntime(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	var buffer bytes.Buffer
+	bundle := zip.NewWriter(&buffer)
+	for name, payload := range map[string][]byte{
+		"manifest.json": []byte(`{"id":"kogyoku.pets","version":"0.1.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe"}`),
+		petPluginEntry:  minimalPEImage(),
+	} {
+		file, err := bundle.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.Write(payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := bundle.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dest, err := petPluginPackageDir(configRoot(), strings.Repeat("cd", 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := installPetPluginZip(buffer.Bytes(), dest); err == nil {
+		t.Fatal("package without runtime was accepted")
+	}
+}
+
+// TestInstallPetPluginZipRejectsExtraFiles 检查白名单外的条目会被拒绝。
+func TestInstallPetPluginZipRejectsExtraFiles(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	var buffer bytes.Buffer
+	bundle := zip.NewWriter(&buffer)
+	entries := map[string][]byte{
+		"manifest.json":                          []byte(`{"id":"kogyoku.pets","version":"0.1.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe"}`),
+		petPluginEntry:                           minimalPEImage(),
+		"runtime/AzurLuaHost.dll":                minimalPEImage(),
+		"runtime/xinput1_4.dll":                  minimalPEImage(),
+		"runtime/runtime/bootstrap.lua":          []byte("-- fixture\n"),
+		"runtime/mods/kogyoku.petbridge/mod.lua": []byte("return {}\n"),
+		"runtime/extra-tool.exe":                 minimalPEImage(),
+	}
+	for name, payload := range entries {
+		file, err := bundle.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.Write(payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := bundle.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dest, err := petPluginPackageDir(configRoot(), strings.Repeat("de", 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := installPetPluginZip(buffer.Bytes(), dest); err == nil {
+		t.Fatal("package with unexpected entry was accepted")
 	}
 }
