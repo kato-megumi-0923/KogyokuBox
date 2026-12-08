@@ -72,6 +72,7 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 	})
 
 	panelWidth := width
+	innerWidth := panelWidth - 10
 	panelHeight := float32(len(options))*33 + 10
 	viewHeight := min32(panelHeight, 240)
 
@@ -89,8 +90,8 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 			s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip),
 			s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)}),
 		).Children(func() {
-			ui.ScrollView().Style(s.Width(s.Fill), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Height(panelHeight), s.Gap(1)).Children(func() {
+			ui.ScrollView().Style(s.Width(innerWidth), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
+				ui.Column().Style(s.Width(innerWidth), s.Height(panelHeight), s.Gap(1)).Children(func() {
 					for _, option := range options {
 						value := option
 						selected := current == value
@@ -101,7 +102,7 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 							textColor = a.pal.accent
 						}
 						row := ui.ButtonBase().Style(
-							s.Width(s.Fill), s.MinHeight(32), s.Padding(7, 9), s.Radius(9), s.Gap(8),
+							s.Width(innerWidth), s.MinHeight(32), s.Padding(7, 9), s.Radius(9), s.Gap(8),
 							s.Align(s.Center), s.Background(rowBG), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)),
 						).Children(func() {
 							a.petSelectDot(selected)
