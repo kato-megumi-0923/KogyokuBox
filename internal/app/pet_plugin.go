@@ -191,11 +191,13 @@ func installPetPluginZip(raw []byte, dest string) error {
 	seen := map[string]bool{}
 	var total int64
 	for _, entry := range bundle.File {
-		if entry.Mode().IsDir() || strings.HasSuffix(entry.Name, "/") {
+		// 有些打包器（如旧版 Compress-Archive）用反斜杠分隔，先统一成 / 再比对白名单。
+		name := strings.ReplaceAll(entry.Name, "\\", "/")
+		if entry.Mode().IsDir() || strings.HasSuffix(name, "/") {
 			continue
 		}
-		limit := limits[entry.Name]
-		if limit == 0 || !entry.Mode().IsRegular() || seen[entry.Name] {
+		limit := limits[name]
+		if limit == 0 || !entry.Mode().IsRegular() || seen[name] {
 			return fmt.Errorf("插件包含有无效文件")
 		}
 		if entry.UncompressedSize64 > uint64(limit) {
@@ -205,7 +207,7 @@ func installPetPluginZip(raw []byte, dest string) error {
 		if total > petPluginMaxTree {
 			return fmt.Errorf("插件包超过大小限制")
 		}
-		seen[entry.Name] = true
+		seen[name] = true
 		in, err := entry.Open()
 		if err != nil {
 			return err
@@ -216,16 +218,16 @@ func installPetPluginZip(raw []byte, dest string) error {
 			return err
 		}
 		switch {
-		case entry.Name == "manifest.json":
+		case name == "manifest.json":
 			if _, err := parsePetPluginManifest(payload); err != nil {
 				return err
 			}
-		case strings.HasSuffix(entry.Name, ".dll"):
+		case strings.HasSuffix(name, ".dll"):
 			if err := checkPluginBinary(payload); err != nil {
 				return err
 			}
 		}
-		target := filepath.Join(stage, filepath.FromSlash(entry.Name))
+		target := filepath.Join(stage, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
 			return err
 		}

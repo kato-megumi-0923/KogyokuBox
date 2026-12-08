@@ -230,3 +230,41 @@ func TestInstallPetPluginZipRejectsExtraFiles(t *testing.T) {
 		t.Fatal("package with unexpected entry was accepted")
 	}
 }
+
+// TestInstallPetPluginZipAcceptsBackslashEntries 兼容用反斜杠分隔条目的打包器，
+// 旧版 Compress-Archive 生成的包就是这样，不归一化会被白名单判成无效文件。
+func TestInstallPetPluginZipAcceptsBackslashEntries(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	var buffer bytes.Buffer
+	bundle := zip.NewWriter(&buffer)
+	entries := map[string][]byte{
+		"manifest.json":                          []byte(`{"id":"kogyoku.pets","version":"0.1.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe"}`),
+		petPluginEntry:                           minimalPEImage(),
+		`runtime\AzurLuaHost.dll`:                minimalPEImage(),
+		`runtime\xinput1_4.dll`:                  minimalPEImage(),
+		`runtime\runtime\bootstrap.lua`:          []byte("-- fixture\n"),
+		`runtime\mods\kogyoku.petbridge\mod.lua`: []byte("return {}\n"),
+	}
+	for name, payload := range entries {
+		file, err := bundle.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.Write(payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := bundle.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dest, err := petPluginPackageDir(configRoot(), strings.Repeat("ef", 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := installPetPluginZip(buffer.Bytes(), dest); err != nil {
+		t.Fatalf("backslash package rejected: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dest, "runtime", "AzurLuaHost.dll")); err != nil {
+		t.Fatalf("runtime not extracted: %v", err)
+	}
+}
