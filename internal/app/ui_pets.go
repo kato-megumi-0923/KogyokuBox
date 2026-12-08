@@ -518,9 +518,12 @@ func (a *nativeApp) petsToolbar() {
 					})
 				}
 			}
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				a.petLiveButton()
-			})
+			// 插件供数时没有文件可盯，「实时」只在 JSON 数据源下出现。
+			if !a.petPluginSnapshot {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					a.petLiveButton()
+				})
+			}
 		})
 		a.petFilterChips()
 		a.petSourceLine()
