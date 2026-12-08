@@ -231,3 +231,41 @@ func TestSettingsIconPixelToggle(t *testing.T) {
 		t.Fatalf("hd icon path = %q, want data/art/500609.png", got)
 	}
 }
+
+func TestSettingsAboutShowsUpdateProgressBar(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{Version: "0.4.50", Display: "0.4.50 · 20261208"}, false)
+	app.settingsTab = settingsPageAbout
+	app.settingsOpen.Set(true)
+	app.updateStatus = UpdateStatus{
+		State:       "downloading",
+		LatestLabel: "0.5.0 · 20261208",
+		Downloaded:  25 * 1024 * 1024,
+		Total:       100 * 1024 * 1024,
+	}
+
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+
+	if _, ok := tt.Find("update-progress-bar"); !ok {
+		t.Fatal("missing update progress bar during silent download")
+	}
+	if _, ok := tt.Find("正在后台下载 0.5.0 · 20261208"); !ok {
+		t.Fatal("missing downloading label in settings about page")
+	}
+	if _, ok := tt.Find("查看详情"); !ok {
+		t.Fatal("missing detail action button during download")
+	}
+
+	app.updateStatus.State = "ready"
+	app.updateStatus.Downloaded = app.updateStatus.Total
+	app.invalidate()
+	tt.Frame()
+
+	if _, ok := tt.Find("update-progress-bar"); !ok {
+		t.Fatal("missing full progress bar when update is ready")
+	}
+	if _, ok := tt.Find("查看更新"); !ok {
+		t.Fatal("missing view update action button when ready")
+	}
+}

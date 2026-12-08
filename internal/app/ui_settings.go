@@ -872,16 +872,11 @@ func (a *nativeApp) settingsAboutPage(title, query string) bool {
 				first = false
 			}
 			if updateShown {
-				a.settingsInlineRow(first, "软件更新", "", false, "检查更新", func() {
-					a.startUpdateCheck()
-				})
+				a.settingsUpdateRow(first)
 				first = false
 			}
 			if ghShown {
 				a.settingsLinkRow(first, "GitHub Releases", "https://github.com/kato-megumi-0923/KogyokuBox/releases/latest")
-			}
-			if hint := a.settingsUpdateHint(); hint != "" && (query == "" || category || versionTitle) {
-				ui.Text(hint).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(0, 2, 8, 2))
 			}
 		})
 	}
@@ -928,6 +923,85 @@ func (a *nativeApp) settingsLinkRow(first bool, label, url string) {
 				a.invalidate()
 			}
 		})
+	})
+}
+
+func (a *nativeApp) settingsUpdateRow(first bool) {
+	st := a.updateStatus
+	actionLabel := "检查更新"
+	switch st.State {
+	case "downloading":
+		actionLabel = "查看详情"
+	case "ready":
+		actionLabel = "查看更新"
+	}
+
+	attrs := []mygostyle.Attr{
+		mygostyle.Width(mygostyle.Fill),
+		mygostyle.Padding(12, 0),
+		mygostyle.Gap(8),
+	}
+	if !first {
+		attrs = append(attrs, mygostyle.BorderWidth(1, 0, 0, 0), mygostyle.BorderColor(a.pal.line))
+	}
+	ui.Column().Style(attrs...).Children(func() {
+		ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Align(mygostyle.Center), mygostyle.Gap(12)).Children(func() {
+			a.settingsLabel("软件更新")
+			ui.Box().Style(mygostyle.Grow(1))
+			a.settingsAction(actionLabel, func() {
+				a.startUpdateCheck()
+			})
+		})
+
+		switch st.State {
+		case "checking":
+			ui.Text("正在检查新版本…").Style(mygostyle.FontSize(12.5), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill))
+		case "downloading":
+			pct := updateProgressPercent(st)
+			title := "正在后台下载新版本…"
+			if st.LatestLabel != "" {
+				title = "正在后台下载 " + st.LatestLabel
+			}
+			right := fmt.Sprintf("%d%%", pct)
+			if st.Total > 0 {
+				right = fmt.Sprintf("%d%% · %s / %s", pct, formatUpdateMB(st.Downloaded), formatUpdateMB(st.Total))
+			}
+			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Align(mygostyle.Center), mygostyle.Gap(8)).Children(func() {
+				ui.Text(title).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(a.pal.muted), mygostyle.Grow(1), mygostyle.MaxLines(1))
+				ui.Text(right).Style(mygostyle.FontSize(12), mygostyle.FontWeight(mygostyle.Bold), mygostyle.TextColor(a.pal.accent), mygostyle.NoWrap(true))
+			})
+			a.updateProgressBar(pct)
+		case "ready":
+			title := "新版本已下载完成，下次启动将自动更新"
+			if st.LatestLabel != "" {
+				title = fmt.Sprintf("新版本 %s 已就绪，下次启动将自动更新", st.LatestLabel)
+			}
+			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Align(mygostyle.Center), mygostyle.Gap(8)).Children(func() {
+				ui.Text(title).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(a.pal.muted), mygostyle.Grow(1), mygostyle.MaxLines(1))
+				ui.Text("100%").Style(mygostyle.FontSize(12), mygostyle.FontWeight(mygostyle.Bold), mygostyle.TextColor(a.pal.accent), mygostyle.NoWrap(true))
+			})
+			a.updateProgressBar(100)
+		case "applied":
+			ui.Text("新版本已就位，请关闭并重新打开程序。").Style(mygostyle.FontSize(12.5), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill))
+		}
+	})
+}
+
+func (a *nativeApp) updateProgressBar(pct int) {
+	if pct < 0 {
+		pct = 0
+	}
+	if pct > 100 {
+		pct = 100
+	}
+	ui.Box().Label("update-progress-bar").Style(
+		mygostyle.Width(mygostyle.Fill), mygostyle.Height(6),
+		mygostyle.Background(a.pal.line), mygostyle.Radius(3), mygostyle.Overflow(mygostyle.Clip),
+	).Draw(func(p *ui.Painter, r ui.Rect) {
+		if pct <= 0 {
+			return
+		}
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * float32(pct) / 100, H: r.H}, a.pal.accent, 3)
 	})
 }
 
@@ -1010,9 +1084,10 @@ func (a *nativeApp) startUpdateCheck() {
 		a.invalidate()
 		return
 	}
-	if a.updateChecking {
+	if a.updateChecking || a.updateStatus.State == "downloading" || a.updateStatus.State == "checking" {
 		a.updateHint = a.updateHintFor(a.updateStatus)
 		a.invalidate()
+		a.pollUpdateProgress()
 		return
 	}
 	a.updateChecking = true
