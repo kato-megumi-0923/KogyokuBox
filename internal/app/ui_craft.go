@@ -165,8 +165,9 @@ func (a *nativeApp) craftPage() {
 	if detailWidth > craftDetailMax {
 		detailWidth = craftDetailMax
 	}
+	stacked := width <= 900
 	leftWidth := avail
-	if a.craft.detailOpen.Get() {
+	if a.craft.detailOpen.Get() && !stacked {
 		leftWidth = avail - detailWidth - craftDetailGap
 	}
 	columns := int((leftWidth + craftCardGap) / (craftCardMin + craftCardGap))
@@ -179,23 +180,33 @@ func (a *nativeApp) craftPage() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14, craftPagePad, 48, craftPagePad), s.Gap(14)).Children(func() {
 			a.craftSummary()
 			a.craftToolbar()
-			ui.Row().Style(s.Width(s.Fill), s.Gap(craftDetailGap), s.Align(s.Start)).Children(func() {
-				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-					switch {
-					case a.crafting == nil:
-						a.craftEmptyNotice(fallback(a.errorSuffix(a.craftingErr), "加工数据没有载入。"))
-					case len(items) == 0:
-						a.craftEmptyNotice("没有匹配的产物，换个设施或关键词。")
-					case a.craft.mode == 1:
-						a.craftTable(items, leftWidth)
-					default:
-						a.craftCardGrid(items, columns, cardWidth)
+			listBody := func() {
+				switch {
+				case a.crafting == nil:
+					a.craftEmptyNotice(fallback(a.errorSuffix(a.craftingErr), "加工数据没有载入。"))
+				case len(items) == 0:
+					a.craftEmptyNotice("没有匹配的产物，换个设施或关键词。")
+				case a.craft.mode == 1:
+					a.craftTable(items, leftWidth)
+				default:
+					a.craftCardGrid(items, columns, cardWidth)
+				}
+			}
+			if stacked {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(craftDetailGap)).Children(func() {
+					listBody()
+					if a.craft.detailOpen.Get() {
+						a.craftDetail(items, leftWidth, detailMaxHeight, true)
 					}
 				})
-				if a.craft.detailOpen.Get() {
-					a.craftDetail(items, detailWidth, detailMaxHeight)
-				}
-			})
+			} else {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(craftDetailGap), s.Align(s.Start)).Children(func() {
+					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(listBody)
+					if a.craft.detailOpen.Get() {
+						a.craftDetail(items, detailWidth, detailMaxHeight, false)
+					}
+				})
+			}
 		})
 	})
 }
@@ -225,19 +236,21 @@ func (a *nativeApp) craftSummary() {
 		}
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(16), s.Padding(8, 14), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12), s.Background(a.pal.paper), s.Overflow(s.Clip)).Children(func() {
-		a.craftStat(fmt.Sprint(len(a.crafting.Items)), "个产物", false)
-		a.craftStat(fmt.Sprint(ready), "现在能搓", false)
-		a.craftStat(fmt.Sprint(blocked), "缺料", false)
+		a.craftStat(a.fmtCount(float64(len(a.crafting.Items))), "个产物", false)
+		a.craftStat(a.fmtCount(float64(ready)), "现在能搓", false)
+		a.craftStat(a.fmtCount(float64(blocked)), "缺料", false)
 		ui.Textf("%d 个设施 · 按设施分组", len(a.craftFacilityCounts())).
 			Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis("按设施分组"), s.Grow(1))
 		speed := a.settings.CraftSpeedPct
-		text := fmt.Sprintf("%.0f%%", speed)
+		text := fmt.Sprintf("%s%%", a.fmtCount(speed))
+		speedTip := "按加工提速比例显示"
 		if a.settings.CraftTimeReductPct > 0 {
-			text = fmt.Sprintf("-%.0f%%", a.settings.CraftTimeReductPct)
+			text = fmt.Sprintf("-%s%%", a.fmtCount(a.settings.CraftTimeReductPct))
+			speedTip = "按加工耗时减少比例显示"
 		}
 		ui.Row().Style(s.Align(s.Baseline), s.Gap(6)).Children(func() {
 			ui.Text("加工提速").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true))
-			ui.Text(text).Style(s.FontSize(15), s.FontWeight(s.Bold), s.TextColor(a.pal.accent))
+			ui.Text(text).Style(s.FontSize(15), s.FontWeight(s.Bold), s.TextColor(a.pal.accent)).Tooltip(speedTip)
 		})
 	})
 }
@@ -452,6 +465,10 @@ func (a *nativeApp) craftCard(item *nativeCraftItem, width float32) {
 		}
 		a.invalidate()
 	})
+	if a.craft.revealID == item.ID {
+		a.craft.revealID = ""
+		b.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
+	}
 }
 
 func (a *nativeApp) craftStatePill(info nativeCraftInfo) {
@@ -475,7 +492,7 @@ func (a *nativeApp) craftTable(items []*nativeCraftItem, width float32) {
 	priceWidth := remain - roundsWidth - durationWidth
 
 	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(41), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(41), s.Position(s.Sticky), s.Top(0), s.ZIndex(1), s.Background(a.pal.paper), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			a.craftHeaderCell("产物", nameWidth, false)
 			a.craftHeaderCell("设施", facilityWidth, false)
 			a.craftHeaderCell("可做", roundsWidth, true)
@@ -483,8 +500,8 @@ func (a *nativeApp) craftTable(items []*nativeCraftItem, width float32) {
 			a.craftHeaderCell("交易站价", priceWidth, true)
 		})
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			for _, item := range items {
-				a.craftTableRow(item, nameWidth, facilityWidth, roundsWidth, durationWidth, priceWidth)
+			for i, item := range items {
+				a.craftTableRow(item, nameWidth, facilityWidth, roundsWidth, durationWidth, priceWidth, i == len(items)-1)
 			}
 		})
 	})
@@ -500,7 +517,7 @@ func (a *nativeApp) craftHeaderCell(label string, width float32, right bool) {
 	})
 }
 
-func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidth, roundsWidth, durationWidth, priceWidth float32) {
+func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidth, roundsWidth, durationWidth, priceWidth float32, last bool) {
 	selected := a.craft.selected == item.ID
 	background := a.pal.paper
 	if selected {
@@ -508,9 +525,9 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 	}
 	info := a.craftInfo(item)
 	time := a.craftTimeInfo(item)
-	rowAttrs := []s.Attr{s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0)}
+	rowAttrs := []s.Attr{s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, borderBottom(last), 0)}
 	if !selected {
-		rowAttrs = append(rowAttrs, s.Hover(s.Background(a.pal.hover)))
+		rowAttrs = append(rowAttrs, s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.55))))
 	}
 	b := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 		ui.Box().Style(s.Width(nameWidth), s.Padding(11, 14), s.Overflow(s.Clip)).Children(func() {
@@ -539,10 +556,16 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 			ui.Text(craftRoundsText(info)).Style(attrs...)
 		})
 		ui.Box().Style(s.Width(durationWidth), s.Padding(11, 14)).Children(func() {
-			ui.Text(fmtDuration(time.Current)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
+			el := ui.Text(fmtDuration(time.Current)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
+			if time.Base > 0 {
+				el.Tooltip("初始 " + fmtDuration(time.Base))
+			}
 		})
 		ui.Box().Style(s.Width(priceWidth), s.Padding(11, 14)).Children(func() {
-			ui.Text(priceText(item.SellPrice)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
+			el := ui.Text(priceText(item.SellPrice)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
+			if item.SellPrice != nil && *item.SellPrice > 0 {
+				el.Tooltip("交易站挂牌卖价")
+			}
 		})
 	})
 	b.OnClick(func() {
@@ -554,9 +577,20 @@ func (a *nativeApp) craftTableRow(item *nativeCraftItem, nameWidth, facilityWidt
 		}
 		a.invalidate()
 	})
+	if a.craft.revealID == item.ID {
+		a.craft.revealID = ""
+		b.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
+	}
 }
 
-func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float32) {
+func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float32, stacked bool) {
+	ui.Shortcut(0, ui.KeyEscape, func() {
+		if a.page.Peek() == nativePageCraft && a.craft.detailOpen.Peek() && !a.settingsOpen.Peek() {
+			a.craft.selected = ""
+			a.craft.detailOpen.Set(false)
+			a.invalidate()
+		}
+	})
 	var item *nativeCraftItem
 	for _, candidate := range items {
 		if candidate.ID == a.craft.selected {
@@ -568,7 +602,19 @@ func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float
 	if item != nil {
 		detailKey = "craft-detail:" + item.ID
 	}
-	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip), a.panelEnterStyle()).Label("craft-detail-panel").Children(func() {
+	panelAttrs := []s.Attr{
+		s.Width(width),
+		s.Background(a.pal.paper),
+		s.BorderWidth(1),
+		s.BorderColor(a.pal.line),
+		s.Radius(16),
+		s.Overflow(s.Clip),
+		a.panelEnterStyle(),
+	}
+	if !stacked {
+		panelAttrs = append(panelAttrs, s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12))
+	}
+	ui.Column().Style(panelAttrs...).Label("craft-detail-panel").Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text("产物详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			ui.Box().Style(s.Grow(1))
@@ -585,7 +631,7 @@ func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float
 			})
 			return
 		}
-		ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+		body := func() {
 			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(14, 16, 16, 16), s.Gap(14)).Children(func() {
 				a.craftDetailHead(item)
 				a.craftDetailStats(item)
@@ -593,7 +639,12 @@ func (a *nativeApp) craftDetail(items []*nativeCraftItem, width, maxHeight float
 				a.craftDetailDesc(item)
 				a.craftDetailUses(item, items)
 			})
-		})
+		}
+		if stacked {
+			body()
+		} else {
+			ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(body)
+		}
 	})
 }
 
@@ -639,27 +690,31 @@ func (a *nativeApp) craftDetailStats(item *nativeCraftItem) {
 	if info.HasInfo {
 		rounds = craftRoundsText(info) + " 轮"
 	}
-	stats := [][2]string{
-		{"拥有", a.fmtCount(own)},
-		{"售价", priceText(item.SellPrice)},
-		{"单轮产出", "×" + a.fmtCount(outputQty)},
-		{"当前耗时", fmtDuration(time.Current)},
-		{"初始耗时", fmtDuration(time.Base)},
-		{"最多可做", rounds},
+	currentTip := "按当前加工提速折算"
+	if time.Reduction > 0 {
+		currentTip = fmt.Sprintf("初始 %s，耗时减少 %s%%", fmtDuration(time.Base), a.fmtCount(time.Reduction))
+	}
+	stats := [][3]string{
+		{"拥有", a.fmtCount(own), ""},
+		{"售价", priceText(item.SellPrice), "交易站挂牌卖价"},
+		{"单轮产出", "×" + a.fmtCount(outputQty), ""},
+		{"当前耗时", fmtDuration(time.Current), currentTip},
+		{"初始耗时", fmtDuration(time.Base), ""},
+		{"最多可做", rounds, ""},
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 		for start := 0; start < len(stats); start += 3 {
 			begin := start
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 				for i := begin; i < begin+3 && i < len(stats); i++ {
-					a.craftDetailStat(stats[i][0], stats[i][1], i == 3)
+					a.craftDetailStat(stats[i][0], stats[i][1], stats[i][2], i == 3)
 				}
 			})
 		}
 	})
 }
 
-func (a *nativeApp) craftDetailStat(label, value string, accent bool) {
+func (a *nativeApp) craftDetailStat(label, value, tip string, accent bool) {
 	ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 9), s.Gap(3), s.Background(a.pal.surface), s.Radius(10)).Children(func() {
 			ui.Text(label).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.NoWrap(true))
@@ -667,7 +722,10 @@ func (a *nativeApp) craftDetailStat(label, value string, accent bool) {
 			if accent {
 				attrs = append(attrs, s.TextColor(a.pal.accent))
 			}
-			ui.Text(value).Style(attrs...)
+			el := ui.Text(value).Style(attrs...)
+			if tip != "" {
+				el.Tooltip(tip)
+			}
 		})
 	})
 }
@@ -725,7 +783,14 @@ func (a *nativeApp) craftMaterialRow(material nativeMaterial, last bool, items [
 	if last {
 		borderWidth = float32(0)
 	}
-	row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(cursor), s.Hover(s.Background(a.pal.hover))).Children(func() {
+	rowAttrs := []s.Attr{
+		s.Width(s.Fill), s.Padding(7, 4), s.Radius(9), s.Background(s.Transparent),
+		s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(cursor),
+	}
+	if clickable {
+		rowAttrs = append(rowAttrs, s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992)))
+	}
+	row := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 		a.image(a.storageImageByName(material.Name), 28, 28, nativeInitial(material.Name))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 			ui.Text(material.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -742,10 +807,12 @@ func (a *nativeApp) craftMaterialRow(material nativeMaterial, last bool, items [
 	})
 	switch {
 	case recipe != nil:
+		row.Tooltip("查看 " + recipe.Name)
 		row.OnClick(func() {
 			a.jumpCraftTarget(recipe.ID, items)
 		})
 	case storageRow != nil:
+		row.Tooltip("在仓库页查看 " + material.Name)
 		row.OnClick(func() {
 			a.openStorageItemByName(material.Name)
 		})
@@ -769,6 +836,7 @@ func (a *nativeApp) openStorageItemByName(name string) {
 		a.storage.group = "all"
 	}
 	a.storage.selected = name
+	a.storage.revealName = name
 	a.storage.detailOpen.Set(true)
 	a.setPage(nativePageStorage)
 }
@@ -781,6 +849,7 @@ func (a *nativeApp) jumpCraftTarget(id string, items []*nativeCraftItem) {
 				a.craft.selected = id
 				a.playPanelEnter()
 			}
+			a.craft.revealID = id
 			a.invalidate()
 			return
 		}
@@ -789,7 +858,10 @@ func (a *nativeApp) jumpCraftTarget(id string, items []*nativeCraftItem) {
 }
 
 func (a *nativeApp) craftDetailDesc(item *nativeCraftItem) {
-	detail := a.inventory.ItemDetails[item.OutputID]
+	var detail nativeItemDetail
+	if a.inventory != nil {
+		detail = a.inventory.ItemDetails[item.OutputID]
+	}
 	a.craftDetailSectionBlock(func() {
 		a.craftDetailSectionHead("说明", "")
 		if detail.Desc != "" {
@@ -832,7 +904,7 @@ func (a *nativeApp) craftDetailUses(item *nativeCraftItem, items []*nativeCraftI
 				}
 			}
 			info := a.craftInfo(recipe)
-			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992))).Children(func() {
+			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 4), s.Radius(9), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorPointer), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992))).Tooltip("查看 " + recipe.Name).Children(func() {
 				a.image(nativeDataImagePath(recipe.Image), 28, 28, nativeInitial(recipe.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(recipe.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -855,11 +927,12 @@ func (a *nativeApp) craftDetailUses(item *nativeCraftItem, items []*nativeCraftI
 			if i == len(cookUses)-1 {
 				borderWidth = float32(0)
 			}
-			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992))).Children(func() {
+			cookSub := nativeJoin([]string{"烹饪", cook.Food.Category}, " · ")
+			row := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 4), s.Radius(9), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderWidth, 0), s.Cursor(s.CursorPointer), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992))).Tooltip("在烹饪页查看 " + cook.Food.Name).Children(func() {
 				a.image(nativeDataImagePath(cook.Food.Image), 28, 28, nativeInitial(cook.Food.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(cook.Food.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
-					ui.Text("烹饪 · "+cook.Food.Category).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
+					ui.Text(cookSub).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
 				})
 				ui.Text("×"+a.fmtCount(cook.Quantity)).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 				ui.Text("料理").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true), s.Padding(2, 7), s.Radius(999), s.Background(a.pal.surface))

@@ -63,8 +63,9 @@ func (a *nativeApp) storagePage() {
 	if detailWidth > storageDetailMax {
 		detailWidth = storageDetailMax
 	}
+	stacked := width <= 900
 	leftWidth := avail
-	if a.storage.detailOpen.Get() {
+	if a.storage.detailOpen.Get() && !stacked {
 		leftWidth = avail - detailWidth - storageDetailGap
 	}
 	columns := int((leftWidth + storageCardGap) / (storageCardMin + storageCardGap))
@@ -77,23 +78,33 @@ func (a *nativeApp) storagePage() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14, storagePagePad, 48, storagePagePad), s.Gap(16)).Children(func() {
 			a.storageSummary()
 			a.storageToolbar()
-			ui.Row().Style(s.Width(s.Fill), s.Gap(storageDetailGap), s.Align(s.Start)).Children(func() {
-				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-					switch {
-					case a.inventory == nil:
-						a.storageEmptyNotice(a.storageEmptyMessage())
-					case len(rows) == 0:
-						a.storageEmptyNotice("没有匹配的物品。")
-					case a.storage.mode == 1:
-						a.storageTable(rows, leftWidth)
-					default:
-						a.storageGrid(rows, columns, cardWidth)
+			listBody := func() {
+				switch {
+				case a.inventory == nil:
+					a.storageEmptyNotice(a.storageEmptyMessage())
+				case len(rows) == 0:
+					a.storageEmptyNotice("没有匹配的物品。")
+				case a.storage.mode == 1:
+					a.storageTable(rows, leftWidth)
+				default:
+					a.storageGrid(rows, columns, cardWidth)
+				}
+			}
+			if stacked {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(storageDetailGap)).Children(func() {
+					listBody()
+					if a.storage.detailOpen.Get() {
+						a.storageDetail(rows, leftWidth, detailMaxHeight, true)
 					}
 				})
-				if a.storage.detailOpen.Get() {
-					a.storageDetail(rows, detailWidth, detailMaxHeight)
-				}
-			})
+			} else {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(storageDetailGap), s.Align(s.Start)).Children(func() {
+					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(listBody)
+					if a.storage.detailOpen.Get() {
+						a.storageDetail(rows, detailWidth, detailMaxHeight, false)
+					}
+				})
+			}
 		})
 	})
 }
@@ -190,7 +201,8 @@ func (a *nativeApp) storageToolbar() {
 				a.invalidate()
 			})
 			ui.ScrollView().Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
-				Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.MinWidth(0), s.Height(32)).Children(func() {
+				Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.MinWidth(0), s.Height(32)).
+				Mask(ui.Mask{Image: craftFacilityFade}).Children(func() {
 				ui.Row().Style(s.Gap(6)).Children(func() {
 					for _, group := range nativeStorageGroupOrder {
 						count, ok := a.storageGroups[group]
@@ -388,6 +400,10 @@ func (a *nativeApp) storageCard(row *nativeStorageRow, width float32) {
 		}
 		a.invalidate()
 	})
+	if a.storage.revealName == row.Item.Name {
+		a.storage.revealName = ""
+		b.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
+	}
 }
 
 // storageTable 是「列表」视图：物品 / 用途分组 / 数量 / 能用来做什么。
@@ -395,10 +411,10 @@ func (a *nativeApp) storageTable(rows []nativeStorageRow, width float32) {
 	nameWidth := width * 0.36
 	groupWidth := width * 0.14
 	countWidth := width * 0.12
-	usageWidth := width - nameWidth - groupWidth - countWidth - 56
+	usageWidth := width - nameWidth - groupWidth - countWidth
 
 	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(41), s.Padding(0), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(41), s.Position(s.Sticky), s.Top(0), s.ZIndex(1), s.Background(a.pal.paper), s.Padding(0), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			a.storageHeaderCell("物品", nameWidth, false)
 			a.storageHeaderCell("用途分组", groupWidth, false)
 			a.storageHeaderCell("数量", countWidth, true)
@@ -406,7 +422,7 @@ func (a *nativeApp) storageTable(rows []nativeStorageRow, width float32) {
 		})
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			for i := range rows {
-				a.storageTableRow(&rows[i], nameWidth, groupWidth, countWidth, usageWidth)
+				a.storageTableRow(&rows[i], nameWidth, groupWidth, countWidth, usageWidth, i == len(rows)-1)
 			}
 		})
 	})
@@ -414,7 +430,7 @@ func (a *nativeApp) storageTable(rows []nativeStorageRow, width float32) {
 
 func (a *nativeApp) storageHeaderCell(label string, width float32, right bool) {
 	ui.Box().Style(s.Width(width), s.Padding(0, 14)).Children(func() {
-		attrs := []s.Attr{s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true)}
+		attrs := []s.Attr{s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.muted), s.NoWrap(true)}
 		if right {
 			attrs = append(attrs, s.TextAlign(s.End))
 		}
@@ -422,22 +438,26 @@ func (a *nativeApp) storageHeaderCell(label string, width float32, right bool) {
 	})
 }
 
-func (a *nativeApp) storageTableRow(row *nativeStorageRow, nameWidth, groupWidth, countWidth, usageWidth float32) {
+func (a *nativeApp) storageTableRow(row *nativeStorageRow, nameWidth, groupWidth, countWidth, usageWidth float32, last bool) {
 	selected := a.storage.selected == row.Item.Name
 	background := a.pal.paper
 	if selected {
 		background = mixColor(a.pal.accentSoft, a.pal.paper, 0.7)
 	}
-	rowAttrs := []s.Attr{s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, 1, 0)}
+	rowAttrs := []s.Attr{s.Width(s.Fill), s.Padding(0), s.Background(background), s.BorderColor(a.pal.line), s.Align(s.Stretch), s.Justify(s.Start), s.BorderWidth(0, 0, borderBottom(last), 0)}
 	if !selected {
-		rowAttrs = append(rowAttrs, s.Hover(s.Background(a.pal.hover)))
+		rowAttrs = append(rowAttrs, s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.55))))
 	}
 	b := ui.ButtonBase().Style(rowAttrs...).Children(func() {
 		ui.Box().Style(s.Width(nameWidth), s.Padding(11, 14), s.Overflow(s.Clip)).Children(func() {
 			ui.Row().Style(s.Gap(9), s.Align(s.Center)).Children(func() {
 				a.image(a.storageIcon(row), 26, 26, nativeInitial(row.Item.Name))
 				ui.Column().Style(s.MinWidth(0), s.Gap(2)).Children(func() {
-					ui.Text(row.Item.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(row.Item.Name))
+					titleColor := a.pal.ink
+					if selected {
+						titleColor = a.pal.accent
+					}
+					ui.Text(row.Item.Name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(titleColor), s.Ellipsis(row.Item.Name))
 					ui.Text(map[bool]string{true: "种子仓", false: "背包"}[row.FromSeed]).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 				})
 			})
@@ -462,9 +482,20 @@ func (a *nativeApp) storageTableRow(row *nativeStorageRow, nameWidth, groupWidth
 		}
 		a.invalidate()
 	})
+	if a.storage.revealName == row.Item.Name {
+		a.storage.revealName = ""
+		b.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
+	}
 }
 
-func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight float32) {
+func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight float32, stacked bool) {
+	ui.Shortcut(0, ui.KeyEscape, func() {
+		if a.page.Peek() == nativePageStorage && a.storage.detailOpen.Peek() && !a.settingsOpen.Peek() {
+			a.storage.selected = ""
+			a.storage.detailOpen.Set(false)
+			a.invalidate()
+		}
+	})
 	var row *nativeStorageRow
 	for i := range rows {
 		if rows[i].Item.Name == a.storage.selected {
@@ -476,13 +507,26 @@ func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight floa
 	if row != nil {
 		detailKey = "storage-detail:" + row.Item.Name
 	}
-	ui.Column().Style(s.Width(width), s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip), a.panelEnterStyle()).Label("storage-detail-panel").Children(func() {
+	panelAttrs := []s.Attr{
+		s.Width(width),
+		s.Background(a.pal.paper),
+		s.BorderWidth(1),
+		s.BorderColor(a.pal.line),
+		s.Radius(16),
+		s.Overflow(s.Clip),
+		a.panelEnterStyle(),
+	}
+	if !stacked {
+		panelAttrs = append(panelAttrs, s.MaxHeight(maxHeight), s.Position(s.Sticky), s.Top(12))
+	}
+	ui.Column().Style(panelAttrs...).Label("storage-detail-panel").Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text("物品详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			ui.Box().Style(s.Grow(1))
 			a.detailCloseButton(func() {
 				a.storage.selected = ""
 				a.storage.detailOpen.Set(false)
+				a.invalidate()
 			})
 		})
 		if row == nil {
@@ -492,7 +536,7 @@ func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight floa
 			})
 			return
 		}
-		ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+		body := func() {
 			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(14, 16, 16, 16), s.Gap(14)).Children(func() {
 				a.storageDetailHead(row)
 				a.storageDetailStats(row)
@@ -501,7 +545,12 @@ func (a *nativeApp) storageDetail(rows []nativeStorageRow, width, maxHeight floa
 				a.storageDetailUpstream(row, rows)
 				a.storageDetailDownstream(row, rows)
 			})
-		})
+		}
+		if stacked {
+			body()
+		} else {
+			ui.ScrollView().TrackScroll(a.scrollState(detailKey)).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(body)
+		}
 	})
 }
 
@@ -568,11 +617,14 @@ func (a *nativeApp) storageSectionBlock(body func()) {
 }
 
 func (a *nativeApp) storageDetailDesc(row *nativeStorageRow) {
-	detail := a.inventory.ItemDetails[fmt.Sprint(row.Item.ID)]
+	var detail nativeItemDetail
 	craft := a.craftByName[row.Item.Name]
-	if detail.Desc == "" && detail.SpecialDesc == "" && craft != nil {
-		if fallbackDetail, ok := a.inventory.ItemDetails[craft.OutputID]; ok {
-			detail = fallbackDetail
+	if a.inventory != nil {
+		detail = a.inventory.ItemDetails[fmt.Sprint(row.Item.ID)]
+		if detail.Desc == "" && detail.SpecialDesc == "" && craft != nil {
+			if fallbackDetail, ok := a.inventory.ItemDetails[craft.OutputID]; ok {
+				detail = fallbackDetail
+			}
 		}
 	}
 	food := a.foodByName(row.Item.Name)
@@ -635,26 +687,28 @@ func (a *nativeApp) storageDetailUpstream(row *nativeStorageRow, rows []nativeSt
 			ui.Text(message).Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.Padding(7, 0))
 			return
 		}
-		for _, material := range materials {
-			a.storageMaterialRow(material, rows)
+		for i, material := range materials {
+			a.storageMaterialRow(material, i == len(materials)-1, rows)
 		}
 	})
 }
 
-func (a *nativeApp) storageMaterialRow(material nativeMaterial, rows []nativeStorageRow) {
+func (a *nativeApp) storageMaterialRow(material nativeMaterial, last bool, rows []nativeStorageRow) {
 	have := a.stock[material.Name]
 	short := have < material.Quantity
 	countColor := a.pal.muted
+	haveColor := a.pal.ink
 	if short {
 		countColor = a.pal.accent
+		haveColor = a.pal.accent
 	}
 	inStorage := a.storageRowByName(material.Name) != nil
 	craftTarget := a.craftByName[material.Name]
 	foodTarget := a.foodByName(material.Name)
 	clickable := inStorage || craftTarget != nil || foodTarget != nil
-	attrs := []s.Attr{s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0)}
+	attrs := []s.Attr{s.Width(s.Fill), s.Padding(7, 4), s.Radius(9), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderBottom(last), 0)}
 	if clickable {
-		attrs = append(attrs, s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover)), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992)))
+		attrs = append(attrs, s.Cursor(s.CursorPointer), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992)))
 	} else {
 		attrs = append(attrs, s.Cursor(s.CursorDefault))
 	}
@@ -669,43 +723,51 @@ func (a *nativeApp) storageMaterialRow(material nativeMaterial, rows []nativeSto
 			ui.Text(sub).Style(s.FontSize(10.5), s.TextColor(map[bool]s.Color{true: a.pal.accent, false: a.pal.muted}[short]))
 		})
 		ui.Row().Style(s.Align(s.Baseline), s.Gap(2)).Children(func() {
-			ui.Text(a.fmtCount(have)).Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(countColor))
+			ui.Text(a.fmtCount(have)).Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(haveColor))
 			ui.Text(" / "+a.fmtCount(material.Quantity)).Style(s.FontSize(11.5), s.TextColor(countColor))
 		})
 	})
 	if !clickable {
 		return
 	}
+	container.Tooltip("查看 " + material.Name)
 	container.OnClick(func() {
-		if inStorage {
-			visible := false
-			for _, candidate := range rows {
-				if candidate.Item.Name == material.Name {
-					visible = true
-					break
-				}
-			}
-			if !visible {
-				a.storage.group = "all"
-				a.storage.query = ""
-			}
-			changed := a.storage.selected != material.Name || !a.storage.detailOpen.Get()
-			a.storage.selected = material.Name
-			a.storage.detailOpen.Set(true)
-			if changed {
-				a.playPanelEnter()
-			}
-			a.invalidate()
-			return
-		}
-		if craftTarget != nil {
-			a.jumpToCraftItem(craftTarget.ID)
-			return
-		}
-		if foodTarget != nil {
-			a.openDishByID(foodTarget.ID)
-		}
+		a.goToStorageOrTarget(material.Name, rows)
 	})
+}
+
+// goToStorageOrTarget 对标 main 的 goToStorageItem：目标在仓库里就留在仓库页选中并滚动，
+// 否则依次回退到加工页或烹饪页。
+func (a *nativeApp) goToStorageOrTarget(name string, rows []nativeStorageRow) {
+	if a.storageRowByName(name) != nil {
+		visible := false
+		for _, candidate := range rows {
+			if candidate.Item.Name == name {
+				visible = true
+				break
+			}
+		}
+		if !visible {
+			a.storage.group = "all"
+			a.storage.query = ""
+		}
+		changed := a.storage.selected != name || !a.storage.detailOpen.Get()
+		a.storage.selected = name
+		a.storage.revealName = name
+		a.storage.detailOpen.Set(true)
+		if changed {
+			a.playPanelEnter()
+		}
+		a.invalidate()
+		return
+	}
+	if craftTarget := a.craftByName[name]; craftTarget != nil {
+		a.jumpToCraftItem(craftTarget.ID)
+		return
+	}
+	if foodTarget := a.foodByName(name); foodTarget != nil {
+		a.openDishByID(foodTarget.ID)
+	}
 }
 
 type storageCookUse struct {
@@ -753,7 +815,7 @@ func (a *nativeApp) storageDetailDownstream(row *nativeStorageRow, rows []native
 			ui.Text("没有直接下游，可能是成品或收藏品。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted), s.Padding(7, 0))
 			return
 		}
-		for _, use := range uses {
+		for i, use := range uses {
 			quantity := 0.0
 			for _, material := range use.Materials {
 				if material.Name == row.Item.Name {
@@ -762,7 +824,8 @@ func (a *nativeApp) storageDetailDownstream(row *nativeStorageRow, rows []native
 				}
 			}
 			craftUse := use
-			b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			last := i == len(uses)-1 && len(cookUses) == 0
+			b := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 4), s.Radius(9), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderBottom(last), 0), s.Cursor(s.CursorPointer), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992))).Tooltip("查看 " + craftUse.Name).Children(func() {
 				a.image(nativeDataImagePath(craftUse.Image), 28, 28, nativeInitial(craftUse.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(craftUse.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
@@ -772,16 +835,18 @@ func (a *nativeApp) storageDetailDownstream(row *nativeStorageRow, rows []native
 				ui.Text("加工").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Width(34), s.TextAlign(s.End))
 			})
 			b.OnClick(func() {
-				a.jumpToCraftItem(craftUse.ID)
+				a.goToStorageOrTarget(craftUse.Name, rows)
 			})
 		}
-		for _, use := range cookUses {
+		for i, use := range cookUses {
 			cook := use
-			c := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 0), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, 1, 0), s.Hover(s.Background(a.pal.hover))).Children(func() {
+			last := i == len(cookUses)-1
+			cookSub := nativeJoin([]string{"烹饪", cook.Food.Category}, " · ")
+			c := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(7, 4), s.Radius(9), s.Background(s.Transparent), s.BorderColor(a.pal.line), s.Align(s.Center), s.Gap(9), s.BorderWidth(0, 0, borderBottom(last), 0), s.Cursor(s.CursorPointer), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))), ui.Animate(buttonPressMotion), s.Pressed(s.Scale(0.992))).Tooltip("在烹饪页查看 " + cook.Food.Name).Children(func() {
 				a.image(nativeDataImagePath(cook.Food.Image), 28, 28, nativeInitial(cook.Food.Name))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Text(cook.Food.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
-					ui.Text("烹饪 · "+cook.Food.Category).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
+					ui.Text(cookSub).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
 				})
 				ui.Text("×"+a.fmtCount(cook.Quantity)).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.NoWrap(true))
 				ui.Text("料理").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true), s.Padding(2, 7), s.Radius(999), s.Background(a.pal.surface))
@@ -874,6 +939,7 @@ func (a *nativeApp) jumpToCraftItem(id string) {
 		a.craft.tier = "全部"
 	}
 	a.craft.selected = id
+	a.craft.revealID = id
 	a.craft.detailOpen.Set(true)
 	a.setPage(nativePageCraft)
 }

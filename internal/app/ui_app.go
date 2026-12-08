@@ -100,6 +100,8 @@ type nativePalette struct {
 	accent     s.Color
 	accentFill s.Color
 	accentSoft s.Color
+	warn       s.Color
+	warnSoft   s.Color
 }
 
 type nativeStorageState struct {
@@ -107,6 +109,7 @@ type nativeStorageState struct {
 	group      string
 	mode       int
 	selected   string
+	revealName string
 	detailOpen *ui.Signal[bool]
 }
 
@@ -117,6 +120,7 @@ type nativeCraftState struct {
 	tierOpen   bool
 	mode       int
 	selected   string
+	revealID   string
 	detailOpen *ui.Signal[bool]
 }
 
@@ -213,6 +217,7 @@ type nativeHomeState struct {
 	sortKey        string
 	sortDesc       bool
 	selected       string
+	revealDishID   string
 	crafts         float64
 	deduct         bool
 	normal         float64
@@ -423,6 +428,8 @@ func nativePaletteFor(dark bool) nativePalette {
 			accent:     s.Hex("#f27b8e"),
 			accentFill: s.Hex("#ae2e43"),
 			accentSoft: s.Hex("#3b242d"),
+			warn:       s.Hex("#e0b072"),
+			warnSoft:   s.Hex("#372a19"),
 		}
 	}
 	return nativePalette{
@@ -436,6 +443,8 @@ func nativePaletteFor(dark bool) nativePalette {
 		accent:     s.Hex("#bd354b"),
 		accentFill: s.Hex("#ae2e43"),
 		accentSoft: s.Hex("#fbeaf0"),
+		warn:       s.Hex("#a5661b"),
+		warnSoft:   s.Hex("#fdf3e3"),
 	}
 }
 

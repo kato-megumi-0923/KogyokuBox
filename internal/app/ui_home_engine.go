@@ -143,7 +143,11 @@ func (a *nativeApp) buildCookIndexes() {
 	}
 	a.homeState.normal = float64(a.settings.NormalPlots)
 	a.homeState.fertile = float64(a.settings.FertilePlots)
-	a.homeState.planHours = 8
+	planHours := a.settings.PlanHours
+	if planHours < 1 || planHours > 48 {
+		planHours = 8
+	}
+	a.homeState.planHours = float64(planHours)
 	a.homeState.crafts = 10
 	a.homeState.deduct = true
 	a.homeState.tier = "全部"
@@ -151,9 +155,9 @@ func (a *nativeApp) buildCookIndexes() {
 	a.homeState.sortDesc = true
 	a.homeState.multiplier = 1.35
 	a.homeState.marketLabel = "今日实价"
-	a.homeState.planUseStock = true
-	a.homeState.planShopSeeds = true
-	a.homeState.planAllowAux = false
+	a.homeState.planUseStock = a.settings.RecUseStock == nil || *a.settings.RecUseStock
+	a.homeState.planShopSeeds = a.settings.RecIncludeDailyShop == nil || *a.settings.RecIncludeDailyShop
+	a.homeState.planAllowAux = a.settings.RecLimitAux != nil && !*a.settings.RecLimitAux
 }
 
 func (a *nativeApp) invalidateCook() {
