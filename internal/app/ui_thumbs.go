@@ -8,6 +8,7 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
+	"sync"
 
 	"kogyokubox/assets"
 
@@ -32,6 +33,7 @@ type thumbEntry struct {
 // Keys include the requested size so a 58px card never pins a 512px detail
 // image, and the LRU budget keeps long scrolling from growing without bound.
 type thumbCache struct {
+	mu       sync.Mutex
 	maxBytes int64
 	used     int64
 	entries  map[thumbKey]*thumbEntry
@@ -48,6 +50,25 @@ func newThumbCache(maxBytes int64) *thumbCache {
 	}
 }
 
+func (t *thumbCache) lookup(key thumbKey) (*ui.Bitmap, bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if entry, ok := t.entries[key]; ok {
+		t.lru.MoveToFront(entry.element)
+		return entry.bitmap, true
+	}
+	if t.failed[key] {
+		return nil, true
+	}
+	return nil, false
+}
+
+func (t *thumbCache) markFailed(key thumbKey) {
+	t.mu.Lock()
+	t.failed[key] = true
+	t.mu.Unlock()
+}
+
 func (t *thumbCache) bitmap(path string, size int) *ui.Bitmap {
 	if path == "" {
 		return nil
@@ -59,21 +80,17 @@ func (t *thumbCache) bitmap(path string, size int) *ui.Bitmap {
 		size = 768
 	}
 	key := thumbKey{Path: path, Size: size}
-	if entry, ok := t.entries[key]; ok {
-		t.lru.MoveToFront(entry.element)
-		return entry.bitmap
-	}
-	if t.failed[key] {
-		return nil
+	if bmp, hit := t.lookup(key); hit {
+		return bmp
 	}
 	raw, err := assets.ReadFile(path)
 	if err != nil {
-		t.failed[key] = true
+		t.markFailed(key)
 		return nil
 	}
 	bitmap, err := ui.DecodeBitmapScaled(raw, size)
 	if err != nil {
-		t.failed[key] = true
+		t.markFailed(key)
 		return nil
 	}
 	return t.store(key, bitmap, size)
@@ -93,21 +110,17 @@ func (t *thumbCache) pixelBitmap(path string, size int) *ui.Bitmap {
 		size = 768
 	}
 	key := thumbKey{Path: path, Size: size, Pixel: true}
-	if entry, ok := t.entries[key]; ok {
-		t.lru.MoveToFront(entry.element)
-		return entry.bitmap
-	}
-	if t.failed[key] {
-		return nil
+	if bmp, hit := t.lookup(key); hit {
+		return bmp
 	}
 	raw, err := assets.ReadFile(path)
 	if err != nil {
-		t.failed[key] = true
+		t.markFailed(key)
 		return nil
 	}
 	src, _, err := image.Decode(bytes.NewReader(raw))
 	if err != nil {
-		t.failed[key] = true
+		t.markFailed(key)
 		return nil
 	}
 	b := src.Bounds()
@@ -150,21 +163,17 @@ func (t *thumbCache) cardArtBitmap(path string, artSize int, pixel bool) *ui.Bit
 	}
 	size := artSize + 24
 	key := thumbKey{Path: path, Size: artSize, Pixel: pixel, Shadow: true}
-	if entry, ok := t.entries[key]; ok {
-		t.lru.MoveToFront(entry.element)
-		return entry.bitmap
-	}
-	if t.failed[key] {
-		return nil
+	if bmp, hit := t.lookup(key); hit {
+		return bmp
 	}
 	raw, err := assets.ReadFile(path)
 	if err != nil {
-		t.failed[key] = true
+		t.markFailed(key)
 		return nil
 	}
 	src, _, err := image.Decode(bytes.NewReader(raw))
 	if err != nil {
-		t.failed[key] = true
+		t.markFailed(key)
 		return nil
 	}
 	b := src.Bounds()
@@ -289,6 +298,12 @@ func boxBlur(src, dst []float32, size, radius int) {
 }
 
 func (t *thumbCache) store(key thumbKey, bitmap *ui.Bitmap, size int) *ui.Bitmap {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if existing, ok := t.entries[key]; ok {
+		t.lru.MoveToFront(existing.element)
+		return existing.bitmap
+	}
 	bytes := int64(size) * int64(size) * 4
 	entry := &thumbEntry{key: key, bitmap: bitmap, bytes: bytes}
 	entry.element = t.lru.PushFront(key)

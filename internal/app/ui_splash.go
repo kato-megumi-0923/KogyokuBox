@@ -1,0 +1,286 @@
+package app
+
+import (
+	"runtime"
+	"sync"
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+// 开屏动画（参考 Cloudy brand.go 的仪式感节奏，专为小玉工具箱定制）：
+// 整窗覆盖但不挡点击（PassThrough），仅在自绘层按时间推进，不重建 UI 树。
+// 0~240ms 狐狸图标弹性弹出 + 标题浮现；停留 920ms；随后 135° 斜向扫光 → 柔光扩散揭幕。
+const (
+	splashTotal    = 2200 * time.Millisecond
+	splashCurveEnd = 1280 * time.Millisecond
+	splashHoldAt   = 240 * time.Millisecond
+	splashHold     = splashTotal - splashCurveEnd
+	splashTileSize = float32(180)
+)
+
+func splashCurveTime(gone time.Duration) time.Duration {
+	switch {
+	case gone <= splashHoldAt:
+		return gone
+	case gone <= splashHoldAt+splashHold:
+		return splashHoldAt
+	default:
+		return gone - splashHold
+	}
+}
+
+func (a *nativeApp) splashOverlay() {
+	if !a.animateLaunch || a.splashDone == nil {
+		return
+	}
+	ui.Dynamic(func() {
+		if a.splashDone.Get() {
+			return
+		}
+		ui.Box().PassThrough(true).Style(
+			s.Position(s.Absolute),
+			s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+			s.ZIndex(999),
+		).Draw(func(p *ui.Painter, r ui.Rect) {
+			if p.ReduceMotion() {
+				a.splashDone.Set(true)
+				return
+			}
+			now := p.Now()
+			if a.splashAt.IsZero() {
+				a.splashAt = now
+			}
+			gone := now.Sub(a.splashAt)
+			if gone >= splashTotal {
+				a.splashDone.Set(true)
+				return
+			}
+			p.AnimationFrame()
+			a.drawSplash(p, r, float32(splashCurveTime(gone).Milliseconds()))
+		})
+	})
+}
+
+func (a *nativeApp) drawSplash(p *ui.Painter, r ui.Rect, t float32) {
+	cx := r.X + r.W/2
+	cy := r.Y + r.H/2
+
+	clamp01 := func(x float32) float32 {
+		if x < 0 {
+			return 0
+		}
+		if x > 1 {
+			return 1
+		}
+		return x
+	}
+	span := func(from, to float32) float32 {
+		return clamp01((t - from) / (to - from))
+	}
+	lerp := func(a, b, k float32) float32 {
+		return a + (b-a)*k
+	}
+	out3 := func(x float32) float32 {
+		y := 1 - x
+		return 1 - y*y*y
+	}
+	inOut3 := func(x float32) float32 {
+		if x < 0.5 {
+			return 4 * x * x * x
+		}
+		y := -2*x + 2
+		return 1 - y*y*y/2
+	}
+	back := func(x float32) float32 {
+		const k = 1.35
+		y := x - 1
+		return 1 + (k+1)*y*y*y + k*y*y
+	}
+
+	// 1. 全屏主题幕布 + 背后绯红暖光晕
+	veil := 1 - out3(span(820, 1220))
+	if veil <= 0 {
+		return
+	}
+	p.Fill(r, a.pal.canvas.Alpha(veil), 0)
+
+	glow := out3(span(0, 300)) * (1 - inOut3(span(620, 1020))) * veil
+	if glow > 0 {
+		gAlpha := float32(0.18)
+		if a.dark {
+			gAlpha = 0.28
+		}
+		core := ui.Rect{X: cx - 68, Y: cy - 68, W: 136, H: 136}
+		p.Shadow(core, 68, 0, 0, 260, 56, a.pal.accent.Alpha(gAlpha*glow))
+	}
+
+	// 2. 圆角图标卡片 + 当前选中的狐狸立绘 + 135° 斜向扫光
+	iconIn := span(0, 240)
+	iconOut := span(720, 1080)
+	iconAlpha := out3(iconIn) * (1 - out3(iconOut))
+	if iconAlpha > 0 {
+		scale := lerp(0.62, 1.0, back(iconIn)) * lerp(1.0, 1.07, out3(iconOut))
+		w := splashTileSize * scale
+		rad := w * 0.27
+		tile := ui.Rect{X: cx - w/2, Y: cy - w/2, W: w, H: w}
+
+		shadowAlpha := float32(0.20)
+		if a.dark {
+			shadowAlpha = 0.42
+		}
+		p.Shadow(tile, rad, 0, 16, 44, 0, a.pal.accent.Mix(s.RGB(20, 16, 22), 0.72).Alpha(shadowAlpha*iconAlpha))
+		p.Fill(tile, a.pal.paper.Alpha(iconAlpha), rad)
+		p.Border(tile, a.pal.accent.Mix(a.pal.line, 0.72).Alpha(iconAlpha), 1, rad)
+
+		if bmp := a.assets.bitmap(a.currentIconPath(), 256); bmp != nil {
+			pad := w * 0.11
+			pic := ui.Rect{X: tile.X + pad, Y: tile.Y + pad, W: w - 2*pad, H: w - 2*pad}
+			p.ImageRegion(bmp, ui.Rect{}, pic, ui.ImageOptions{
+				Tint: s.RGBA(255, 255, 255, iconAlpha),
+			})
+		}
+
+		// 135° 斜向高光扫过图标卡片
+		if g := span(260, 640); g > 0 && g < 1 {
+			at := lerp(-0.28, 1.28, inOut3(g))
+			peak := float32(0.36)
+			if a.dark {
+				peak = 0.24
+			}
+			white := s.RGB(255, 255, 255)
+			p.FillGradient(tile, ui.LinearGradient{
+				Angle: 135,
+				Stops: []ui.GradientStop{
+					{Color: white.Alpha(0), At: at - 0.16},
+					{Color: white.Alpha(peak * iconAlpha), At: at},
+					{Color: white.Alpha(0), At: at + 0.16},
+				},
+			}, rad)
+		}
+	}
+
+	// 3. 揭幕柔光扩散环
+	if ringP := span(740, 1240); ringP > 0 && ringP < 1 {
+		expand := 28 * out3(ringP)
+		half := splashTileSize/2 + expand
+		rad := splashTileSize*0.27 + expand*0.45
+		ringRect := ui.Rect{X: cx - half, Y: cy - half, W: half * 2, H: half * 2}
+		p.Border(ringRect, a.pal.accent.Alpha(0.36*(1-out3(ringP))), 2, rad)
+	}
+}
+
+type splashWarmJob struct {
+	path   string
+	size   int
+	pixel  bool
+	shadow bool
+}
+
+// collectSplashWarmJobs 在主线程收集图鉴、加工、烹饪、仓库四页的首屏缩略图任务，
+// 拷贝成纯值切片供后台 worker 并发解码，避免触碰任何 UI 状态。
+func (a *nativeApp) collectSplashWarmJobs() []splashWarmJob {
+	seen := map[splashWarmJob]bool{}
+	var jobs []splashWarmJob
+	add := func(job splashWarmJob) {
+		if job.path == "" || seen[job] {
+			return
+		}
+		seen[job] = true
+		jobs = append(jobs, job)
+	}
+
+	// 1. 图鉴页（最重：带阴影立绘 126px，最优先预热）
+	if a.catalog != nil {
+		for i := range a.catalog.Items {
+			art, pixel := catalogCardArt(&a.catalog.Items[i], a.settings.PetArtStyle)
+			add(splashWarmJob{path: art, size: 126, pixel: pixel, shadow: true})
+		}
+	}
+
+	// 2. 加工页产物图标
+	if a.crafting != nil {
+		craftSize := 38
+		if a.craft.mode == 1 {
+			craftSize = 26
+		}
+		for i := range a.crafting.Items {
+			add(splashWarmJob{path: nativeDataImagePath(a.crafting.Items[i].Image), size: craftSize, pixel: true})
+		}
+	}
+
+	// 3. 烹饪页料理图标
+	if a.homestead != nil {
+		for i := range a.homestead.Foods {
+			add(splashWarmJob{path: nativeDataImagePath(a.homestead.Foods[i].Image), size: 38, pixel: true})
+		}
+	}
+
+	// 4. 仓库页物品图标
+	if len(a.storageRows) > 0 {
+		storageSize := 38
+		if a.storage.mode == 1 {
+			storageSize = 26
+		}
+		for i := range a.storageRows {
+			add(splashWarmJob{path: a.storageIcon(&a.storageRows[i]), size: storageSize, pixel: true})
+		}
+	}
+	return jobs
+}
+
+// startSplashWarmup 利用开屏动画的 2.2s 窗口期预热烹饪计算缓存与各页缩略图，
+// 切去图鉴、烹饪、加工、仓库时直接命中缓存，避免首次切换卡顿。
+func (a *nativeApp) startSplashWarmup() <-chan struct{} {
+	done := make(chan struct{})
+	if a.assets == nil {
+		close(done)
+		return done
+	}
+	// 先把烹饪收益与种子分析算好写进缓存（纯内存计算，耗时数毫秒）。
+	if a.homestead != nil {
+		_ = a.analyzeCook()
+	}
+	jobs := a.collectSplashWarmJobs()
+	if len(jobs) == 0 {
+		close(done)
+		return done
+	}
+	cache := a.assets
+	workers := runtime.NumCPU() / 2
+	if workers < 2 {
+		workers = 2
+	}
+	if workers > 4 {
+		workers = 4
+	}
+	ch := make(chan splashWarmJob, len(jobs))
+	for _, job := range jobs {
+		ch <- job
+	}
+	close(ch)
+
+	go func() {
+		var wg sync.WaitGroup
+		wg.Add(workers)
+		for i := 0; i < workers; i++ {
+			go func() {
+				defer wg.Done()
+				for job := range ch {
+					switch {
+					case job.shadow:
+						cache.cardArtBitmap(job.path, job.size, job.pixel)
+					case job.pixel:
+						cache.pixelBitmap(job.path, job.size)
+					default:
+						cache.bitmap(job.path, job.size)
+					}
+				}
+			}()
+		}
+		wg.Wait()
+		close(done)
+	}()
+	return done
+}

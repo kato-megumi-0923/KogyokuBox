@@ -49,6 +49,7 @@ func Run() {
 	pinned := readAlwaysOnTop()
 
 	application := newNativeApp(build, pinned)
+	application.animateLaunch = true
 	application.loadLocalData()
 	application.applyThemeSetting()
 
@@ -76,6 +77,7 @@ func Run() {
 		if err := application.applySavedIcon(); err != nil {
 			log.Printf("应用程序图标失败: %v", err)
 		}
+		application.startSplashWarmup()
 		application.initStartupUpdateCheck()
 	})
 

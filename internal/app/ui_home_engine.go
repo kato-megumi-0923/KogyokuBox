@@ -104,21 +104,46 @@ func (a *nativeApp) buildCookIndexes() {
 	if a.homestead == nil {
 		return
 	}
+	nameToIDs := map[string][]string{}
+	addNameID := func(name, id string) {
+		if name == "" || id == "" {
+			return
+		}
+		for _, existing := range nameToIDs[name] {
+			if existing == id {
+				return
+			}
+		}
+		nameToIDs[name] = append(nameToIDs[name], id)
+	}
 	for id := range a.homestead.Items {
 		item := a.homestead.Items[id]
 		copy := item
 		a.cookItems[id] = &copy
+		addNameID(item.Name, id)
 		if item.Group == "seed" {
 			a.cookSeedItem[item.Name] = id
+		}
+		for _, recipe := range item.Recipes {
+			for _, req := range recipe.Required {
+				addNameID(req.Name, req.ID)
+			}
 		}
 	}
 	for i := range a.homestead.Seeds {
 		seed := &a.homestead.Seeds[i]
 		a.cookSeeds[seed.ID] = seed
+		addNameID(seed.Name, seed.ID)
 	}
 	for i := range a.homestead.Foods {
 		food := &a.homestead.Foods[i]
 		a.cookFoods[food.ID] = food
+		addNameID(food.Name, food.ID)
+		for _, recipe := range food.Recipes {
+			for _, req := range recipe.Required {
+				addNameID(req.Name, req.ID)
+			}
+		}
 	}
 	if a.inventory != nil {
 		for _, rows := range [][]nativeInventoryItem{a.inventory.Items, a.inventory.SeedWarehouse} {
@@ -126,16 +151,7 @@ func (a *nativeApp) buildCookIndexes() {
 				if row.Count <= 0 {
 					continue
 				}
-				id := a.cookSeedItem[row.Name]
-				if id == "" {
-					for itemID, item := range a.cookItems {
-						if item.Name == row.Name {
-							id = itemID
-							break
-						}
-					}
-				}
-				if id != "" {
+				for _, id := range nameToIDs[row.Name] {
 					a.cookStock[id] += row.Count
 				}
 			}

@@ -71,3 +71,32 @@ func TestStorageDetailEscapeAndDownstreamTarget(t *testing.T) {
 		t.Fatalf("Escape did not close storage detail: open=%v selected=%q", app.storage.detailOpen.Peek(), app.storage.selected)
 	}
 }
+
+func TestStorageCardShortUsage(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.21", Display: "0.4.21"}, false)
+	app.craftByName = map[string]*nativeCraftItem{
+		"木板": {Name: "木板", Facilities: []string{"木工台"}},
+		"铁锭": {Name: "铁锭", Facilities: []string{"熔炉"}},
+	}
+	app.craftMaterialUses = map[string]int{
+		"木板": 3,
+		"纤维": 4,
+	}
+
+	cases := []struct {
+		name string
+		row  nativeStorageRow
+		want string
+	}{
+		{"加工且被用", nativeStorageRow{Item: nativeInventoryItem{Name: "木板"}, Group: "半成品"}, "木工台 · 3 配方"},
+		{"仅加工产出", nativeStorageRow{Item: nativeInventoryItem{Name: "铁锭"}, Group: "半成品"}, "熔炉产出"},
+		{"加工原料", nativeStorageRow{Item: nativeInventoryItem{Name: "纤维"}, Group: "半成品"}, "用于 4 配方"},
+		{"种子", nativeStorageRow{Item: nativeInventoryItem{Name: "狼椒种子"}, Group: "种子", FromSeed: true}, "家园播种"},
+		{"食材", nativeStorageRow{Item: nativeInventoryItem{Name: "红果"}, Group: "食材"}, "烹饪食材"},
+	}
+	for _, tc := range cases {
+		if got := app.storageCardUsage(&tc.row); got != tc.want {
+			t.Errorf("%s: storageCardUsage() = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

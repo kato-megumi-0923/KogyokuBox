@@ -112,3 +112,89 @@ func TestCookMultText(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeRecipeMaterialAndShortageJump(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{Version: "0.4.21", Display: "0.4.21"}, false)
+	app.loadLocalData()
+
+	// 1. 加工产物优先跳到加工页
+	var craftName string
+	for name := range app.craftByName {
+		craftName = name
+		break
+	}
+	if craftName == "" {
+		t.Fatal("expected crafting items")
+	}
+	tip, jump := app.dishMaterialJump(craftName)
+	if jump == nil || tip == "" {
+		t.Fatalf("expected jump for craft material %q", craftName)
+	}
+	jump()
+	if app.page.Peek() != nativePageCraft || app.craft.selected != app.craftByName[craftName].ID {
+		t.Fatalf("craft jump failed: page=%v selected=%q", app.page.Peek(), app.craft.selected)
+	}
+
+	// 2. 仓库里有但非加工产物的物品跳到仓库页
+	app.storageRows = []nativeStorageRow{
+		{Item: nativeInventoryItem{ID: 999999, Name: "测试辅料红果", Count: 5}, Count: 5, Group: "食材"},
+	}
+	tip, jump = app.dishMaterialJump("测试辅料红果")
+	if jump == nil || tip == "" {
+		t.Fatal("expected jump for storage item")
+	}
+	jump()
+	if app.page.Peek() != nativePageStorage || app.storage.selected != "测试辅料红果" {
+		t.Fatalf("storage jump failed: page=%v selected=%q", app.page.Peek(), app.storage.selected)
+	}
+
+	// 3. 仓库里没有的可种植作物跳到烹饪「作物与种子」页并带入搜索词
+	seeds := app.analyzeCook().Seeds
+	var cropName string
+	for _, seed := range seeds {
+		if seed.Metrics.CropName != "" && app.craftByName[seed.Metrics.CropName] == nil && app.storageRowByName(seed.Metrics.CropName) == nil {
+			cropName = seed.Metrics.CropName
+			break
+		}
+	}
+	if cropName == "" {
+		t.Fatal("expected a non-craft crop seed")
+	}
+	app.setPage(nativePageHome)
+	tip, jump = app.dishMaterialJump(cropName)
+	if jump == nil || tip == "" {
+		t.Fatalf("expected jump for crop %q", cropName)
+	}
+	jump()
+	if app.homeState.tab != 1 || app.homeState.cropQuery != cropName {
+		t.Fatalf("crop jump failed: tab=%d cropQuery=%q", app.homeState.tab, app.homeState.cropQuery)
+	}
+}
+
+func TestCookStockMatchesFoodIngredients(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{Version: "0.4.21", Display: "0.4.21"}, false)
+	app.loadLocalData()
+
+	// 红果(306000)、苦阳果(306002)、汁石(306004) 在 homestead_data.json 中位于 foods 而非 items，
+	// 但被多道料理作为配方材料引用，库存必须能正确写入 cookStock。
+	app.inventory = &nativeInventory{
+		Items: []nativeInventoryItem{
+			{ID: 306000, Name: "红果", Count: 4176},
+			{ID: 306002, Name: "苦阳果", Count: 120},
+			{ID: 306004, Name: "汁石", Count: 50},
+		},
+	}
+	app.buildCookIndexes()
+
+	if got := app.cookStock["306000"]; got != 4176 {
+		t.Fatalf("cookStock[红果 306000] = %v, want 4176", got)
+	}
+	if got := app.cookStock["306002"]; got != 120 {
+		t.Fatalf("cookStock[苦阳果 306002] = %v, want 120", got)
+	}
+	if got := app.cookStock["306004"]; got != 50 {
+		t.Fatalf("cookStock[汁石 306004] = %v, want 50", got)
+	}
+}

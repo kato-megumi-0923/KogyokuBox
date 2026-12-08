@@ -387,7 +387,11 @@ func (a *nativeApp) storageCard(row *nativeStorageRow, width float32) {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
 				ui.Text(a.fmtCount(row.Count)+" 件").Style(s.FontSize(12), s.FontWeight(s.Bold), s.NoWrap(true))
 				ui.Box().Style(s.Grow(1))
-				ui.Text(storageEllipsis(fallback(row.Usage, "—"), width-106, 11)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
+				shortUsage := a.storageCardUsage(row)
+				usageEl := ui.Text(storageEllipsis(shortUsage, width-106, 11)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.NoWrap(true))
+				if row.Usage != "" && row.Usage != "—" {
+					usageEl.Tooltip(row.Usage)
+				}
 			})
 		})
 	})
@@ -1003,4 +1007,37 @@ func fallback(value, other string) string {
 		return other
 	}
 	return value
+}
+
+// storageCardUsage 生成仓库卡片右下角的精简用途短文案，避免长句在窄卡片里被截断成「...」。
+// 完整说明仍保留在列表视图、详情面板与卡片悬停 Tooltip 中。
+func (a *nativeApp) storageCardUsage(row *nativeStorageRow) string {
+	if row == nil {
+		return "—"
+	}
+	if recipe := a.craftByName[row.Item.Name]; recipe != nil {
+		facility := "加工"
+		if len(recipe.Facilities) > 0 && recipe.Facilities[0] != "" {
+			facility = recipe.Facilities[0]
+		}
+		if count := a.craftMaterialUses[row.Item.Name]; count > 0 {
+			return fmt.Sprintf("%s · %d 配方", facility, count)
+		}
+		return facility + "产出"
+	}
+	if count := a.craftMaterialUses[row.Item.Name]; count > 0 {
+		return fmt.Sprintf("用于 %d 配方", count)
+	}
+	if row.FromSeed {
+		return "家园播种"
+	}
+	switch row.Group {
+	case "食材":
+		return "烹饪食材"
+	case "矿产":
+		return "矿产原料"
+	case "星结":
+		return "星结相关"
+	}
+	return fallback(row.Usage, "—")
 }

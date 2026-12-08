@@ -272,6 +272,9 @@ type nativeApp struct {
 	petDetailEnterAlpha float32
 	panelIn             *ui.Animated
 	petCardsIn          *ui.Animated
+	animateLaunch       bool
+	splashAt            time.Time
+	splashDone          *ui.Signal[bool]
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
 	selectOpen          map[string]bool
@@ -382,6 +385,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		rev:          ui.NewSignal(0),
 		settingsTab:  settingsPageData,
 		settingsOpen: ui.NewSignal(false),
+		splashDone:   ui.NewSignal(false),
 		selectOpen:   map[string]bool{},
 		updateOpen:   ui.NewSignal(false),
 		petsState: nativePetsState{
@@ -555,6 +559,7 @@ func (a *nativeApp) view() {
 	// 设置弹窗放在 rev 重建之外：设置页签、搜索和主题切换只重建弹窗内容，
 	// 不再把 Dialog 面板整个换掉重播一次“从齿轮长出”的动画。
 	a.settingsModal()
+	a.splashOverlay()
 }
 
 func (a *nativeApp) mountedDialog(open *ui.Signal[bool], render func(panel ui.Element)) {

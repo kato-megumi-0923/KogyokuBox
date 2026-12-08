@@ -985,7 +985,8 @@ func (a *nativeApp) dishMaterialSection(row *cookFoodRow) {
 					}
 					missing = math.Max(0, need-stock)
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Height(40), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(i == len(plan.Rows)-1), 0)).Children(func() {
+				tip, onJump := a.dishMaterialJump(item.Name)
+				a.dishTableRow(i == len(plan.Rows)-1, tip, onJump, func() {
 					a.dishCell(item.Name, 46, false)
 					a.dishCell(cookFmtQty(need), 18, true)
 					stockText := "—"
@@ -1063,7 +1064,8 @@ func (a *nativeApp) dishShortageSection(row *cookFoodRow) {
 				case "semi":
 					kind = "半成品"
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Height(40), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(i == len(plan.Shortage)-1), 0)).Children(func() {
+				tip, onJump := a.dishMaterialJump(item.Name)
+				a.dishTableRow(i == len(plan.Shortage)-1, tip, onJump, func() {
 					a.dishCell(item.Name, 56, false)
 					a.dishCell(kind, 22, false)
 					a.dishCell(cookFmtQty(item.Qty), 22, true)
@@ -1071,6 +1073,83 @@ func (a *nativeApp) dishShortageSection(row *cookFoodRow) {
 			}
 		})
 	})
+}
+
+func (a *nativeApp) dishTableRow(last bool, tip string, onClick func(), body func()) {
+	baseAttrs := []s.Attr{
+		s.Width(s.Fill), s.Height(40), s.Padding(0), s.Align(s.Center),
+		s.Background(s.Transparent), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(last), 0),
+	}
+	if onClick == nil {
+		ui.Row().Style(baseAttrs...).Children(body)
+		return
+	}
+	baseAttrs = append(baseAttrs,
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.58))),
+		ui.Animate(buttonPressMotion),
+		s.Pressed(s.Scale(0.992)),
+	)
+	btn := ui.ButtonBase().Style(baseAttrs...).Children(body)
+	if tip != "" {
+		btn.Tooltip(tip)
+	}
+	btn.OnClick(onClick)
+}
+
+// dishMaterialJump 为料理详情的配方材料与缺料来源查找可跳转的目标：
+// 优先跳加工产物，其次跳仓库库存，再其次跳烹饪「作物与种子」筛选对应作物，最后回退到其他料理。
+func (a *nativeApp) dishMaterialJump(name string) (string, func()) {
+	if name == "" {
+		return "", nil
+	}
+	if recipe := a.craftByName[name]; recipe != nil {
+		id := recipe.ID
+		return "在加工页查看 " + recipe.Name, func() {
+			a.jumpToCraftItem(id)
+		}
+	}
+	if a.storageRowByName(name) != nil {
+		target := name
+		return "在仓库页查看 " + target, func() {
+			a.openStorageItemByName(target)
+		}
+	}
+	if a.hasCropSeed(name) {
+		target := name
+		return "在作物与种子页查看 " + target, func() {
+			a.openCropByName(target)
+		}
+	}
+	if food := a.foodByName(name); food != nil {
+		id := food.ID
+		return "查看 " + food.Name, func() {
+			a.openDishByID(id)
+		}
+	}
+	return "", nil
+}
+
+func (a *nativeApp) hasCropSeed(name string) bool {
+	if a.homestead == nil || name == "" {
+		return false
+	}
+	for _, seed := range a.analyzeCook().Seeds {
+		if seed.Metrics.CropName == name || seed.Seed.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *nativeApp) openCropByName(name string) {
+	a.innerDirection = -1
+	a.homeState.tab = 1
+	a.homeState.selected = ""
+	a.homeState.cropFilter = 0
+	a.homeState.cropQuery = name
+	a.scrollState("page:home").ScrollTo(0, 0)
+	a.invalidate()
 }
 
 func (a *nativeApp) openDishByID(id string) {

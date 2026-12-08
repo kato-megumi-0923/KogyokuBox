@@ -31,3 +31,60 @@ func TestPanelEnterAnimation(t *testing.T) {
 		t.Fatalf("panel entrance did not settle, value=%v", got)
 	}
 }
+
+func TestLaunchEntranceAnimation(t *testing.T) {
+	app := newNativeApp(buildInfo{Version: "0.4.21", Display: "0.4.21"}, false)
+	app.animateLaunch = true
+	app.loadLocalData()
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+	if app.splashAt.IsZero() {
+		t.Fatal("splash animation did not start on first frame")
+	}
+	if app.splashDone.Peek() {
+		t.Fatal("splash finished immediately on first frame")
+	}
+	// 推进到中段（停留和扫光区间）验证渲染不报错且尚未结束
+	tt.Advance(1400 * time.Millisecond)
+	tt.Frame()
+	if app.splashDone.Peek() {
+		t.Fatal("splash finished too early at 1400ms")
+	}
+	// 推进过总时长，验证开屏自动收尾并卸载
+	tt.Advance(900 * time.Millisecond)
+	tt.Frame()
+	if !app.splashDone.Peek() {
+		t.Fatal("splash did not finish after splashTotal")
+	}
+}
+
+func TestSplashWarmupPopulatesCaches(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{Version: "0.4.21", Display: "0.4.21"}, false)
+	app.loadLocalData()
+
+	start := time.Now()
+	<-app.startSplashWarmup()
+	elapsed := time.Since(start)
+	t.Logf("splash warmup finished in %v", elapsed)
+
+	if app.cookCache == nil {
+		t.Fatal("splash warmup did not populate cookCache")
+	}
+	if app.catalog != nil && len(app.catalog.Items) > 0 {
+		art, pixel := catalogCardArt(&app.catalog.Items[0], app.settings.PetArtStyle)
+		if art != "" {
+			if _, hit := app.assets.lookup(thumbKey{Path: art, Size: 126, Pixel: pixel, Shadow: true}); !hit {
+				t.Fatalf("catalog first card art %q was not warmed", art)
+			}
+		}
+	}
+	if app.crafting != nil && len(app.crafting.Items) > 0 {
+		path := nativeDataImagePath(app.crafting.Items[0].Image)
+		if path != "" {
+			if _, hit := app.assets.lookup(thumbKey{Path: path, Size: 38, Pixel: true}); !hit {
+				t.Fatalf("craft first icon %q was not warmed", path)
+			}
+		}
+	}
+}
