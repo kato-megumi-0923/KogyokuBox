@@ -1,9 +1,13 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -39,7 +43,7 @@ func (a *nativeApp) settingsPluginsPage() {
 	}
 	a.settingsCard(func() {
 		a.settingsRow(true, func() {
-			a.settingsLabel("数据采集插件")
+			a.pluginHeaderButton(digest)
 			ui.Box().Style(s.Grow(1))
 			a.settingsValue(status, false)
 			switch {
@@ -64,6 +68,27 @@ func (a *nativeApp) settingsPluginsPage() {
 				})
 			}
 		})
+		if digest != "" && a.pluginModsOpen {
+			mods := a.loadPetPluginMods(digest)
+			if len(mods) == 0 {
+				a.settingsRow(false, func() {
+					ui.Text("这个包里没有可单独启停的模组").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
+				})
+			}
+			for _, mod := range mods {
+				item := mod
+				a.settingsRow(false, func() {
+					ui.Text(item.Name).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.Padding(4, 0))
+					if item.Version != "" {
+						ui.Text(item.Version).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+					}
+					ui.Box().Style(s.Grow(1))
+					a.optSwitchAction(item.Enabled, func(on bool) {
+						a.setPetPluginModEnabled(digest, item.ID, on)
+					})
+				})
+			}
+		}
 	})
 	message := a.petPluginMessage
 	if message == "" && petPluginReleaseURL == "" {
@@ -115,6 +140,191 @@ func (a *nativeApp) recordPetPluginRead() {
 		return
 	}
 	a.settings = next
+}
+
+// petModInfo 是包内可单独启停的模组。
+type petModInfo struct {
+	ID      string
+	Name    string
+	Version string
+	Enabled bool
+}
+
+// pluginHeaderButton 是插件卡片左侧的标题按钮：点击展开/收起包内模组。
+func (a *nativeApp) pluginHeaderButton(digest string) {
+	caret := "▸"
+	if a.pluginModsOpen {
+		caret = "▾"
+	}
+	b := motionButton().Style(s.Height(30), s.Padding(4, 6), s.Radius(8), s.NoShrink(true),
+		s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover)), s.Gap(6), s.Align(s.Center)).
+		Children(func() {
+			ui.Text("通用插件").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+			ui.Text(caret).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+		})
+	b.Label("展开模组列表")
+	if digest == "" {
+		return
+	}
+	b.OnClick(func() {
+		a.pluginModsOpen = !a.pluginModsOpen
+		a.invalidate()
+	})
+}
+
+// loadPetPluginMods 读取包内模组与各自的启停状态（带缓存，切换后失效）。
+func (a *nativeApp) loadPetPluginMods(digest string) []petModInfo {
+	if a.pluginModsDigest == digest && a.pluginModsReady {
+		return a.pluginModsCache
+	}
+	a.pluginModsCache = readPetPluginMods(digest)
+	a.pluginModsDigest = digest
+	a.pluginModsReady = true
+	return a.pluginModsCache
+}
+
+func readPetPluginMods(digest string) []petModInfo {
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		return nil
+	}
+	runtimeDir := filepath.Join(dir, "runtime")
+	enabled := readEnabledMods(filepath.Join(runtimeDir, "enabled.ini"))
+	entries, err := os.ReadDir(filepath.Join(runtimeDir, "mods"))
+	if err != nil {
+		return nil
+	}
+	var mods []petModInfo
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		ini := readModIni(filepath.Join(runtimeDir, "mods", entry.Name(), "mod.ini"))
+		id := ini["id"]
+		if id == "" {
+			id = entry.Name()
+		}
+		on, ok := enabled[id]
+		if !ok {
+			on = ini["enabled"] == "true" || ini["enabled"] == "1"
+		}
+		mods = append(mods, petModInfo{ID: id, Name: ini["name"], Version: ini["version"], Enabled: on})
+	}
+	// 顺序跟 manifest 的声明一致（采集在前、雷达在后），manifest 没写才按 id 排。
+	order := map[string]int{}
+	if raw, err := os.ReadFile(filepath.Join(dir, "manifest.json")); err == nil {
+		var manifest struct {
+			Mods []string `json:"mods"`
+		}
+		if json.Unmarshal(raw, &manifest) == nil {
+			for i, id := range manifest.Mods {
+				order[id] = i
+			}
+		}
+	}
+	sort.SliceStable(mods, func(i, j int) bool {
+		ai, aok := order[mods[i].ID]
+		bi, bok := order[mods[j].ID]
+		if aok && bok {
+			return ai < bi
+		}
+		if aok != bok {
+			return aok
+		}
+		return mods[i].ID < mods[j].ID
+	})
+	return mods
+}
+
+// setPetPluginModEnabled 改写 enabled.ini；游戏在启动时读取，需重启生效。
+func (a *nativeApp) setPetPluginModEnabled(digest, id string, on bool) {
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		a.petPluginMessage = "无法定位插件目录：" + err.Error()
+		a.invalidate()
+		return
+	}
+	path := filepath.Join(dir, "runtime", "enabled.ini")
+	states := readEnabledMods(path)
+	if states == nil {
+		states = map[string]bool{}
+	}
+	states[id] = on
+	// 未出现过的模组保持默认开，显式写全，避免宿主回落到 mod.ini。
+	for _, mod := range a.pluginModsCache {
+		if _, ok := states[mod.ID]; !ok {
+			states[mod.ID] = mod.Enabled
+		}
+	}
+	var ids []string
+	for key := range states {
+		ids = append(ids, key)
+	}
+	sort.Strings(ids)
+	var b strings.Builder
+	b.WriteString("[mods]\r\n")
+	for _, key := range ids {
+		value := "0"
+		if states[key] {
+			value = "1"
+		}
+		b.WriteString(key + "=" + value + "\r\n")
+	}
+	if err := os.WriteFile(path, []byte(b.String()), 0600); err != nil {
+		a.petPluginMessage = "写入模组开关失败：" + err.Error()
+		a.invalidate()
+		return
+	}
+	a.pluginModsReady = false
+	a.loadPetPluginMods(digest)
+	label := "已关闭"
+	if on {
+		label = "已启用"
+	}
+	a.petPluginMessage = id + " " + label + "，重启游戏后生效。"
+	a.invalidate()
+}
+
+// readEnabledMods 解析 [mods] 段，没有文件时返回 nil。
+func readEnabledMods(path string) map[string]bool {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	states := map[string]bool{}
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
+		if line == "" || strings.HasPrefix(line, "[") || strings.HasPrefix(line, ";") || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		states[strings.TrimSpace(key)] = strings.TrimSpace(value) == "1"
+	}
+	return states
+}
+
+// readModIni 读取 mod.ini 的键值（只取 id/name/version/enabled）。
+func readModIni(path string) map[string]string {
+	values := map[string]string{}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return values
+	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
+		if line == "" || strings.HasPrefix(line, "[") || strings.HasPrefix(line, ";") || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		values[strings.TrimSpace(key)] = strings.TrimSpace(value)
+	}
+	return values
 }
 
 // openPetPluginDir 打开已安装的插件包目录（exe、manifest 和 runtime 都在这里）。

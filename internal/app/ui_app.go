@@ -294,6 +294,10 @@ type nativeApp struct {
 	refreshFade         float32 // 指示器可见度 0..1
 	refreshLoop         bool
 	refreshBusy         bool
+	pluginModsOpen      bool
+	pluginModsReady     bool
+	pluginModsDigest    string
+	pluginModsCache     []petModInfo
 	toastIn             *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
