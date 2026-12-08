@@ -29,7 +29,12 @@ func (a *nativeApp) settingsPluginsPage() {
 				status = "已启用 · 等待运行时"
 			}
 		}
-		status += " · " + manifest.Version
+		// 版本号后面带上安装包的短哈希：同名 0.1.0 覆盖发布时，只有它能区分是哪一版。
+		build := digest
+		if len(build) > 8 {
+			build = build[:8]
+		}
+		status += " · " + manifest.Version + "(" + build + ")"
 	}
 	a.settingsCard(func() {
 		a.settingsRow(true, func() {

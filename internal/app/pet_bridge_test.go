@@ -101,7 +101,12 @@ func TestClearStalePetRuntime(t *testing.T) {
 func TestSettingsPluginsPageShowsLastRead(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	app := newNativeApp(buildInfo{}, false)
-	app.settings.PetPluginPackage = installFakePetPlugin(t)
+	digest := installFakePetPlugin(t)
+	app.settings.PetPluginPackage = digest
+	build := digest
+	if len(build) > 8 {
+		build = build[:8]
+	}
 	app.settings.PetPluginEnabled = true
 	app.settings.PetPluginLastRead = "12-09 01:20"
 	tester := ui.NewTester(func() {
@@ -111,13 +116,13 @@ func TestSettingsPluginsPageShowsLastRead(t *testing.T) {
 		})
 	}, 800, 400)
 	tester.Frame()
-	if !tester.HasExactText("已启用 · 上次采集 12-09 01:20 · 0.1.0") {
+	if !tester.HasExactText("已启用 · 上次采集 12-09 01:20 · 0.1.0(" + build + ")") {
 		t.Fatal("missing last-read status")
 	}
 	app.settings.PetPluginLastRead = ""
 	app.invalidate()
 	tester.Frame()
-	if !tester.HasExactText("已启用 · 等待运行时 · 0.1.0") {
+	if !tester.HasExactText("已启用 · 等待运行时 · 0.1.0(" + build + ")") {
 		t.Fatal("missing waiting-runtime status")
 	}
 }
