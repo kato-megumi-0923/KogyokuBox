@@ -173,16 +173,23 @@ func (a *nativeApp) refreshMyPets() {
 	a.petPluginRefreshing = true
 	a.refreshBusy = true
 	a.startRefreshSpin()
+	started := time.Now()
 	waitBridge := a.petBridge != nil
 	go func() {
 		if waitBridge {
 			a.waitPetBridgeEndpoint(800 * time.Millisecond)
 		}
 		snapshot, err := readPetPluginSnapshot(entry)
+		// 失败往往在毫秒级返回，旋转至少转够 400ms，避免图标只闪一下像是没反应。
+		if elapsed := time.Since(started); elapsed < 400*time.Millisecond {
+			time.Sleep(400*time.Millisecond - elapsed)
+		}
 		a.win.Update(func() {
 			a.petPluginRefreshing = false
 			a.refreshBusy = false
-			a.stopRefreshSpin()
+			// 这里已经在 UI 线程里，直接收尾，不能再嵌套 win.Update。
+			a.spinning = false
+			a.spinAngle.Set(0)
 			if errors.Is(err, errPetPluginWaitingRuntime) {
 				a.loadLocalData()
 				a.startLiveWatcher()

@@ -911,9 +911,7 @@ func (a *nativeApp) stopRefreshSpin() {
 		return
 	}
 	a.spinning = false
-	if a.win != nil {
-		a.win.Update(func() { a.spinAngle.Set(0) })
-	}
+	a.spinAngle.Set(0)
 }
 
 // pinButton 照 main 的 .pin-trigger：未钉住时图钉斜放 -45°、中性色；
