@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"sort"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -25,6 +26,7 @@ type nativeStarState struct {
 	sort    string
 	onlyOne bool
 	open    map[string]bool
+	anim    map[string]*ui.Animated
 	detail  string
 }
 
@@ -36,6 +38,7 @@ func newNativeStarState() nativeStarState {
 			starBucketMid:  true,
 			starBucketNone: false,
 		},
+		anim: map[string]*ui.Animated{},
 	}
 }
 
@@ -233,27 +236,75 @@ func (a *nativeApp) starCheckbox(on *bool) {
 	})
 }
 
+func (a *nativeApp) starGroupAnim(key string, open bool) *ui.Animated {
+	if a.starState.anim == nil {
+		a.starState.anim = map[string]*ui.Animated{}
+	}
+	if anim, ok := a.starState.anim[key]; ok {
+		return anim
+	}
+	initial := float32(0)
+	if open {
+		initial = 1
+	}
+	anim := ui.NewAnimated(initial, ui.Animation{
+		Duration: 240 * time.Millisecond,
+		Ease:     ui.CubicBezier(.22, 1, .36, 1),
+	})
+	a.starState.anim[key] = anim
+	return anim
+}
+
 func (a *nativeApp) starGroup(bucket nativeStarBucket) {
 	open := a.starState.open[bucket.key]
+	anim := a.starGroupAnim(bucket.key, open)
+	fullHeight := float32(len(bucket.items)) * 49
+
 	ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
 		head := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(40), s.Padding(11, 14), s.Gap(8), s.Align(s.Center), s.Justify(s.Start), s.Hover(s.Background(a.pal.surface))).Children(func() {
 			ui.Text(bucket.title).Style(s.FontSize(13), s.FontWeight(s.Bold))
 			ui.Textf("%d 个物种", len(bucket.items)).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+			ui.Box().Style(s.Grow(1))
+			ui.Box().Style(
+				s.Width(6), s.Height(6), s.Margin(0, 4, 0, 0),
+				s.BorderWidth(0, 1.5, 1.5, 0), s.BorderColor(a.pal.muted),
+				s.Dynamic(func() s.Attr {
+					// 收起 -45°（指向右），展开 45°（指向下）
+					return s.Rotate(-45 + 90*anim.Get())
+				}),
+			)
 		})
 		head.OnClick(func() {
-			a.starState.open[bucket.key] = !open
-			a.invalidate()
-		})
-		if !open {
-			return
-		}
-		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
-		for i, gap := range bucket.items {
-			if i > 0 {
-				ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
+			next := !a.starState.open[bucket.key]
+			a.starState.open[bucket.key] = next
+			if next {
+				anim.Set(1)
+			} else {
+				anim.Set(0)
 			}
-			a.starRow(gap)
-		}
+		})
+		ui.Box().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.Dynamic(func() s.Attr {
+			p := anim.Get()
+			if p >= 0.999 {
+				return s.Of()
+			}
+			return s.Of(s.MaxHeight(fullHeight*p), s.Opacity(0.25+0.75*p))
+		})).Children(func() {
+			ui.DynamicOn(func() bool { return anim.Get() > 0.001 }, func(visible bool) {
+				if !visible {
+					return
+				}
+				ui.Column().Style(s.Width(s.Fill)).Children(func() {
+					ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
+					for i, gap := range bucket.items {
+						if i > 0 {
+							ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
+						}
+						a.starRow(gap)
+					}
+				})
+			})
+		})
 	})
 }
 

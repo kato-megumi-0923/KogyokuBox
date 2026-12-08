@@ -373,7 +373,7 @@ func (a *nativeApp) petsPage() {
 			ui.Row().Style(s.Width(s.Fill), s.Height(36), s.Align(s.Center), s.Gap(12)).Children(func() {
 				ui.Dynamic(func() {
 					activeTab := tabSig.Get()
-					a.catalogSegmented(activeTab, []catalogSegment{{Label: "仓库"}, {Label: "星结补漏"}}, func(index int) {
+					a.catalogSegmented(activeTab, []catalogSegment{{Label: "小屋"}, {Label: "星结补漏"}}, func(index int) {
 						if index == activeTab {
 							return
 						}

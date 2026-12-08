@@ -1,6 +1,11 @@
 package app
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
 
 func starTestApp() *nativeApp {
 	app := newNativeApp(buildInfo{}, false)
@@ -69,5 +74,44 @@ func TestStarSortByNameAndNumber(t *testing.T) {
 	byNumber := app.sortedStarGaps(app.starGaps())
 	if byNumber[0].item.Number != "2" || byNumber[3].item.Number != "5" {
 		t.Fatalf("按编号排序不对：%s … %s", byNumber[0].item.Number, byNumber[3].item.Number)
+	}
+}
+
+func TestStarGroupToggleAnimation(t *testing.T) {
+	app := starTestApp()
+	app.petsState.tab = 1
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+
+	anim := app.starState.anim[starBucketNone]
+	if anim == nil {
+		t.Fatal("star bucket animation was not initialized")
+	}
+	if got := anim.Get(); got != 0 {
+		t.Fatalf("collapsed bucket starts at %v, want 0", got)
+	}
+
+	if err := tt.Click("差 5 只（还没星结过）"); err != nil {
+		t.Fatalf("click collapsed star group: %v", err)
+	}
+	tt.Advance(100 * time.Millisecond)
+	if got := anim.Get(); got <= 0 || got >= 1 {
+		t.Fatalf("expand animation is not in flight halfway, value=%v", got)
+	}
+	tt.Advance(200 * time.Millisecond)
+	if got := anim.Get(); got != 1 {
+		t.Fatalf("expand animation did not settle at 1, value=%v", got)
+	}
+
+	if err := tt.Click("差 5 只（还没星结过）"); err != nil {
+		t.Fatalf("click expanded star group: %v", err)
+	}
+	tt.Advance(100 * time.Millisecond)
+	if got := anim.Get(); got <= 0 || got >= 1 {
+		t.Fatalf("collapse animation is not in flight halfway, value=%v", got)
+	}
+	tt.Advance(200 * time.Millisecond)
+	if got := anim.Get(); got != 0 {
+		t.Fatalf("collapse animation did not settle at 0, value=%v", got)
 	}
 }
