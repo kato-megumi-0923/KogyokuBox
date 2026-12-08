@@ -180,16 +180,14 @@ func (a *nativeApp) refreshMyPets() {
 			a.waitPetBridgeEndpoint(800 * time.Millisecond)
 		}
 		snapshot, err := readPetPluginSnapshot(entry)
-		// 失败往往在毫秒级返回，旋转至少转够 400ms，避免图标只闪一下像是没反应。
-		if elapsed := time.Since(started); elapsed < 400*time.Millisecond {
-			time.Sleep(400*time.Millisecond - elapsed)
+		// 失败往往在毫秒级返回：至少转满一圈，避免图标只闪一下像是没反应。
+		if elapsed := time.Since(started); elapsed < spinMinimum {
+			time.Sleep(spinMinimum - elapsed)
 		}
 		a.win.Update(func() {
 			a.petPluginRefreshing = false
 			a.refreshBusy = false
-			// 这里已经在 UI 线程里，直接收尾，不能再嵌套 win.Update。
-			a.spinning = false
-			a.spinAngle.Set(0)
+			a.stopRefreshSpin()
 			if errors.Is(err, errPetPluginWaitingRuntime) {
 				a.loadLocalData()
 				a.startLiveWatcher()
@@ -212,7 +210,6 @@ func (a *nativeApp) refreshMyPets() {
 			a.recordPetPluginRead()
 			a.stopLiveWatcher()
 			a.refreshPetSnapshot()
-			a.flashRefresh("ok")
 		})
 	}()
 }

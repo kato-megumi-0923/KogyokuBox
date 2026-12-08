@@ -288,7 +288,9 @@ type nativeApp struct {
 	toastText           string
 	toastHint           string
 	toastSeq            int
-	spinAngle           *ui.Signal[float32]
+	spinT               float32
+	spinFade            float32
+	spinStop            bool
 	spinning            bool
 	refreshBusy         bool
 	refreshFlash        string
@@ -410,7 +412,6 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		build:        build,
 		pinned:       pinned,
 		assets:       newThumbCache(128 << 20),
-		spinAngle:    ui.NewSignal(float32(0)),
 		page:         ui.NewSignal(nativePagePets),
 		rev:          ui.NewSignal(0),
 		settingsTab:  settingsPageData,
@@ -830,25 +831,152 @@ func parseNativePageKey(name string) (nativePage, bool) {
 	return nativePagePets, false
 }
 
-// refreshButton 是右上角的通用刷新：只有图标，刷新时持续旋转，完成后停下。
+// spinMinimum 是五点环至少展示的时长：周期 2.6s 的一半，每点正好走完 360°。
+const spinMinimum = 1300 * time.Millisecond
+
+// refreshButton 是右上角的通用刷新：空闲显示箭头，刷新中交叉淡入 5 点环。
 func (a *nativeApp) refreshButton() {
 	color := a.pal.muted
-	switch {
-	case a.refreshBusy:
-		color = a.pal.accent
-	case a.refreshFlash == "ok":
-		color = s.Hex("#3f8a63")
-	case a.refreshFlash == "fail":
+	if a.refreshFlash == "fail" {
 		color = s.Hex("#c0492f")
 	}
 	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
-		ui.Icon(iconRefresh).Style(s.Width(17), s.Height(17), s.TextColor(color), s.Rotate(a.spinAngle.Get()))
+		ui.Box().Style(s.Width(36), s.Height(36)).Children(func() {
+			fade := a.spinFade
+			if fade < 1 {
+				ui.Icon(iconRefresh).Style(
+					s.Position(s.Absolute), s.Left(9.5), s.Top(9.5),
+					s.Width(17), s.Height(17), s.TextColor(color), s.Opacity(1-fade))
+			}
+			if fade > 0 {
+				a.spinnerDots(color, fade)
+			}
+		})
 	})
 	b.Label("刷新数据")
 	b.OnClick(a.refreshData)
 }
 
-// flashRefresh 用图标短暂变色表示结果：成功偏绿、失败偏红，之后回到中性色。
+// spinnerDots 画 Windows ProgressRing 那套五点：等距起步、同一缓动加 0.1s 相位差，
+// 慢速段挤在一起、快速段拉开；首尾各 6% 做淡入淡出，避免接缝。
+func (a *nativeApp) spinnerDots(color s.Color, fade float32) {
+	const (
+		cycle  = 2.6
+		radius = 12.5
+		dot    = 4.0
+		center = 18.0
+	)
+	for i := 0; i < 5; i++ {
+		local := math.Mod(float64(a.spinT)-float64(i)*0.1, cycle)
+		if local < 0 {
+			local += cycle
+		}
+		p := local / cycle
+		angle := float64(easeSpinner(float32(p)))*720 + float64(i)*72
+		rad := angle * math.Pi / 180
+		x := center + radius*math.Sin(rad)
+		y := center - radius*math.Cos(rad)
+		opacity := fade
+		switch {
+		case p < 0.06:
+			opacity *= float32(p / 0.06)
+		case p > 0.94:
+			opacity *= float32((1 - p) / 0.06)
+		}
+		ui.Box().Style(
+			s.Position(s.Absolute), s.Left(float32(x-dot/2)), s.Top(float32(y-dot/2)),
+			s.Width(dot), s.Height(dot), s.Radius(999),
+			s.Background(color), s.Opacity(opacity),
+		)
+	}
+}
+
+// easeSpinner 求 cubic-bezier(.45,.05,.55,.95) 在 x 处的 y：慢 → 快 → 慢。
+func easeSpinner(x float32) float32 {
+	curve := func(t, c1, c2 float32) float32 {
+		u := 1 - t
+		return 3*u*u*t*c1 + 3*u*t*t*c2 + t*t*t
+	}
+	slope := func(t, c1, c2 float32) float32 {
+		u := 1 - t
+		return 3*u*u*c1 + 6*u*t*(c2-c1) + 3*t*t*(1-c2)
+	}
+	t := x
+	for i := 0; i < 8; i++ {
+		d := slope(t, 0.45, 0.55)
+		if d == 0 {
+			break
+		}
+		t -= (curve(t, 0.45, 0.55) - x) / d
+		t = clampSpinner(t)
+	}
+	return curve(t, 0.05, 0.95)
+}
+
+func clampSpinner(v float32) float32 {
+	if v < 0 {
+		return 0
+	}
+	if v > 1 {
+		return 1
+	}
+	return v
+}
+
+// startRefreshSpin 开始五点环并淡入；停止时先淡出再收尾。
+func (a *nativeApp) startRefreshSpin() {
+	if a.win == nil {
+		return
+	}
+	a.spinT = 0
+	a.spinFade = 0
+	a.spinStop = false
+	if a.spinning {
+		return
+	}
+	a.spinning = true
+	go func() {
+		last := time.Now()
+		for {
+			time.Sleep(16 * time.Millisecond)
+			now := time.Now()
+			dt := float32(now.Sub(last).Seconds())
+			last = now
+			stop := a.spinStop
+			t := a.spinT + dt
+			fade := a.spinFade
+			if stop {
+				fade -= dt / 0.09
+				if fade < 0 {
+					fade = 0
+				}
+			} else {
+				fade += dt / 0.09
+				if fade > 1 {
+					fade = 1
+				}
+			}
+			a.win.Update(func() {
+				a.spinT = t
+				a.spinFade = fade
+				if stop && fade <= 0 {
+					a.spinning = false
+					a.spinStop = false
+					a.spinT = 0
+				}
+			})
+			if stop && fade <= 0 {
+				return
+			}
+		}
+	}()
+}
+
+func (a *nativeApp) stopRefreshSpin() {
+	a.spinStop = true
+}
+
+// flashRefresh 只在失败时染色；成功保持中性灰。
 func (a *nativeApp) flashRefresh(state string) {
 	a.refreshFlash = state
 	a.flashSeq++
@@ -881,37 +1009,6 @@ func (a *nativeApp) refreshData() {
 	a.startLiveWatcher()
 	a.refreshBusy = false
 	a.stopRefreshSpin()
-	a.flashRefresh("ok")
-}
-
-// startRefreshSpin 在刷新期间逐帧推动图标角度；停下时归零。
-func (a *nativeApp) startRefreshSpin() {
-	if a.spinning || a.win == nil {
-		return
-	}
-	a.spinning = true
-	a.spinAngle.Set(0)
-	go func() {
-		for a.spinning {
-			a.win.Update(func() {
-				if !a.spinning {
-					return
-				}
-				a.spinAngle.Update(func(v float32) float32 {
-					return float32(math.Mod(float64(v+18), 360))
-				})
-			})
-			time.Sleep(16 * time.Millisecond)
-		}
-	}()
-}
-
-func (a *nativeApp) stopRefreshSpin() {
-	if !a.spinning {
-		return
-	}
-	a.spinning = false
-	a.spinAngle.Set(0)
 }
 
 // pinButton 照 main 的 .pin-trigger：未钉住时图钉斜放 -45°、中性色；
