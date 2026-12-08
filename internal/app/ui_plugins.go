@@ -3,6 +3,8 @@ package app
 import (
 	"errors"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -49,6 +51,7 @@ func (a *nativeApp) settingsPluginsPage() {
 			case digest == "":
 				a.settingsAction("安装", a.installPetPlugin)
 			default:
+				a.settingsIconAction(iconFolder, "打开插件目录", func() { a.openPetPluginDir(digest) })
 				if a.settings.PetPluginEnabled {
 					a.settingsAction("停用", func() { a.savePetPlugin(digest, false) })
 				} else if err == nil {
@@ -113,6 +116,27 @@ func (a *nativeApp) recordPetPluginRead() {
 		return
 	}
 	a.settings = next
+}
+
+// openPetPluginDir 优先打开日志目录，方便按日志定位问题。
+func (a *nativeApp) openPetPluginDir(digest string) {
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		a.petPluginMessage = "无法定位插件目录：" + err.Error()
+		a.invalidate()
+		return
+	}
+	for _, sub := range []string{filepath.Join("runtime", "logs"), "runtime", ""} {
+		path := filepath.Join(dir, sub)
+		if info, statErr := os.Stat(path); statErr == nil && info.IsDir() {
+			dir = path
+			break
+		}
+	}
+	if err := exec.Command("explorer.exe", dir).Start(); err != nil {
+		a.petPluginMessage = "打开插件目录失败：" + err.Error()
+		a.invalidate()
+	}
 }
 
 func (a *nativeApp) installPetPlugin() {

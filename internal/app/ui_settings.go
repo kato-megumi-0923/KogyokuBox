@@ -402,6 +402,20 @@ func (a *nativeApp) settingsAction(label string, action func()) {
 	}
 }
 
+// settingsIconAction 是设置行里的纯图标按钮，尺寸和文字动作对齐。
+func (a *nativeApp) settingsIconAction(icon *ui.SVG, label string, action func()) {
+	b := motionButton().Style(mygostyle.Width(30), mygostyle.Height(30), mygostyle.Radius(8), mygostyle.NoShrink(true),
+		mygostyle.Background(mygostyle.Transparent), mygostyle.Hover(mygostyle.Background(a.pal.hover)),
+		mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).
+		Children(func() {
+			ui.Icon(icon).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(a.pal.accent))
+		})
+	b.Label(label)
+	if action != nil {
+		b.OnClick(action)
+	}
+}
+
 func (a *nativeApp) settingsInlineRow(first bool, label, value string, accent bool, actionLabel string, action func()) {
 	a.settingsRow(first, func() {
 		a.settingsLabel(label)
