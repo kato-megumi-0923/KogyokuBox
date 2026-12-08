@@ -181,7 +181,7 @@ func (a *nativeApp) refreshMyPets() {
 			if errors.Is(err, errPetPluginWaitingRuntime) {
 				a.loadLocalData()
 				a.startLiveWatcher()
-				a.showToast("等待游戏采集组件，已按原方式刷新 JSON")
+				a.showToast("游戏里还没连上采集组件，已回退本地 JSON")
 				return
 			}
 			if err != nil {

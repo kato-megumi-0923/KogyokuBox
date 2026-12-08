@@ -285,6 +285,7 @@ type nativeApp struct {
 	iconEggCount        int
 	iconEggLastAt       time.Time
 	toastText           string
+	toastHint           string
 	toastSeq            int
 	toastIn             *ui.Animated
 	petsHouseDirNow     int

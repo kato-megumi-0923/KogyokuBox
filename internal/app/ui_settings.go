@@ -651,7 +651,13 @@ func (a *nativeApp) applySavedIcon() error {
 }
 
 func (a *nativeApp) showToast(message string) {
+	a.showToastWithHint(message, "")
+}
+
+// showToastWithHint 的提示行只给彩蛋用；普通提示不该带"连点 5 次"这类说明。
+func (a *nativeApp) showToastWithHint(message, hint string) {
 	a.toastText = message
+	a.toastHint = hint
 	a.toastSeq++
 	seq := a.toastSeq
 	if a.toastIn != nil {
@@ -680,6 +686,7 @@ func (a *nativeApp) showToast(message string) {
 				})
 			} else {
 				a.toastText = ""
+				a.toastHint = ""
 				a.invalidate()
 			}
 		})
@@ -745,11 +752,9 @@ func (a *nativeApp) toastOverlay() {
 							}
 						})
 						ui.Text(a.toastText).Style(mygostyle.FontSize(14.5), mygostyle.FontWeight(mygostyle.Bold), mygostyle.TextColor(a.pal.ink), mygostyle.NoWrap(true))
-						sub := "再次连点 5 次可切回像素风"
-						if a.settings.IconPixel {
-							sub = "再次连点 5 次可切回高清"
+						if a.toastHint != "" {
+							ui.Text(a.toastHint).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(a.pal.muted), mygostyle.NoWrap(true))
 						}
-						ui.Text(sub).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(a.pal.muted), mygostyle.NoWrap(true))
 					})
 				})
 			})
@@ -819,7 +824,11 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 						a.settingsError = "应用图标失败：" + err.Error()
 					}
 					if toastMsg != "" {
-						a.showToast(toastMsg)
+						hint := "再次连点 5 次可切回高清"
+						if next.IconPixel {
+							hint = "再次连点 5 次可切回像素风"
+						}
+						a.showToastWithHint(toastMsg, hint)
 						return
 					}
 					a.invalidate()
