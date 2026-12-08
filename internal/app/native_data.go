@@ -819,6 +819,14 @@ func (a *nativeApp) loadLocalData() {
 	keepInventory, keepInventoryErr := a.inventory, a.inventoryErr
 	a.petPluginSnapshot = false
 	a.settings, _ = (SettingsService{}).Load()
+	// 插件启用时优先用上次成功的采集快照：游戏没开或刚重启，也不该退回更旧的本地 JSON。
+	var pluginCache *petPluginSnapshot
+	var pluginCacheAt time.Time
+	if a.settings.PetPluginEnabled && !keepPlugin {
+		if snapshot, savedAt, ok := readPetPluginCache(); ok {
+			pluginCache, pluginCacheAt = snapshot, savedAt
+		}
+	}
 	if page, ok := parseNativePageKey(a.settings.LastPage); ok {
 		a.page.Set(page)
 	}
@@ -836,6 +844,8 @@ func (a *nativeApp) loadLocalData() {
 	}
 	if keepPlugin && keepInventory != nil {
 		a.inventory, a.inventoryErr = keepInventory, keepInventoryErr
+	} else if pluginCache != nil && pluginCache.Inventory != nil {
+		a.inventory, a.inventoryErr = pluginCache.Inventory, nil
 	}
 	a.syncCookPlotsFromInventory()
 	a.crafting, a.craftingErr = loadNativeCrafting()
@@ -901,8 +911,16 @@ func (a *nativeApp) loadLocalData() {
 	}
 	if keepPlugin && keepPets != nil {
 		a.pets, a.petsErr = keepPets, keepPetsErr
+	} else if pluginCache != nil && pluginCache.Pets != nil {
+		a.pets, a.petsErr = pluginCache.Pets, nil
+		a.petSourceUpdated = ""
+		if pluginCacheAt.IsZero() {
+			a.petPluginCachedAt = "上次采集"
+		} else {
+			a.petPluginCachedAt = pluginCacheAt.Format("01-02 15:04")
+		}
 	}
-	a.petPluginSnapshot = keepPlugin
+	a.petPluginSnapshot = keepPlugin || pluginCache != nil
 	a.buildCraftLookups()
 	a.buildStorageRows()
 	a.buildStorageGroups()

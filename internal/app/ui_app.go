@@ -313,6 +313,7 @@ type nativeApp struct {
 	petPluginBusy       bool
 	petPluginRefreshing bool
 	petPluginSnapshot   bool
+	petPluginCachedAt   string
 	petPluginMessage    string
 	petBridge           *exec.Cmd
 	petBridgeInput      io.WriteCloser

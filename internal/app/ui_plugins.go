@@ -403,6 +403,8 @@ func (a *nativeApp) refreshMyPets() {
 				a.buildStorageGroups()
 			}
 			a.petPluginSnapshot = true
+			a.petPluginCachedAt = ""
+			_ = writePetPluginCache(snapshot, time.Now())
 			a.recordPetPluginRead()
 			a.stopLiveWatcher()
 			a.refreshPetSnapshot()

@@ -280,6 +280,9 @@ func checkPluginBinary(payload []byte) error {
 type petPluginSnapshot struct {
 	Pets      *nativePetExport
 	Inventory *nativeInventory
+	// 原始载荷保留下来，写缓存时原样落盘，重启后按同一套解析读回。
+	PetsRaw      json.RawMessage
+	InventoryRaw json.RawMessage
 }
 
 func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
@@ -322,14 +325,81 @@ func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	snapshot := &petPluginSnapshot{Pets: pets}
+	snapshot := &petPluginSnapshot{Pets: pets, PetsRaw: response.Pets}
 	// 家园/道具是附带载荷：解析失败不影响奇波刷新。
 	if len(response.Inventory) > 0 && response.Inventory[0] == '{' {
 		if inventory, invErr := parseNativeInventoryRaw(response.Inventory); invErr == nil {
 			snapshot.Inventory = inventory
+			snapshot.InventoryRaw = response.Inventory
 		}
 	}
 	return snapshot, nil
+}
+
+// petPluginCachePath 是上次成功采集的快照，小玉重启后先用它，避免退回更旧的本地 JSON。
+func petPluginCachePath() (string, error) {
+	root := configRoot()
+	if root == "" {
+		return "", errors.New("无法定位本机数据目录")
+	}
+	return filepath.Join(root, "plugins", "pets", "snapshot.json"), nil
+}
+
+type petPluginCacheFile struct {
+	SavedAt   string          `json:"saved_at"`
+	Pets      json.RawMessage `json:"pets_export"`
+	Inventory json.RawMessage `json:"inventory,omitempty"`
+}
+
+func writePetPluginCache(snapshot *petPluginSnapshot, savedAt time.Time) error {
+	path, err := petPluginCachePath()
+	if err != nil {
+		return err
+	}
+	if len(snapshot.PetsRaw) == 0 {
+		return errors.New("快照为空")
+	}
+	payload, err := json.Marshal(petPluginCacheFile{
+		SavedAt:   savedAt.Format(time.RFC3339),
+		Pets:      snapshot.PetsRaw,
+		Inventory: snapshot.InventoryRaw,
+	})
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return err
+	}
+	return os.WriteFile(path, payload, 0600)
+}
+
+// readPetPluginCache 读取上次的插件快照；文件不存在或内容失效时返回 false。
+func readPetPluginCache() (*petPluginSnapshot, time.Time, bool) {
+	path, err := petPluginCachePath()
+	if err != nil {
+		return nil, time.Time{}, false
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil || len(raw) > 32<<20 {
+		return nil, time.Time{}, false
+	}
+	var file petPluginCacheFile
+	if json.Unmarshal(raw, &file) != nil || len(file.Pets) == 0 || file.Pets[0] != '{' {
+		return nil, time.Time{}, false
+	}
+	pets, err := parseNativePetsRaw(file.Pets)
+	if err != nil {
+		return nil, time.Time{}, false
+	}
+	snapshot := &petPluginSnapshot{Pets: pets, PetsRaw: file.Pets}
+	if len(file.Inventory) > 0 && file.Inventory[0] == '{' {
+		if inventory, invErr := parseNativeInventoryRaw(file.Inventory); invErr == nil {
+			snapshot.Inventory = inventory
+			snapshot.InventoryRaw = file.Inventory
+		}
+	}
+	savedAt, _ := time.Parse(time.RFC3339, file.SavedAt)
+	return snapshot, savedAt, true
 }
 
 type petPluginOutput struct{ bytes.Buffer }
