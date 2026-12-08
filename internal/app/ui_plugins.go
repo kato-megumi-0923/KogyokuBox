@@ -236,7 +236,7 @@ func readPetPluginMods(digest string) []petModInfo {
 	return mods
 }
 
-// setPetPluginModEnabled 改写 enabled.ini；游戏在启动时读取，需重启生效。
+// setPetPluginModEnabled 改写 enabled.ini；运行时每 0.5 秒重读，游戏内即时启停。
 func (a *nativeApp) setPetPluginModEnabled(digest, id string, on bool) {
 	dir, err := petPluginPackageDir(configRoot(), digest)
 	if err != nil {
@@ -281,7 +281,8 @@ func (a *nativeApp) setPetPluginModEnabled(digest, id string, on bool) {
 	if on {
 		label = "已启用"
 	}
-	a.petPluginMessage = id + " " + label + "，重启游戏后生效。"
+	// 运行时每 0.5 秒重读 enabled.ini 并做差量启停，不用重启游戏。
+	a.petPluginMessage = id + " " + label + "，约 0.5 秒内生效。"
 	a.invalidate()
 }
 
