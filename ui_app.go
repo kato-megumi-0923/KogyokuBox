@@ -659,8 +659,8 @@ func (a *nativeApp) setPage(page nativePage) {
 }
 
 func (a *nativeApp) detailCloseButton(action func()) {
-	b := closeButton().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
-		ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
+	b := closeButton().Label("关闭").Style(s.Width(28), s.Height(28), s.Radius(14), s.Background(s.RGBA(128, 128, 128, 0.09)), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.RGBA(128, 128, 128, 0.16)))).Children(func() {
+		ui.Icon(iconClose).Style(s.Width(15), s.Height(15), s.TextColor(a.pal.muted))
 	})
 	b.OnClick(func() {
 		action()

@@ -679,10 +679,7 @@ func (a *nativeApp) dishPanel(row *cookFoodRow, width, maxHeight float32) {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text("料理详情").Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			ui.Box().Style(s.Grow(1))
-			b := closeButton().Style(s.Padding(3, 9), s.Radius(9), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Background(a.pal.paper), s.Hover(s.BorderColor(a.pal.accent))).Children(func() {
-				ui.Text("×").Style(s.FontSize(16), s.LineHeight(1), s.TextColor(a.pal.muted))
-			})
-			b.OnClick(func() {
+			a.detailCloseButton(func() {
 				a.homeState.selected = ""
 				a.invalidate()
 			})
