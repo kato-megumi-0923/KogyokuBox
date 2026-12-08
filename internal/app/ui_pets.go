@@ -520,7 +520,6 @@ func (a *nativeApp) petsToolbar() {
 			}
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 				a.petLiveButton()
-				a.petToolButton("刷新", false, a.refreshMyPets)
 			})
 		})
 		a.petFilterChips()

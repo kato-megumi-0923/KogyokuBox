@@ -4,6 +4,7 @@ import (
 	"image"
 	"io"
 	"log"
+	"math"
 	"os/exec"
 	"strings"
 	"time"
@@ -287,6 +288,11 @@ type nativeApp struct {
 	toastText           string
 	toastHint           string
 	toastSeq            int
+	spinAngle           *ui.Signal[float32]
+	spinning            bool
+	refreshBusy         bool
+	refreshFlash        string
+	flashSeq            int
 	toastIn             *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
@@ -394,6 +400,7 @@ var (
 	iconMinimize = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 12h12"/></svg>`))
 	iconMaximize = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>`))
 	iconRestore  = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="8.5" width="10" height="10" rx="1.4"/><path d="M8.5 8.5V7a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 18.5 7v7a1.5 1.5 0 0 1-1.5 1.5h-1.5"/></svg>`))
+	iconRefresh  = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`))
 	iconClose    = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg>`))
 	iconLock     = ui.MustParseSVG([]byte(`<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M8 1C9.65685 1 11 2.34315 11 4V6C12.1046 6 13 6.89543 13 8V13C13 14.1046 12.1046 15 11 15H5C3.89543 15 3 14.1046 3 13V8C3 6.89543 3.89543 6 5 6V4C5 2.34315 6.34315 1 8 1ZM8 9.5C7.44772 9.5 7 9.94772 7 10.5C7 11.0523 7.44772 11.5 8 11.5C8.55228 11.5 9 11.0523 9 10.5C9 9.94772 8.55228 9.5 8 9.5ZM8 2C6.89543 2 6 2.89543 6 4V6H10V4C10 2.89543 9.10457 2 8 2Z"/></svg>`))
 )
@@ -403,6 +410,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		build:        build,
 		pinned:       pinned,
 		assets:       newThumbCache(128 << 20),
+		spinAngle:    ui.NewSignal(float32(0)),
 		page:         ui.NewSignal(nativePagePets),
 		rev:          ui.NewSignal(0),
 		settingsTab:  settingsPageData,
@@ -738,6 +746,7 @@ func (a *nativeApp) topBar() {
 		})
 		ui.Box().Style(s.Grow(1))
 		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
+			a.refreshButton()
 			a.pinButton()
 			a.settingsAnchor = a.settingsButton()
 			ui.Box().Style(s.Width(1), s.Height(22), s.Background(a.pal.line), s.Margin(6, 8, 6, 4))
@@ -819,6 +828,92 @@ func parseNativePageKey(name string) (nativePage, bool) {
 		return nativePageStorage, true
 	}
 	return nativePagePets, false
+}
+
+// refreshButton 是右上角的通用刷新：只有图标，刷新时持续旋转，完成后停下。
+func (a *nativeApp) refreshButton() {
+	color := a.pal.muted
+	switch {
+	case a.refreshBusy:
+		color = a.pal.accent
+	case a.refreshFlash == "ok":
+		color = s.Hex("#3f8a63")
+	case a.refreshFlash == "fail":
+		color = s.Hex("#c0492f")
+	}
+	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+		ui.Icon(iconRefresh).Style(s.Width(17), s.Height(17), s.TextColor(color), s.Rotate(a.spinAngle.Get()))
+	})
+	b.Label("刷新数据")
+	b.OnClick(a.refreshData)
+}
+
+// flashRefresh 用图标短暂变色表示结果：成功偏绿、失败偏红，之后回到中性色。
+func (a *nativeApp) flashRefresh(state string) {
+	a.refreshFlash = state
+	a.flashSeq++
+	seq := a.flashSeq
+	time.AfterFunc(1400*time.Millisecond, func() {
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			if a.flashSeq != seq {
+				return
+			}
+			a.refreshFlash = ""
+		})
+	})
+}
+
+// refreshData 按当前数据源刷新：插件启用时走游戏采集，否则重读本地 JSON。
+func (a *nativeApp) refreshData() {
+	if a.refreshBusy || a.petPluginRefreshing {
+		return
+	}
+	if a.settings.PetPluginEnabled {
+		a.refreshMyPets()
+		return
+	}
+	a.refreshBusy = true
+	a.startRefreshSpin()
+	a.loadLocalData()
+	a.startLiveWatcher()
+	a.refreshBusy = false
+	a.stopRefreshSpin()
+	a.flashRefresh("ok")
+}
+
+// startRefreshSpin 在刷新期间逐帧推动图标角度；停下时归零。
+func (a *nativeApp) startRefreshSpin() {
+	if a.spinning || a.win == nil {
+		return
+	}
+	a.spinning = true
+	a.spinAngle.Set(0)
+	go func() {
+		for a.spinning {
+			a.win.Update(func() {
+				if !a.spinning {
+					return
+				}
+				a.spinAngle.Update(func(v float32) float32 {
+					return float32(math.Mod(float64(v+18), 360))
+				})
+			})
+			time.Sleep(16 * time.Millisecond)
+		}
+	}()
+}
+
+func (a *nativeApp) stopRefreshSpin() {
+	if !a.spinning {
+		return
+	}
+	a.spinning = false
+	if a.win != nil {
+		a.win.Update(func() { a.spinAngle.Set(0) })
+	}
 }
 
 // pinButton 照 main 的 .pin-trigger：未钉住时图钉斜放 -45°、中性色；

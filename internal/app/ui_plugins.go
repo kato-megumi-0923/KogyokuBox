@@ -152,11 +152,12 @@ func (a *nativeApp) removePetPluginPackage(digest string) {
 }
 
 func (a *nativeApp) refreshMyPets() {
-	if !a.settings.PetPluginEnabled {
-		a.loadLocalData()
+	if a.win == nil || a.petPluginBusy || a.petPluginRefreshing {
 		return
 	}
-	if a.win == nil || a.petPluginBusy || a.petPluginRefreshing {
+	if !a.settings.PetPluginEnabled {
+		a.loadLocalData()
+		a.startLiveWatcher()
 		return
 	}
 	// 桥可能已经退出（例如被手动结束），刷新前先确保它在跑。
@@ -165,11 +166,13 @@ func (a *nativeApp) refreshMyPets() {
 	if err != nil {
 		a.loadLocalData()
 		a.startLiveWatcher()
-		a.showToast("数据采集插件不可用，请在「设置 → 插件」检查")
+		a.flashRefresh("fail")
+		a.invalidate()
 		return
 	}
 	a.petPluginRefreshing = true
-	a.showToast("正在读取游戏数据…")
+	a.refreshBusy = true
+	a.startRefreshSpin()
 	waitBridge := a.petBridge != nil
 	go func() {
 		if waitBridge {
@@ -178,14 +181,16 @@ func (a *nativeApp) refreshMyPets() {
 		snapshot, err := readPetPluginSnapshot(entry)
 		a.win.Update(func() {
 			a.petPluginRefreshing = false
+			a.refreshBusy = false
+			a.stopRefreshSpin()
 			if errors.Is(err, errPetPluginWaitingRuntime) {
 				a.loadLocalData()
 				a.startLiveWatcher()
-				a.showToast("游戏里还没连上采集组件，已回退本地 JSON")
+				a.flashRefresh("fail")
 				return
 			}
 			if err != nil {
-				a.showToast(err.Error())
+				a.flashRefresh("fail")
 				return
 			}
 			a.pets, a.petsErr = snapshot.Pets, nil
@@ -200,11 +205,7 @@ func (a *nativeApp) refreshMyPets() {
 			a.recordPetPluginRead()
 			a.stopLiveWatcher()
 			a.refreshPetSnapshot()
-			if snapshot.Inventory != nil {
-				a.showToast("奇波与家园数据已刷新")
-			} else {
-				a.showToast("奇波数据已刷新")
-			}
+			a.flashRefresh("ok")
 		})
 	}()
 }
