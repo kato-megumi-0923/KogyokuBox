@@ -436,25 +436,16 @@ func (a *nativeApp) homeIncomeToolbar(rightWidth float32) {
 	})
 }
 
-// incomeTierSelect 是收益页的品阶下拉：按钮按最长选项定宽，选项整行高亮以兼顾上下文字对齐与左右留白对称。
+// incomeTierSelect 是收益页的品阶下拉：沿用我的奇波工具条的下拉尺寸与菜单。
 func (a *nativeApp) incomeTierSelect() {
 	options := []string{"全部", "普通 · 1星", "优质 · 2星", "卓越 · 3星", "完美 · 4星", "臻品 · 5星"}
-	var maxLabelW float32
-	for _, option := range options {
-		if w := ui.ShapeText(option, s.Of(s.FontSize(13)), 0).Width; w > maxLabelW {
-			maxLabelW = w
-		}
-	}
-	arrowW := ui.ShapeText("⌄", s.Of(s.FontSize(13)), 0).Width
-	// 左 padding(10) + 右 padding(8) + 边框(1*2) + 文字与箭头间距(6)
-	triggerW := float32(math.Ceil(float64(maxLabelW + arrowW + 6 + 10 + 8 + 2)))
-	tierSig := ui.NewSignal(a.homeState.tier)
-	ui.Select(tierSig, options).Style(s.Width(triggerW), s.Height(30), s.Padding(4, 8, 4, 10), s.Background(a.pal.canvas), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(8))
-	ui.Effect(func() {
-		if v := tierSig.Get(); v != a.homeState.tier {
-			a.homeState.tier = v
-			a.invalidate()
-		}
+	a.petSelectMenu(a.homeState.tier, options, petSelectConfig{
+		Width:  petToolbarMenuWidth(a.homeState.tier, false, true),
+		Height: 38,
+		Active: a.homeState.tier != "" && a.homeState.tier != "全部",
+	}, func(v string) {
+		a.homeState.tier = v
+		a.invalidate()
 	})
 }
 
@@ -1186,15 +1177,15 @@ func (a *nativeApp) marketStrip() {
 		ui.Text(date).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		ui.Box().Style(s.Grow(1))
 		labels := []string{"今日实价", "明日预估", "手动倍率"}
-		marketSig := ui.NewSignal(a.homeState.marketLabel)
-		ui.Select(marketSig, labels).Style(s.FontSize(12), s.Height(26), s.Background(a.pal.canvas), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(8), s.Padding(0, 6))
 		a.applyMarketLabel()
-		ui.Effect(func() {
-			if v := marketSig.Get(); v != a.homeState.marketLabel {
-				a.homeState.marketLabel = v
-				a.applyMarketLabel()
-				a.invalidate()
-			}
+		a.petSelectMenu(a.homeState.marketLabel, labels, petSelectConfig{
+			Width: petSelectWidth(labels, 13, 8, 98, 180),
+			PadX:  8,
+			Align: s.Start,
+		}, func(v string) {
+			a.homeState.marketLabel = v
+			a.applyMarketLabel()
+			a.invalidate()
 		})
 		if a.homeState.marketLabel == "手动倍率" {
 			a.numberField("multiplier", &a.homeState.multiplier, 1, 3, 64, 12, 26, 6, 2)
@@ -1492,21 +1483,23 @@ func (a *nativeApp) productionDialog() {
 					a.productionField("省种 %", "prodSeedSave", &a.homeState.prodSeedSave, 0, 80)
 					ui.Row().Style(s.Width(190), s.Align(s.Center), s.Gap(6)).Children(func() {
 						ui.Text("土壤科技").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.NoWrap(true))
-						soilSig := ui.NewSignal(a.homeState.prodSoilLabel)
-						ui.Select(soilSig, []string{"未解锁", "Ⅰ +0.1 亩产", "Ⅱ +0.2 亩产"}).
-							Style(s.FontSize(13), s.Height(30), s.Background(a.pal.canvas), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(8), s.Padding(4, 8))
-						ui.Effect(func() {
-							if v := soilSig.Get(); v != a.homeState.prodSoilLabel {
-								a.homeState.prodSoilLabel = v
-								switch v {
-								case "Ⅱ +0.2 亩产":
-									a.homeState.prodSoil = 2
-								case "Ⅰ +0.1 亩产":
-									a.homeState.prodSoil = 1
-								default:
-									a.homeState.prodSoil = 0
-								}
+						soilLabels := []string{"未解锁", "Ⅰ +0.1 亩产", "Ⅱ +0.2 亩产"}
+						a.petSelectMenu(a.homeState.prodSoilLabel, soilLabels, petSelectConfig{
+							Width:    petSelectWidth(soilLabels, 13, 8, 126, 150),
+							FontSize: 13,
+							PadX:     8,
+							Align:    s.Start,
+						}, func(v string) {
+							a.homeState.prodSoilLabel = v
+							switch v {
+							case "Ⅱ +0.2 亩产":
+								a.homeState.prodSoil = 2
+							case "Ⅰ +0.1 亩产":
+								a.homeState.prodSoil = 1
+							default:
+								a.homeState.prodSoil = 0
 							}
+							a.invalidate()
 						})
 					})
 				})

@@ -566,30 +566,26 @@ func (a *nativeApp) guideCandidates(job nativeHomesteadJob) {
 	for _, target := range targets {
 		labels = append(labels, target.Label)
 	}
-	current := target.Label
-	before := current
-	currentSig := ui.NewSignal(current)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill)).Children(func() {
-			ui.Select(currentSig, labels).Style(s.FontSize(12.5))
+			a.petSelectMenu(target.Label, labels, petSelectConfig{
+				Width: petSelectWidth(labels, 13, 11, 140, 320),
+				Align: s.Start,
+			}, func(picked string) {
+				for _, candidate := range targets {
+					if candidate.Label != picked {
+						continue
+					}
+					if a.catalogState.guideTarget == nil {
+						a.catalogState.guideTarget = map[int]int{}
+					}
+					a.catalogState.guideTarget[job.LaborID] = candidate.ID
+					a.invalidate()
+					break
+				}
+			})
 		})
 		render(target)
-	})
-	ui.Effect(func() {
-		picked := currentSig.Get()
-		if picked == before {
-			return
-		}
-		for _, candidate := range targets {
-			if candidate.Label == picked {
-				if a.catalogState.guideTarget == nil {
-					a.catalogState.guideTarget = map[int]int{}
-				}
-				a.catalogState.guideTarget[job.LaborID] = candidate.ID
-				a.invalidate()
-				break
-			}
-		}
 	})
 }
 

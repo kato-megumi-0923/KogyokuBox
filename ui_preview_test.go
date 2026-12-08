@@ -251,6 +251,15 @@ func TestPreview(t *testing.T) {
 		tt.Frame()
 		tt.Advance(300 * time.Millisecond)
 		tt.Frame()
+	case "catalog-select-open":
+		app.setPage(nativePageCatalog)
+		tt.Frame()
+		tt.Advance(300 * time.Millisecond)
+		if err := tt.Click("强度优先"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(300 * time.Millisecond)
+		tt.Frame()
 	case "catalog-card-hover":
 		app.setPage(nativePageCatalog)
 		if len(app.catalog.Items) > 0 {
@@ -557,6 +566,14 @@ func TestPreview(t *testing.T) {
 		if app.homeState.selected == before {
 			t.Fatalf("点料理行后选中没有变化，仍是 %q", before)
 		}
+	case "home-tier-open":
+		app.setPage(nativePageHome)
+		tt.Frame()
+		if err := tt.Click("全部"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(300 * time.Millisecond)
+		tt.Frame()
 	case "home-tier-picked":
 		app.setPage(nativePageHome)
 		tt.Frame()
@@ -631,6 +648,10 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageHome)
 		app.homeState.tab = 2
 		app.homeState.planAllowAux = true
+		tt.Frame()
+	case "home-market":
+		app.homeState.tab = 2
+		app.setPage(nativePageHome)
 		tt.Frame()
 	case "home-production":
 		app.setPage(nativePageHome)
@@ -777,6 +798,16 @@ func TestPreview(t *testing.T) {
 		if sameImage(before, tt.Image()) {
 			t.Fatal("点第二张卡后界面没有重建")
 		}
+	case "craft-tier-open":
+		app.setPage(nativePageCraft)
+		tt.Frame()
+		trigger, ok := tt.Find("pet-select-trigger")
+		if !ok {
+			t.Fatal("no craft tier trigger")
+		}
+		tt.ClickAt(ui.Point{X: trigger.X + trigger.W/2, Y: trigger.Y + trigger.H/2})
+		tt.Advance(300 * time.Millisecond)
+		tt.Frame()
 	case "craft-tier":
 		app.setPage(nativePageCraft)
 		app.craft.tier = "3星"

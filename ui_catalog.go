@@ -819,22 +819,13 @@ func (a *nativeApp) catalogResultBar(found int) {
 
 		ui.Box().Style(s.Grow(1))
 
-		strengthSig := ui.NewSignal(a.catalogState.strength)
-		sortKeySig := ui.NewSignal(a.catalogState.sortKey)
-		sortScopeSig := ui.NewSignal(a.catalogState.sortScope)
-		ui.Select(strengthSig, nativeCatalogStrengthModes).Style(s.Width(168))
-		ui.Select(sortKeySig, nativeCatalogSortKeys).Style(s.Width(150))
-		ui.Effect(func() {
-			if v := strengthSig.Get(); v != a.catalogState.strength {
-				a.catalogState.strength = v
-				a.invalidate()
-			}
+		a.petSelectMenu(a.catalogState.strength, nativeCatalogStrengthModes, petSelectConfig{Width: petToolbarMenuWidth(a.catalogState.strength, false, true)}, func(v string) {
+			a.catalogState.strength = v
+			a.invalidate()
 		})
-		ui.Effect(func() {
-			if v := sortKeySig.Get(); v != a.catalogState.sortKey {
-				a.catalogState.sortKey = v
-				a.invalidate()
-			}
+		a.petSelectMenu(a.catalogState.sortKey, nativeCatalogSortKeys, petSelectConfig{Width: petToolbarMenuWidth(a.catalogState.sortKey, false, true)}, func(v string) {
+			a.catalogState.sortKey = v
+			a.invalidate()
 		})
 		if spec := nativeCatalogSortSpec(a.catalogState.sortKey); spec != nil {
 			options := []string{"自动"}
@@ -842,12 +833,9 @@ func (a *nativeApp) catalogResultBar(found int) {
 			if !nativeContains(options, a.catalogState.sortScope) {
 				a.catalogState.sortScope = "自动"
 			}
-			ui.Select(sortScopeSig, options).Style(s.Width(150))
-			ui.Effect(func() {
-				if v := sortScopeSig.Get(); v != a.catalogState.sortScope {
-					a.catalogState.sortScope = v
-					a.invalidate()
-				}
+			a.petSelectMenu(a.catalogState.sortScope, options, petSelectConfig{Width: petToolbarMenuWidth(a.catalogState.sortScope, false, true)}, func(v string) {
+				a.catalogState.sortScope = v
+				a.invalidate()
 			})
 		}
 		if !nativeContains(nativeCatalogSortKeys, a.catalogState.sortKey) {

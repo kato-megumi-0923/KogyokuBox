@@ -272,60 +272,20 @@ func (a *nativeApp) craftToolbar() {
 	})
 }
 
-// craftTierMenu 是品阶单选：触发框按内容宽，文字和箭头紧贴；
-// 选项沿用我的奇波的单选样式，用圆点表示选中，不使用原生下拉的勾。
+// craftTierMenu 是品阶单选：沿用我的奇波同款下拉，弹层与触发按钮同宽。
 func (a *nativeApp) craftTierMenu() {
 	options := []string{"全部", "1星", "2星", "3星", "4星", "5星"}
-	open := ui.NewSignal(a.craft.tierOpen)
-	width := nativeCatalogMeasureText(a.craft.tier, 13) + 43
-	bg, border := a.pal.paper, a.pal.line
-	active := a.craft.tier != "" && a.craft.tier != "全部"
-	if active {
-		bg, border = a.pal.accentSoft, a.pal.accent
-	}
-	trigger := motionButton().Style(s.Width(width), s.Height(38), s.Padding(0, 11), s.Radius(8), s.Background(bg), s.BorderWidth(1), s.BorderColor(border), s.Hover(s.Background(a.pal.hover))).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(9)).Children(func() {
-			textColor := a.pal.ink
-			if active {
-				textColor = a.pal.accent
-			}
-			ui.Text(a.craft.tier).Style(s.FontSize(12.5), s.TextColor(textColor), s.NoWrap(true))
-			a.petChevron(open.Get())
-		})
+	width := nativeCatalogMeasureText(a.craft.tier, 12.5) + 43
+	a.petSelectMenu(a.craft.tier, options, petSelectConfig{
+		Width:    width,
+		FontSize: 12.5,
+		Active:   a.craft.tier != "" && a.craft.tier != "全部",
+		Align:    s.Start,
+	}, func(value string) {
+		a.craft.tier = value
+		a.craft.tierOpen = false
+		a.invalidate()
 	})
-	trigger.OnClick(func() {
-		next := !open.Get()
-		open.Set(next)
-		a.craft.tierOpen = next
-	})
-	ui.Effect(func() {
-		a.craft.tierOpen = open.Get()
-	})
-	ui.PopoverBase(trigger, open, func(panel ui.Element) {
-		panel.Style(append([]s.Attr{s.Width(width)}, popoverEnter(false)...)...).Label("craft-tier-popover")
-		ui.Column().Style(s.Width(width), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)})).Children(func() {
-			for _, option := range options {
-				value := option
-				selected := a.craft.tier == value
-				rowBg := s.RGBA(0, 0, 0, 0)
-				textColor := a.pal.ink
-				if selected {
-					rowBg = a.pal.accentSoft
-					textColor = a.pal.accent
-				}
-				row := ui.ButtonBase().Style(s.Width(s.Fill), s.MinHeight(32), s.Padding(7, 9), s.Radius(9), s.Gap(8), s.Background(rowBg), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(a.pal.hover))).Children(func() {
-					a.petSelectDot(selected)
-					ui.Text(value).Style(s.FontSize(12.5), s.TextColor(textColor), s.NoWrap(true))
-				})
-				row.OnClick(func() {
-					a.craft.tier = value
-					a.craft.tierOpen = false
-					open.Set(false)
-					a.invalidate()
-				})
-			}
-		})
-	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 5, EdgeMargin: 8})
 }
 
 // craftFacilityRail 是「全部设施」之后的设施胶囊横排。滚动条不再显示，
