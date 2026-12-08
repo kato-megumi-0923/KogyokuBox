@@ -2,8 +2,7 @@
 param()
 
 $ErrorActionPreference = 'Stop'
-$rollingTag = 'rolling'
-$rollingRef = "refs/tags/$rollingTag"
+$keepReleases = 2
 
 function Invoke-ReleaseCommand {
     param([string]$Command, [string[]]$CommandArguments)
@@ -15,28 +14,35 @@ function Invoke-ReleaseCommand {
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $releases = Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,isDraft,isPrerelease') |
-        ConvertFrom-Json
+    $releases = @(Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,name,isDraft,isPrerelease,publishedAt,createdAt') |
+        ConvertFrom-Json)
     $published = @($releases | Where-Object { !$_.isDraft -and !$_.isPrerelease })
-    if ($published.Count -gt 1) {
-        throw '仓库有多条正式 Release，请先确认要保留的发布页。'
-    }
-    if ($releases | Where-Object { $_.tagName -eq $rollingTag -and ($_.isDraft -or $_.isPrerelease) }) {
-        throw 'rolling 已被草稿或预发布占用。'
-    }
-    $currentTag = $published[0].tagName
-    if ($currentTag) {
-        $current = Invoke-ReleaseCommand gh @('release', 'view', $currentTag, '--json', 'isImmutable,name') | ConvertFrom-Json
-        if ($current.isImmutable) { throw '当前正式 Release 不可修改。' }
-    }
+
     $version = (Get-Content -LiteralPath 'mygo.json' -Raw -Encoding UTF8 | ConvertFrom-Json).version
     if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'mygo.json 需要有效的发布版本号。' }
-    if ($currentTag -and $current.name -match '^小玉工具箱 (\d+\.\d+\.\d+)(?: · \d{8})?$' -and
+
+    $latestPublished = $published | Sort-Object {
+        if ($_.publishedAt) { [datetimeoffset]$_.publishedAt } else { [datetimeoffset]$_.createdAt }
+    } -Descending | Select-Object -First 1
+    if ($latestPublished -and $latestPublished.name -match '^小玉工具箱 (\d+\.\d+\.\d+)(?: · \d{8})?$' -and
         [version]$version -lt [version]$Matches[1]) {
-        throw "本地版本 $version 低于当前已发布版本。"
+        throw "本地版本 $version 低于当前已发布版本 $($Matches[1])。"
     }
-    $releaseTarget = if ($currentTag) { "$currentTag → $rollingTag" } else { $rollingTag }
-    if (!$PSCmdlet.ShouldProcess($releaseTarget, "发布小玉工具箱 $version")) { return }
+
+    $buildDate = Get-Date -Format 'yyyyMMdd'
+    $tagName = "v$version-$buildDate"
+    $tagRef = "refs/tags/$tagName"
+    if ($releases | Where-Object { $_.tagName -eq $tagName -and ($_.isDraft -or $_.isPrerelease) }) {
+        throw "$tagName 已被草稿或预发布占用。"
+    }
+
+    $existing = $published | Where-Object { $_.tagName -eq $tagName } | Select-Object -First 1
+    if ($existing) {
+        $current = Invoke-ReleaseCommand gh @('release', 'view', $tagName, '--json', 'isImmutable') | ConvertFrom-Json
+        if ($current.isImmutable) { throw "Release $tagName 不可修改。" }
+    }
+
+    if (!$PSCmdlet.ShouldProcess($tagName, "发布小玉工具箱 $version（保留最近 $keepReleases 个正式 Release）")) { return }
 
     if (Invoke-ReleaseCommand git @('status', '--porcelain')) {
         throw '请先提交发版改动，确保 Release 的源码与构建一致。'
@@ -49,22 +55,41 @@ try {
     $manifestPath = 'build/latest.json'
     $notesPath = 'build/release-notes.md'
 
-    # 保持 release 源码归档指向这次构建的提交，并用 lease 防止覆盖并发发布移动的标签。
-    $remoteTag = Invoke-ReleaseCommand git @('ls-remote', '--refs', 'origin', $rollingRef)
+    # 保持该版本 tag 指向本次构建的提交，并用 lease 防止覆盖并发移动的标签。
+    $remoteTag = Invoke-ReleaseCommand git @('ls-remote', '--refs', 'origin', $tagRef)
     $expected = ($remoteTag -split '\s+', 2)[0]
-    Invoke-ReleaseCommand git @('push', "--force-with-lease=${rollingRef}:$expected", 'origin', "HEAD:$rollingRef")
+    Invoke-ReleaseCommand git @('push', "--force-with-lease=${tagRef}:$expected", 'origin', "HEAD:$tagRef")
 
-    if ($currentTag) {
+    if ($existing) {
         # 清单最后上传。客户端读取到新版本时，可执行文件已经上传完成。
-        Invoke-ReleaseCommand gh @('release', 'upload', $currentTag, $exePath, '--clobber')
-        Invoke-ReleaseCommand gh @('release', 'upload', $currentTag, $manifestPath, '--clobber')
-        Invoke-ReleaseCommand gh @('release', 'edit', $currentTag, '--tag', $rollingTag, '--verify-tag',
+        Invoke-ReleaseCommand gh @('release', 'upload', $tagName, $exePath, '--clobber')
+        Invoke-ReleaseCommand gh @('release', 'upload', $tagName, $manifestPath, '--clobber')
+        Invoke-ReleaseCommand gh @('release', 'edit', $tagName,
             '--title', $title, '--notes-file', $notesPath, '--latest')
     } else {
-        Invoke-ReleaseCommand gh @('release', 'create', $rollingTag, $exePath, $manifestPath,
+        Invoke-ReleaseCommand gh @('release', 'create', $tagName, $exePath, $manifestPath,
             '--verify-tag', '--title', $title, '--notes-file', $notesPath, '--latest')
     }
-    Invoke-ReleaseCommand gh @('release', 'view', $rollingTag, '--json', 'url', '--jq', '.url')
+
+    # 仅保留最近 $keepReleases 个正式 Release（预发布历史不受影响）。
+    $afterReleases = @(Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,isDraft,isPrerelease,publishedAt,createdAt') |
+        ConvertFrom-Json)
+    $afterPublished = @($afterReleases |
+        Where-Object { !$_.isDraft -and !$_.isPrerelease } |
+        Sort-Object {
+            if ($_.publishedAt) { [datetimeoffset]$_.publishedAt } else { [datetimeoffset]$_.createdAt }
+        } -Descending)
+    if ($afterPublished.Count -gt $keepReleases) {
+        $toDelete = $afterPublished | Select-Object -Skip $keepReleases
+        foreach ($old in $toDelete) {
+            if ($old.tagName -and $old.tagName -ne $tagName) {
+                Write-Host "清理旧 Release：$($old.tagName)"
+                Invoke-ReleaseCommand gh @('release', 'delete', $old.tagName, '--yes', '--cleanup-tag')
+            }
+        }
+    }
+
+    Invoke-ReleaseCommand gh @('release', 'view', $tagName, '--json', 'url', '--jq', '.url')
 }
 finally {
     Pop-Location
