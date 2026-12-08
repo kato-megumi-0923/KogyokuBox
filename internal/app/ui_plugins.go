@@ -152,52 +152,33 @@ func (a *nativeApp) removePetPluginPackage(digest string) {
 }
 
 func (a *nativeApp) refreshMyPets() {
-	if a.win == nil || a.petPluginBusy || a.petPluginRefreshing {
-		return
-	}
-	if !a.settings.PetPluginEnabled {
-		a.loadLocalData()
-		a.startLiveWatcher()
-		return
-	}
-	// 桥可能已经退出（例如被手动结束），刷新前先确保它在跑。
 	a.syncPetBridge()
 	_, entry, err := installedPetPlugin(configRoot(), a.settings.PetPluginPackage)
 	if err != nil {
 		a.loadLocalData()
 		a.startLiveWatcher()
-		a.flashRefresh("fail")
-		a.invalidate()
+		a.finishRefresh(true, nil)
 		return
 	}
 	a.petPluginRefreshing = true
-	a.refreshBusy = true
-	a.startRefreshSpin()
-	started := time.Now()
 	waitBridge := a.petBridge != nil
 	go func() {
 		if waitBridge {
 			a.waitPetBridgeEndpoint(800 * time.Millisecond)
 		}
 		snapshot, err := readPetPluginSnapshot(entry)
-		// 失败往往在毫秒级返回：至少转满一圈，避免图标只闪一下像是没反应。
-		if elapsed := time.Since(started); elapsed < spinMinimum {
-			time.Sleep(spinMinimum - elapsed)
-		}
-		a.win.Update(func() {
-			a.petPluginRefreshing = false
-			a.refreshBusy = false
-			a.stopRefreshSpin()
-			if errors.Is(err, errPetPluginWaitingRuntime) {
+		if errors.Is(err, errPetPluginWaitingRuntime) {
+			a.finishRefresh(true, func() {
 				a.loadLocalData()
 				a.startLiveWatcher()
-				a.flashRefresh("fail")
-				return
-			}
-			if err != nil {
-				a.flashRefresh("fail")
-				return
-			}
+			})
+			return
+		}
+		if err != nil {
+			a.finishRefresh(true, nil)
+			return
+		}
+		a.finishRefresh(false, func() {
 			a.pets, a.petsErr = snapshot.Pets, nil
 			if snapshot.Inventory != nil {
 				a.inventory, a.inventoryErr = snapshot.Inventory, nil

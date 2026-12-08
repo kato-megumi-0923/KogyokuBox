@@ -288,6 +288,7 @@ type nativeApp struct {
 	toastText           string
 	toastHint           string
 	toastSeq            int
+	refreshStarted      time.Time
 	spinT               float32
 	spinFade            float32
 	spinStop            bool
@@ -841,7 +842,7 @@ func (a *nativeApp) refreshButton() {
 		color = s.Hex("#c0492f")
 	}
 	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
-		ui.Box().Style(s.Width(36), s.Height(36)).Children(func() {
+		ui.Box().Style(s.Width(36), s.Height(36), s.Position(s.Relative)).Children(func() {
 			fade := a.spinFade
 			if fade < 1 {
 				ui.Icon(iconRefresh).Style(
@@ -964,6 +965,7 @@ func (a *nativeApp) startRefreshSpin() {
 					a.spinStop = false
 					a.spinT = 0
 				}
+				a.invalidate()
 			})
 			if stop && fade <= 0 {
 				return
@@ -990,6 +992,7 @@ func (a *nativeApp) flashRefresh(state string) {
 				return
 			}
 			a.refreshFlash = ""
+			a.invalidate()
 		})
 	})
 }
@@ -999,16 +1002,41 @@ func (a *nativeApp) refreshData() {
 	if a.refreshBusy || a.petPluginRefreshing {
 		return
 	}
+	a.refreshStarted = time.Now()
+	a.refreshBusy = true
+	a.startRefreshSpin()
 	if a.settings.PetPluginEnabled {
 		a.refreshMyPets()
 		return
 	}
-	a.refreshBusy = true
-	a.startRefreshSpin()
 	a.loadLocalData()
 	a.startLiveWatcher()
-	a.refreshBusy = false
-	a.stopRefreshSpin()
+	a.finishRefresh(false, nil)
+}
+
+// finishRefresh 收尾：无论成功失败都先转满一圈（spinMinimum），再淡出点环。
+// after 在 UI 线程执行，用于应用数据；fail 时只做红色反馈。
+func (a *nativeApp) finishRefresh(fail bool, after func()) {
+	go func() {
+		if remain := spinMinimum - time.Since(a.refreshStarted); remain > 0 {
+			time.Sleep(remain)
+		}
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			a.refreshBusy = false
+			a.petPluginRefreshing = false
+			a.stopRefreshSpin()
+			if fail {
+				a.flashRefresh("fail")
+			}
+			if after != nil {
+				after()
+			}
+			a.invalidate()
+		})
+	}()
 }
 
 // pinButton 照 main 的 .pin-trigger：未钉住时图钉斜放 -45°、中性色；
