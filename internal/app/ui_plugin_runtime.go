@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -328,8 +329,9 @@ func (a *nativeApp) pluginSwitch(key string, value bool, animateOnClick bool, ap
 	return track
 }
 
-// ensurePluginModPoll 在模组列表展开且设置页打开时每秒重读一次状态，
-// 让游戏里（F9、宿主重载）造成的变化能显示出来。
+// ensurePluginModPoll 只在模组列表展开、设置页打开时每秒看一眼宿主状态。
+// 它不做整页刷新，只有状态/提示真的变了才重绘，让游戏内 F9 的变化能反映
+// 到「默认开启常驻」开关上；开关点击本身是直接写配置，不依赖轮询。
 func (a *nativeApp) ensurePluginModPoll() {
 	if a.pluginPollScheduled {
 		return
@@ -348,7 +350,25 @@ func (a *nativeApp) ensurePluginModPoll() {
 					return
 				}
 				a.pluginRuntimeAt = time.Time{}
-				a.invalidate()
+				info := a.pluginRuntimeInfo(a.settings.PetPluginPackage)
+				ids := make([]string, 0, len(info.Mods))
+				for id := range info.Mods {
+					ids = append(ids, id)
+				}
+				sort.Strings(ids)
+				var b strings.Builder
+				for _, id := range ids {
+					mod := info.Mods[id]
+					message := mod.Message
+					if runes := []rune(message); len(runes) > 6 {
+						message = string(runes[:6])
+					}
+					b.WriteString(id + "=" + mod.State + "|" + message + ";")
+				}
+				if sig := b.String(); sig != a.pluginStatusSig {
+					a.pluginStatusSig = sig
+					a.invalidate()
+				}
 			})
 			tick()
 		})
@@ -485,12 +505,19 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 					on = pinned
 				}
 			}
-			a.pluginSwitch("cfg|"+digest+"|"+modID+"|"+field.Key, on, false, func(value bool) {
+			a.pluginSwitch("cfg|"+digest+"|"+modID+"|"+field.Key, on, true, func(value bool) {
 				text := "0"
+				command := "off:"
 				if value {
-					text = "1"
+					text, command = "1", "on:"
 				}
+				// always_on 决定下次进图的初始值；command 带序号，运行时模组
+				// 每次看到新序号就立即切换常驻，不必重进图。
+				command += strconv.FormatInt(time.Now().UnixNano(), 10)
 				if err := writeModOption(digest, modID, field.Key, text); err != nil {
+					a.petPluginMessage = "写入模组配置失败：" + err.Error()
+				}
+				if err := writeModOption(digest, modID, "command", command); err != nil {
 					a.petPluginMessage = "写入模组配置失败：" + err.Error()
 				}
 				a.invalidate()
