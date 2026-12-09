@@ -82,10 +82,15 @@ func Run() {
 		application.syncPetBridge()
 		// 游戏侧注入只补缺口：已被 AzurLua「修复注入」接管时不抢，设置页会提示恢复。
 		application.ensurePetGameSide()
+		// 浮窗不依赖游戏进程：记住上次开关就随工具箱一起起来，并注册 F8。
+		application.initPluginOverlay()
 	})
 
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
 	application.stopPetBridge()
+	if application.overlay != nil {
+		mygo.GlobalShortcut.Unregister(application.overlay.hotkey)
+	}
 }

@@ -16,6 +16,7 @@ import (
 
 func (a *nativeApp) settingsPluginsPage() {
 	a.settingsPageTitle("插件（实验性）")
+	a.overlaySettingsCard()
 	a.petGameSettingsCard()
 	digest := a.settings.PetPluginPackage
 	manifest, _, err := installedPetPlugin(configRoot(), digest)
@@ -90,6 +91,53 @@ func (a *nativeApp) settingsPluginsPage() {
 	if message != "" {
 		ui.Text(message).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Margin(8, 0, 0, 0))
 	}
+}
+
+func (a *nativeApp) overlaySettingsCard() {
+	a.settingsCard(func() {
+		a.settingsRow(true, func() {
+			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
+				ui.Text("插件浮窗").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				ui.Text("独立置顶的小窗，展示并控制插件与模组").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+			})
+			a.pluginSwitch("overlay-enabled", a.settings.OverlayEnabled, true, func(on bool) {
+				a.setPluginOverlayEnabled(on)
+			})
+		})
+		a.settingsRow(false, func() {
+			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
+				ui.Text("浮窗热键").Style(s.FontSize(13), s.TextColor(a.pal.ink))
+				ui.Text("游戏内也能用，默认 F8").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+			})
+			if a.overlay != nil && a.overlay.hotkeySig != nil {
+				sig := a.overlay.hotkeySig
+				rec := ui.ShortcutRecorder(sig)
+				rec.Label("浮窗热键")
+				rec.Placeholder("F8")
+				rec.Style(s.Width(132), s.Height(28))
+				rec.OnRecording(func(recording bool) { a.pauseOverlayHotkey(recording) })
+				ui.Effect(func() {
+					key := sig.Get()
+					acc := key.Accelerator()
+					if acc == "" {
+						if old, err := ui.ParseKeyShortcut(a.overlayHotkey()); err == nil {
+							sig.Set(old)
+						}
+						return
+					}
+					if acc != a.overlay.hotkey {
+						if !a.setOverlayHotkey(acc) {
+							if old, err := ui.ParseKeyShortcut(a.overlay.hotkey); err == nil {
+								sig.Set(old)
+							}
+						}
+					}
+				})
+			}
+		})
+	})
+	ui.Text("浮窗不依赖游戏进程：工具箱开着就能用；独占全屏时会在浮窗里提示切换无边框窗口化。").Style(
+		s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Margin(6, 4, 12, 4))
 }
 
 func (a *nativeApp) savePetPlugin(digest string, enabled bool) bool {

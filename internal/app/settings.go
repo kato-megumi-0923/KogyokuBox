@@ -65,6 +65,15 @@ type UserSettings struct {
 	PetPluginGameInstalled bool   `json:"petPluginGameInstalled,omitempty"`
 	// 写入游戏目录时用的目录单独记一份，即使之后改了设置也能按原路径移除。
 	PetPluginGameDirInstalled string `json:"petPluginGameDirInstalled,omitempty"`
+
+	// 插件浮窗：开关、位置尺寸（跨重启记住）与热键。展开状态只在本次运行内记。
+	OverlayEnabled bool   `json:"overlayEnabled,omitempty"`
+	OverlayX       int    `json:"overlayX,omitempty"`
+	OverlayY       int    `json:"overlayY,omitempty"`
+	OverlayW       int    `json:"overlayW,omitempty"`
+	OverlayH       int    `json:"overlayH,omitempty"`
+	OverlayPinned  *bool  `json:"overlayPinned,omitempty"`
+	OverlayHotkey  string `json:"overlayHotkey,omitempty"`
 }
 
 type SettingsService struct{}
