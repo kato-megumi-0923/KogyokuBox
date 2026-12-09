@@ -26,13 +26,14 @@ const (
 
 // 一级页切换照 main 的 WAAPI 参数：新页 360ms 从导航方向整幅盖入，
 // 旧页只留 90ms 淡出，位移是 10vw，缓动 innerEase。
+// 一级页切页（1:1 参照 Cloudy 切换歌单的 pageMotion）：
+// 旧页立即卸载（ExitDuration: -1），避免同时渲染两整页几百张卡片掉帧或重影；
+// 新页轻盈向上浮起 10px 并顺滑淡入（300ms），左→右与右→左完全一致且满帧流畅。
 var pageSwapMotion = &ui.Transition{
-	Animation:    ui.Animation{Duration: 360 * time.Millisecond, Ease: ui.CubicBezier(.22, .61, .36, 1)},
+	Animation:    ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)},
 	Pose:         true,
 	Opacity:      true,
-	Shadow:       true,
-	ExitDuration: 90 * time.Millisecond,
-	ExitEase:     ui.CubicBezier(.22, .61, .36, 1),
+	ExitDuration: -1,
 }
 
 // 二级面板照 main 的 inner-page：新面板 360ms 盖入，旧面板留 240ms
@@ -579,14 +580,7 @@ func (a *nativeApp) view() {
 			_ = a.rev.Get()
 			a.topBar()
 		})
-		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).ChildExit(s.Dynamic(func() s.Attr {
-			// 旧页往新页来的反方向退场，方向按真正切页的那一刻算。
-			dir := a.pageDirection
-			if dir == 0 {
-				dir = 1
-			}
-			return s.Of(s.TranslatePercent(float32(-dir)*10, 0), s.Opacity(0))
-		})).Children(func() {
+		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
 			ui.DynamicOn(func() int { return int(a.page.Get()) }, func(value int) {
 				a.pageSurface(nativePage(value))
 			})
@@ -640,12 +634,12 @@ func (a *nativeApp) pageSurface(page nativePage) {
 		ui.Animate(pageSwapMotion),
 	}
 	// 首屏没有入场方向；第一次切页时退出方向由外层 ChildExit 按切页那一刻补上。
+	// 首屏不做入场动画；切页时参照 Cloudy 切歌单轻盈上浮 10px 并淡入。
 	if dir != 0 {
-		shadowX := float32(dir) * 18
 		attrs = append(attrs,
 			s.Enter(
-				s.TranslatePercent(float32(dir)*10, 0),
-				s.Shadow(s.BoxShadow{X: shadowX, Y: 0, Blur: 32, Color: s.RGBA(0, 0, 0, 0.12)}),
+				s.Translate(0, 10),
+				s.Opacity(0),
 			),
 		)
 	}
@@ -698,11 +692,12 @@ func (a *nativeApp) invalidateSearch(key string) {
 
 func (a *nativeApp) setPage(page nativePage) {
 	if prev := a.page.Peek(); prev != page {
-		// main 的 tabMotionDirection：目标在右边时 -1，目标在左边时 1。
+		// 符合直觉的空间方向：往右点 Tab 时新页从右侧(+1)滑入、旧页往左侧退场；
+		// 往左点 Tab 时新页从左侧(-1)滑入、旧页往右侧退场。
 		if page > prev {
-			a.pageDirection = -1
-		} else {
 			a.pageDirection = 1
+		} else {
+			a.pageDirection = -1
 		}
 		a.innerDirection = 0
 		a.searchRefocus = ""
@@ -793,19 +788,22 @@ func (a *nativeApp) topBar() {
 func (a *nativeApp) topTab(label string, page nativePage) {
 	selected := a.page.Get() == page
 	text := a.pal.muted
-	textAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(1), s.FontSize(13)}
+	textAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(2), s.FontSize(13)}
 	if selected {
 		text = a.pal.accent
 		textAttrs = append(textAttrs, s.FontWeight(s.Bold))
 	}
 	textAttrs = append(textAttrs, s.TextColor(text))
 	style := []s.Attr{s.Position(s.Relative), s.Padding(7, 13), s.Radius(9), s.Background(s.Transparent)}
-	if !selected {
-		style = append(style, s.Hover(s.Background(a.pal.hover), s.TextColor(a.pal.ink)))
+	if selected {
+		style = append(style, s.ZIndex(1))
+	} else {
+		style = append(style, s.Hover(s.Background(s.RGBA(128, 128, 128, 0.08)), s.TextColor(a.pal.ink)))
 	}
-	b := motionButton().Style(style...).Children(func() {
+	// 分段导航按钮本身不做按压缩放（对齐 Apple 分段控件），避免按压瞬间带着药丸一起缩放抖动。
+	b := ui.ButtonBase().Style(style...).Children(func() {
 		if selected {
-			a.selectionPill("top-nav", 9, a.pal.paper, selectionPillMotion, s.Shadow(pillIndicatorShadow))
+			a.selectionPill("top-nav", 9, a.pal.paper, selectionPillMotion, s.ZIndex(0), s.Shadow(pillIndicatorShadow))
 		}
 		ui.Text(label).Style(textAttrs...)
 	})

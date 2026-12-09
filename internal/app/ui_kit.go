@@ -31,9 +31,10 @@ func closeButton() ui.Element {
 
 // 选中块照 main 的 tab-indicator / seg-indicator：240ms
 // cubic-bezier(.22, 1, .36, 1)，位置和尺寸一起滑动。
+// 选中药丸走 Apple 原生高阻尼无回弹流体曲线（240ms），起停顺滑不抖动。
 var selectionPillMotion = ui.Animation{
 	Duration: 240 * time.Millisecond,
-	Ease:     ui.CubicBezier(.22, 1, .36, 1),
+	Ease:     ui.CubicBezier(.2, 0, 0, 1),
 }
 
 // 设置里的分段块是 280ms pane-ease。
@@ -190,7 +191,7 @@ func (a *nativeApp) selectionPill(key string, radius float32, color s.Color, mot
 	attrs := []s.Attr{
 		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
 		s.Background(color), s.Radius(radius),
-		ui.Animate(&ui.Transition{Animation: motion, Match: selectionPillKey(key), ScaleContent: true}),
+		ui.Animate(&ui.Transition{Animation: motion, Match: selectionPillKey(key)}),
 	}
 	attrs = append(attrs, extra...)
 	return ui.Box().Style(attrs...)
