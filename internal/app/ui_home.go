@@ -1385,7 +1385,7 @@ func (a *nativeApp) fruitTreeRow(tree nativeFruitTree, now int64, last bool, sto
 		if label == "" {
 			label = fmt.Sprintf("道具 %d", item.ID)
 		}
-		detail = append(detail, fmt.Sprintf("%s ×%d（仓库 %s）", label, item.Count, a.fmtCount(stock[item.ID])))
+		detail = append(detail, fmt.Sprintf("%s ×%d（%s）", label, item.Count, a.fmtCount(stock[item.ID])))
 	}
 	harvestText := "--"
 	if len(detail) > 0 {
