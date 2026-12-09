@@ -26,6 +26,30 @@ type nativeInventory struct {
 	SeedWarehouse      []nativeInventoryItem       `json:"seed_warehouse"`
 	ItemDetails        map[string]nativeItemDetail `json:"item_details"`
 	Farmlands          *nativeFarmlands            `json:"farmlands"`
+	Trees              []nativeFruitTree           `json:"trees"`
+}
+
+// nativeFruitTree 是插件采到的已种植果树；旧快照没有这个字段时为空。
+type nativeFruitTree struct {
+	GUID            int64             `json:"guid"`
+	BuildID         int64             `json:"build_id"`
+	SeedID          int64             `json:"seed_id"`
+	Name            string            `json:"name"`
+	Star            int               `json:"star"`
+	StarExp         int               `json:"star_exp"`
+	State           int               `json:"state"`
+	StateStartTime  int64             `json:"state_start_time"`
+	StateFinishTime int64             `json:"state_finish_time"`
+	WaterNum        int               `json:"water_num"`
+	WaterMax        int               `json:"water_max"`
+	Harvest         []nativeFruitItem `json:"harvest"`
+	HarvestCount    int               `json:"harvest_count"`
+}
+
+type nativeFruitItem struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Count int    `json:"count"`
 }
 
 type nativeFarmlands struct {

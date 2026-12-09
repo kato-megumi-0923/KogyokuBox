@@ -1,0 +1,72 @@
+package app
+
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func TestNativeInventoryParsesFruitTrees(t *testing.T) {
+	raw := []byte(`{"trees":[{"guid":29203,"build_id":20331,"seed_id":58,"name":"红果","star":2,"state":3,` +
+		`"state_start_time":1,"state_finish_time":2,"water_num":60,"water_max":60,` +
+		`"harvest_count":18,"harvest":[{"id":402001,"name":"红果","count":18}]}]}`)
+	inventory, err := parseNativeInventoryRaw(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(inventory.Trees) != 1 {
+		t.Fatalf("trees = %d, want 1", len(inventory.Trees))
+	}
+	tree := inventory.Trees[0]
+	if tree.SeedID != 58 || tree.Star != 2 || tree.HarvestCount != 18 || len(tree.Harvest) != 1 {
+		t.Fatalf("unexpected tree: %+v", tree)
+	}
+	if tree.Harvest[0].Name != "红果" || tree.Harvest[0].Count != 18 {
+		t.Fatalf("unexpected harvest: %+v", tree.Harvest[0])
+	}
+}
+
+func TestHomeTreesTabShowsPluginData(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{Version: "0.5.2", Display: "0.5.2"}, false)
+	app.loadLocalData()
+	finish := time.Now().Add(2 * time.Hour).Unix()
+	app.inventory = &nativeInventory{Trees: []nativeFruitTree{{
+		GUID:            29203,
+		SeedID:          58,
+		Name:            "红果",
+		Star:            1,
+		State:           3,
+		StateFinishTime: finish,
+		HarvestCount:    18,
+		Harvest:         []nativeFruitItem{{ID: 402001, Name: "红果", Count: 18}},
+	}}}
+	app.homeState.tab = 2
+	tt := ui.NewTester(app.view, 1260, 900)
+	app.setPage(nativePageHome)
+	tt.Frame()
+
+	for _, text := range []string{"已种植 1 棵果树", "1 星", "2 小时 0 分", "18 个"} {
+		if !tt.HasExactText(text) {
+			t.Fatalf("missing %q", text)
+		}
+	}
+}
+
+func TestHomeTreesTabPlaceholderWithoutData(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{Version: "0.5.2", Display: "0.5.2"}, false)
+	app.loadLocalData()
+	app.inventory = &nativeInventory{}
+	app.homeState.tab = 2
+	tt := ui.NewTester(app.view, 1260, 900)
+	app.setPage(nativePageHome)
+	tt.Frame()
+
+	for _, text := range []string{"未读到果树", "1 星", "--"} {
+		if !tt.HasExactText(text) {
+			t.Fatalf("missing %q", text)
+		}
+	}
+}

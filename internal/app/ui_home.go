@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -52,6 +53,8 @@ func (a *nativeApp) homePage() {
 				case 1:
 					a.homeCrops()
 				case 2:
+					a.homeTrees()
+				case 3:
 					a.homePlan()
 				default:
 					a.homeIncome(detailMaxHeight)
@@ -80,7 +83,7 @@ func (a *nativeApp) homeHeader() {
 }
 
 func (a *nativeApp) homeTabs(tabSig *ui.Signal[int]) {
-	a.homeSegmentedPick(&a.homeState.tab, []string{"收益", "作物与种子", "推荐"}, func(index, old int) {
+	a.homeSegmentedPick(&a.homeState.tab, []string{"收益", "作物与种子", "果树", "推荐"}, func(index, old int) {
 		if index > old {
 			a.innerDirection = -1
 		} else if index < old {
@@ -1276,6 +1279,148 @@ func (a *nativeApp) cropHeaderCell(label string, weight float32, right bool) {
 		}
 		ui.Text(label).Style(textAttrs...)
 	})
+}
+
+// —— 果树 ——
+
+func (a *nativeApp) homeTrees() {
+	var trees []nativeFruitTree
+	if a.inventory != nil {
+		trees = a.inventory.Trees
+	}
+	rows := make([]nativeFruitTree, len(trees))
+	copy(rows, trees)
+	sort.SliceStable(rows, func(i, j int) bool {
+		left, right := rows[i], rows[j]
+		if (left.StateFinishTime <= 0) != (right.StateFinishTime <= 0) {
+			return right.StateFinishTime <= 0
+		}
+		if left.StateFinishTime != right.StateFinishTime {
+			return left.StateFinishTime < right.StateFinishTime
+		}
+		return left.GUID < right.GUID
+	})
+	now := time.Now().Unix()
+	ready := 0
+	for _, tree := range rows {
+		if fruitTreeReady(tree, now) {
+			ready++
+		}
+	}
+	ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.End), s.Gap(16), s.Wrap(true)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Gap(1)).Children(func() {
+				title := "已种植 0 棵果树"
+				if len(rows) > 0 {
+					title = fmt.Sprintf("已种植 %d 棵果树", len(rows))
+				}
+				ui.Text(title).Style(s.FontSize(16), s.FontWeight(s.Bold))
+				summary := "插件还没有采到果树数据。"
+				if len(rows) > 0 {
+					summary = fmt.Sprintf("%d 棵可收获；按剩余成熟时间排序。", ready)
+				}
+				ui.Text(summary).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+			})
+			ui.Text("在小玉设置 → 插件里刷新后与游戏同步").
+				Style(s.FontSize(12), s.TextColor(a.pal.muted))
+		})
+		ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+				a.cropHeaderCell("果树", 34, false)
+				a.cropHeaderCell("星级", 12, false)
+				a.cropHeaderCell("剩余成熟时间", 24, true)
+				a.cropHeaderCell("收获数量", 30, true)
+			})
+			ui.Column().Style(s.Width(s.Fill)).Children(func() {
+				if len(rows) == 0 {
+					a.fruitTreeRow(nativeFruitTree{}, now, true)
+					return
+				}
+				for i, tree := range rows {
+					a.fruitTreeRow(tree, now, i == len(rows)-1)
+				}
+			})
+		})
+		ui.Text("数据来自采集插件；没采到数据时按一星显示，成熟时间与收获数量显示 --。").
+			Style(s.FontSize(12), s.TextColor(a.pal.muted))
+	})
+}
+
+func (a *nativeApp) fruitTreeRow(tree nativeFruitTree, now int64, last bool) {
+	name := strings.TrimSpace(tree.Name)
+	if name == "" {
+		if tree.SeedID > 0 {
+			name = fmt.Sprintf("种子 %d", tree.SeedID)
+		} else {
+			name = "未读到果树"
+		}
+	}
+	star := tree.Star
+	if star <= 0 {
+		star = 1
+	}
+	detail := make([]string, 0, len(tree.Harvest))
+	for _, item := range tree.Harvest {
+		label := strings.TrimSpace(item.Name)
+		if label == "" {
+			label = fmt.Sprintf("道具 %d", item.ID)
+		}
+		detail = append(detail, fmt.Sprintf("%s ×%d", label, item.Count))
+	}
+	harvestText := "--"
+	if tree.HarvestCount > 0 {
+		harvestText = fmt.Sprintf("%d 个", tree.HarvestCount)
+	}
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(last), 0), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.55)))).Children(func() {
+		ui.Box().Style(s.Grow(34), s.Padding(11, 14)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+				ui.Text(name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(name))
+				sub := "--"
+				if len(detail) > 0 {
+					sub = strings.Join(detail, " · ")
+				}
+				ui.Text(sub).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Ellipsis(sub))
+			})
+		})
+		ui.Box().Style(s.Grow(12), s.Padding(11, 14)).Children(func() {
+			ui.Text(fmt.Sprintf("%d 星", star)).Style(s.FontSize(13), s.NoWrap(true))
+		})
+		ui.Box().Style(s.Grow(24), s.Padding(11, 14), s.Align(s.End)).Children(func() {
+			ui.Text(fruitTreeTimeText(tree, now)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
+		})
+		ui.Box().Style(s.Grow(30), s.Padding(11, 14), s.Align(s.End)).Children(func() {
+			ui.Text(harvestText).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
+		})
+	})
+}
+
+func fruitTreeReady(tree nativeFruitTree, now int64) bool {
+	if tree.State == 4 {
+		return true
+	}
+	return tree.StateFinishTime > 0 && tree.StateFinishTime <= now
+}
+
+func fruitTreeTimeText(tree nativeFruitTree, now int64) string {
+	if fruitTreeReady(tree, now) {
+		return "可收获"
+	}
+	if tree.StateFinishTime <= 0 {
+		return "--"
+	}
+	left := tree.StateFinishTime - now
+	if left < 60 {
+		return "不到 1 分钟"
+	}
+	hours := left / 3600
+	minutes := left % 3600 / 60
+	if hours >= 24 {
+		return fmt.Sprintf("%d 天 %d 小时", hours/24, hours%24)
+	}
+	if hours <= 0 {
+		return fmt.Sprintf("%d 分钟", minutes)
+	}
+	return fmt.Sprintf("%d 小时 %d 分", hours, minutes)
 }
 
 // —— 推荐 ——
