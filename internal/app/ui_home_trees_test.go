@@ -32,22 +32,25 @@ func TestHomeTreesTabShowsPluginData(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.5.2", Display: "0.5.2"}, false)
 	app.loadLocalData()
 	finish := time.Now().Add(2 * time.Hour).Unix()
-	app.inventory = &nativeInventory{Trees: []nativeFruitTree{{
-		GUID:            29203,
-		SeedID:          58,
-		Name:            "红果",
-		Star:            1,
-		State:           3,
-		StateFinishTime: finish,
-		HarvestCount:    18,
-		Harvest:         []nativeFruitItem{{ID: 402001, Name: "红果", Count: 18}},
-	}}}
+	app.inventory = &nativeInventory{
+		Items: []nativeInventoryItem{{ID: 402001, Name: "红果", Count: 6}},
+		Trees: []nativeFruitTree{{
+			GUID:            29203,
+			SeedID:          58,
+			Name:            "红果",
+			Star:            1,
+			State:           3,
+			StateFinishTime: finish,
+			HarvestCount:    18,
+			Harvest:         []nativeFruitItem{{ID: 402001, Name: "红果", Count: 18}},
+		}},
+	}
 	app.homeState.tab = 2
 	tt := ui.NewTester(app.view, 1260, 900)
 	app.setPage(nativePageHome)
 	tt.Frame()
 
-	for _, text := range []string{"已种植 1 棵果树", "1 星", "2 小时 0 分", "红果 ×18", "共 18 个"} {
+	for _, text := range []string{"已种植 1 棵果树", "1 星", "2 小时 0 分", "红果 ×18（仓库 6）", "共 18 个"} {
 		if !tt.HasExactText(text) {
 			t.Fatalf("missing %q", text)
 		}

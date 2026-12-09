@@ -1292,6 +1292,12 @@ func (a *nativeApp) homeTrees() {
 	copy(rows, trees)
 	sortFruitTrees(rows)
 	now := time.Now().Unix()
+	stock := map[int64]float64{}
+	if a.inventory != nil {
+		for _, item := range a.inventory.Items {
+			stock[item.ID] = item.Count
+		}
+	}
 	ready := 0
 	for _, tree := range rows {
 		if fruitTreeReady(tree, now) {
@@ -1317,18 +1323,18 @@ func (a *nativeApp) homeTrees() {
 		})
 		ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-				a.cropHeaderCell("果树", 24, false)
-				a.cropHeaderCell("星级", 6, false)
-				a.cropHeaderCell("剩余成熟时间", 18, true)
-				a.cropHeaderCell("收获数量", 52, true)
+				a.cropHeaderCell("果树", 20, false)
+				a.cropHeaderCell("星级", 5, false)
+				a.cropHeaderCell("剩余成熟时间", 15, true)
+				a.cropHeaderCell("收获数量", 60, true)
 			})
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				if len(rows) == 0 {
-					a.fruitTreeRow(nativeFruitTree{}, now, true)
+					a.fruitTreeRow(nativeFruitTree{}, now, true, stock)
 					return
 				}
 				for i, tree := range rows {
-					a.fruitTreeRow(tree, now, i == len(rows)-1)
+					a.fruitTreeRow(tree, now, i == len(rows)-1, stock)
 				}
 			})
 		})
@@ -1360,7 +1366,7 @@ func sortFruitTrees(rows []nativeFruitTree) {
 	})
 }
 
-func (a *nativeApp) fruitTreeRow(tree nativeFruitTree, now int64, last bool) {
+func (a *nativeApp) fruitTreeRow(tree nativeFruitTree, now int64, last bool, stock map[int64]float64) {
 	name := strings.TrimSpace(tree.Name)
 	if name == "" {
 		if tree.SeedID > 0 {
@@ -1379,7 +1385,7 @@ func (a *nativeApp) fruitTreeRow(tree nativeFruitTree, now int64, last bool) {
 		if label == "" {
 			label = fmt.Sprintf("道具 %d", item.ID)
 		}
-		detail = append(detail, fmt.Sprintf("%s ×%d", label, item.Count))
+		detail = append(detail, fmt.Sprintf("%s ×%d（仓库 %s）", label, item.Count, a.fmtCount(stock[item.ID])))
 	}
 	harvestText := "--"
 	if len(detail) > 0 {
@@ -1392,20 +1398,20 @@ func (a *nativeApp) fruitTreeRow(tree nativeFruitTree, now int64, last bool) {
 		sub = fmt.Sprintf("共 %d 个", tree.HarvestCount)
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(last), 0), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.55)))).Children(func() {
-		ui.Box().Style(s.Grow(24), s.Padding(11, 12)).Children(func() {
+		ui.Box().Style(s.Grow(20), s.Padding(11, 10)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
 				ui.Text(name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(name))
 				ui.Text(sub).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Ellipsis(sub))
 			})
 		})
-		ui.Box().Style(s.Grow(6), s.Padding(11, 8)).Children(func() {
+		ui.Box().Style(s.Grow(5), s.Padding(11, 6)).Children(func() {
 			ui.Text(fmt.Sprintf("%d 星", star)).Style(s.FontSize(13), s.NoWrap(true))
 		})
-		ui.Box().Style(s.Grow(18), s.Padding(11, 8), s.Align(s.End)).Children(func() {
+		ui.Box().Style(s.Grow(15), s.Padding(11, 6), s.Align(s.End)).Children(func() {
 			ui.Text(fruitTreeTimeText(tree, now)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
 		})
-		ui.Box().Style(s.Grow(52), s.Padding(11, 8), s.Align(s.End)).Children(func() {
-			ui.Text(harvestText).Style(s.FontSize(12), s.TextAlign(s.End), s.NoWrap(true), s.Ellipsis(harvestText))
+		ui.Box().Style(s.Grow(60), s.Padding(11, 6), s.Align(s.End)).Children(func() {
+			ui.Text(harvestText).Style(s.FontSize(11), s.TextAlign(s.End), s.NoWrap(true), s.Ellipsis(harvestText))
 		})
 	})
 }
@@ -2003,4 +2009,5 @@ func (a *nativeApp) applyProduction() {
 	a.homeState.productionOpen.Set(false)
 	a.saveCookSettings()
 }
+
 
