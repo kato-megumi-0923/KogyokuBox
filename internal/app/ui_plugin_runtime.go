@@ -290,6 +290,14 @@ func (a *nativeApp) refreshPluginRuntimeSoon() {
 	if a.win == nil {
 		return
 	}
+	// 260ms 时滑动动画已结束，重建一次让状态文案按新的开关与宿主状态重算；
+	// 700/1600ms 再清缓存，等宿主重读 enabled.ini 后把真实状态补上。
+	time.AfterFunc(260*time.Millisecond, func() {
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() { a.invalidate() })
+	})
 	for _, delay := range []time.Duration{700 * time.Millisecond, 1600 * time.Millisecond} {
 		time.AfterFunc(delay, func() {
 			if a.win == nil {
@@ -316,14 +324,9 @@ func (a *nativeApp) pluginModRows(digest string) {
 		item := mod
 		rt := info.Mods[item.ID]
 		key := digest + "|" + item.ID
-		if a.pluginModLabel == nil {
-			a.pluginModLabel = map[string]*ui.Signal[string]{}
-		}
-		label := a.pluginModLabel[key]
-		if label == nil {
-			label = ui.NewSignal(effectiveModStateLabel(rt.State, item.Enabled))
-			a.pluginModLabel[key] = label
-		}
+		// 文案信号只活在本次渲染里：等动画结束后的重建会按最新的开关与
+		// 宿主状态重新算一遍，不会像 App 级信号那样把「启动中」永远留住。
+		label := ui.NewSignal(effectiveModStateLabel(rt.State, item.Enabled))
 		badgeColor := a.pal.muted
 		if rt.State == "failed" || rt.State == "stop_failed" {
 			badgeColor = s.Hex("#c0492f")
