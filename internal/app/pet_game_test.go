@@ -60,6 +60,46 @@ func TestPetGameSideState(t *testing.T) {
 	}
 }
 
+// TestCleanupStalePetBootstrap 覆盖停用后的收尾：还原出来的 ini 指向不存在的宿主时
+// 必须删掉，否则游戏目录留着一条永远加载不起来的配置。
+func TestCleanupStalePetBootstrap(t *testing.T) {
+	game := t.TempDir()
+	iniPath := filepath.Join(game, petGameBootstrapName)
+
+	if cleanupStalePetBootstrap(game) {
+		t.Fatal("没有 ini 时不该报清理")
+	}
+
+	host := filepath.Join(game, "AzurLuaHost.dll")
+	if err := os.WriteFile(host, []byte("host"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeBootstrapINI(t, iniPath, host)
+	if cleanupStalePetBootstrap(game) {
+		t.Fatal("宿主存在时不应删除 ini")
+	}
+	if _, err := os.Stat(iniPath); err != nil {
+		t.Fatal("ini 被误删")
+	}
+
+	writeBootstrapINI(t, iniPath, filepath.Join(game, "deleted-package", "AzurLuaHost.dll"))
+	if !cleanupStalePetBootstrap(game) {
+		t.Fatal("宿主不存在时应当清理 ini")
+	}
+	if _, err := os.Stat(iniPath); !os.IsNotExist(err) {
+		t.Fatal("ini 应当已被删除")
+	}
+}
+
+func TestPetBootstrapLibrary(t *testing.T) {
+	if got := petBootstrapLibrary("Enabled=1\r\nLibrary=E:\\foo\\AzurLuaHost.dll\r\n"); got != `E:\foo\AzurLuaHost.dll` {
+		t.Fatalf("library = %q", got)
+	}
+	if got := petBootstrapLibrary("Enabled=1\r\n"); got != "" {
+		t.Fatalf("没有 Library 时应为空，得到 %q", got)
+	}
+}
+
 // TestPetGameSideStartupSkipsTakenInjection 覆盖启动路径：注入被 AzurLua 接管时
 // 小玉不应在启动时抢回来，否则用户看不到「注入已被接管」的提示。
 func TestPetGameSideStartupSkipsTakenInjection(t *testing.T) {

@@ -45,10 +45,11 @@ func resolvePetGameExecutable(dir string) string {
 }
 
 type petGameToolReply struct {
-	OK    bool   `json:"ok"`
-	Error string `json:"error"`
-	Game  string `json:"game"`
-	INI   string `json:"ini"`
+	OK       bool   `json:"ok"`
+	Error    string `json:"error"`
+	Game     string `json:"game"`
+	INI      string `json:"ini"`
+	Replaced string `json:"replaced"`
 }
 
 func runPetPluginTool(entry string, args ...string) (petGameToolReply, error) {
@@ -81,16 +82,16 @@ func runPetPluginTool(entry string, args ...string) (petGameToolReply, error) {
 }
 
 // installPetGameSide 把代理写进游戏目录并生成启动配置；重复执行是幂等的。
-func installPetGameSide(entry, digest, gameExe string) error {
+// 返回插件工具的回执，里面有「是否覆盖了别的加载器代理」这条信息。
+func installPetGameSide(entry, digest, gameExe string) (petGameToolReply, error) {
 	runtimeDir, err := petPluginRuntimeDir(digest)
 	if err != nil {
-		return err
+		return petGameToolReply{}, err
 	}
 	if info, statErr := os.Stat(filepath.Join(runtimeDir, "AzurLuaHost.dll")); statErr != nil || !info.Mode().IsRegular() {
-		return fmt.Errorf("插件包缺少游戏侧运行时，请先重新安装插件")
+		return petGameToolReply{}, fmt.Errorf("插件包缺少游戏侧运行时，请先重新安装插件")
 	}
-	_, err = runPetPluginTool(entry, "--install-game", "--game", gameExe, "--runtime", runtimeDir)
-	return err
+	return runPetPluginTool(entry, "--install-game", "--game", gameExe, "--runtime", runtimeDir)
 }
 
 func removePetGameSide(entry, digest, gameExe string) error {
@@ -192,6 +193,37 @@ func (a *nativeApp) ensurePetGameSide() {
 	a.applyPetGameSide(true, a.settings.PetPluginPackage, a.settings.PetPluginPackage)
 }
 
+// cleanupStalePetBootstrap 删掉指向不存在宿主的启动配置：停用时还原的第一份备份
+// 可能来自旧插件包，包删掉后这份 ini 会让游戏加载器起不来。
+func cleanupStalePetBootstrap(gameDir string) bool {
+	iniPath := filepath.Join(gameDir, petGameBootstrapName)
+	raw, err := os.ReadFile(iniPath)
+	if err != nil {
+		return false
+	}
+	library := petBootstrapLibrary(decodePetBootstrap(raw))
+	if library == "" {
+		return false
+	}
+	if _, err := os.Stat(library); err == nil {
+		return false
+	}
+	return os.Remove(iniPath) == nil
+}
+
+// petBootstrapLibrary 取 [Loader] 段里的 Library= 指向，没有时返回空。
+func petBootstrapLibrary(text string) string {
+	const prefix = "library="
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
+		if len(line) < len(prefix) || !strings.EqualFold(line[:len(prefix)], prefix) {
+			continue
+		}
+		return strings.TrimSpace(line[len(prefix):])
+	}
+	return ""
+}
+
 // reinstallPetGameSide 一键把代理和启动配置写回小玉的运行时，覆盖被接管的注入。
 func (a *nativeApp) reinstallPetGameSide() {
 	digest := a.settings.PetPluginPackage
@@ -225,6 +257,10 @@ func (a *nativeApp) applyPetGameSide(enabled bool, digest, oldDigest string) {
 			a.petPluginMessage = "游戏侧组件移除失败：" + err.Error()
 			return
 		}
+		// 还原出来的启动配置可能指向已经删掉的插件包，留着只会让游戏目录变成半残状态。
+		if cleanupStalePetBootstrap(filepath.Dir(gameExe)) {
+			a.petPluginMessage = "已移除游戏侧注入；原启动配置指向的宿主已不存在，一并清理了。"
+		}
 		a.setPetPluginGameState(false, "")
 		return
 	}
@@ -237,12 +273,17 @@ func (a *nativeApp) applyPetGameSide(enabled bool, digest, oldDigest string) {
 	if err != nil {
 		return
 	}
-	if err := installPetGameSide(entry, digest, gameExe); err != nil {
+	reply, err := installPetGameSide(entry, digest, gameExe)
+	if err != nil {
 		a.petPluginMessage = "游戏侧安装失败：" + err.Error()
 		return
 	}
 	a.setPetPluginGameState(true, filepath.Dir(gameExe))
 	a.petPluginMessage = ""
+	if reply.Replaced != "" {
+		// 覆盖别的加载器代理这件事必须说出来，原文件留在 .kogyoku-backup。
+		a.petPluginMessage = reply.Replaced + "（备份文件：" + petGameProxyName + ".kogyoku-backup，停用插件时会还原）。"
+	}
 }
 
 func (a *nativeApp) savePetGameDir(dir string) {
