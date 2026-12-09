@@ -127,6 +127,22 @@ func styleHUDWindow(hwnd uintptr) {
 	color := uint32(dwmwaColorNone)
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaBorderColor, uintptr(unsafe.Pointer(&color)), unsafe.Sizeof(color))
 	_, _, _ = hudSetWindowDisplayAffinity.Call(hwnd, wdaExcludeFromCapture)
+	raiseHUDWindow(hwnd)
+}
+
+// raiseHUDWindow 将 HUD 保持在 HWND_TOPMOST 最顶层且不抢焦点，
+// 防止先开小玉、后开游戏或游戏切全屏/切屏时把 HUD 压到游戏窗口底下。
+func raiseHUDWindow(hwnd uintptr) {
+	if hwnd == 0 {
+		return
+	}
+	const (
+		hwndTopmost   = ^uintptr(0) // (HWND)-1
+		swpNoSize     = 0x0001
+		swpNoMove     = 0x0002
+		swpNoActivate = 0x0010
+	)
+	_, _, _ = hudSetWindowPos.Call(hwnd, hwndTopmost, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoActivate)
 }
 
 // captureHUDBackdrop 截取 HUD 窗口正背后的屏幕像素，供 Liquid Glass 着色器

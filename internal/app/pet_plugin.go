@@ -54,6 +54,10 @@ var petPluginRuntimeFiles = map[string]int64{
 	"runtime/mods/kibo.hudrange/mod.ini":              4 << 10,
 	"runtime/mods/kibo.hudrange/config.ui.json":       16 << 10,
 	"runtime/mods/kibo.hudrange/README.md":            32 << 10,
+	"runtime/mods/kibo.aoi/main.lua":                  1 << 20,
+	"runtime/mods/kibo.aoi/mod.ini":                   4 << 10,
+	"runtime/mods/kibo.aoi/config.ui.json":            16 << 10,
+	"runtime/mods/kibo.aoi/README.md":                 32 << 10,
 }
 
 var petPluginRequiredFiles = []string{

@@ -118,8 +118,9 @@ const (
 )
 
 var (
-	hudCountRE = regexp.MustCompile(`发现\s*=\s*(\d+)`)
-	hudPulseRE = regexp.MustCompile(`(\d+(?:\.\d+)?)s\s*后还原`)
+	hudCountRE  = regexp.MustCompile(`发现\s*=\s*(\d+)`)
+	hudTargetRE = regexp.MustCompile(`目标\s*=\s*([^）]+)`)
+	hudPulseRE  = regexp.MustCompile(`(\d+(?:\.\d+)?)s\s*后还原`)
 )
 
 func hudTargetGeometry(m hudModel) (w, h, r float64) {
@@ -456,18 +457,28 @@ func (a *nativeApp) pollHUD() bool {
 		return true
 	}
 	if !hud.shown {
+		// 等游戏主窗口真正创建并具备画面区域后再显示 HUD，避免抢在游戏窗口前面显示随后被盖住。
+		if _, _, _, cw, ch, hasClient := gameWindowMetrics(pid); !hasClient || cw <= 0 || ch <= 0 {
+			hud.model = next
+			return true
+		}
 		hud.model = next
 		hud.initSprings(next)
 		a.showHUDWindow(pid)
 		return true
 	}
-	// 未自定义拖动位置时，每 500ms 检查一次窗口化游戏是否移动/改大小，自动跟随贴回游戏画面顶部正中。
-	if a.settings.HUDX == nil && a.settings.HUDY == nil && time.Since(hud.followCheckedAt) >= hudFollowEvery {
+	// 每 500ms 检查一次窗口化游戏是否移动/改大小，同时轻刷一次 HWND_TOPMOST 防止被游戏切屏压下去。
+	if time.Since(hud.followCheckedAt) >= hudFollowEvery {
 		hud.followCheckedAt = time.Now()
-		x, y := a.hudPosition(pid, hudCanvasW, hudCanvasH)
-		if x != hud.lastX || y != hud.lastY {
-			a.placeHUDWindow(pid)
-			a.refreshHUDBackdrop()
+		if hud.win != nil {
+			raiseHUDWindow(hud.win.NativeHandle())
+		}
+		if a.settings.HUDX == nil && a.settings.HUDY == nil {
+			x, y := a.hudPosition(pid, hudCanvasW, hudCanvasH)
+			if x != hud.lastX || y != hud.lastY {
+				a.placeHUDWindow(pid)
+				a.refreshHUDBackdrop()
+			}
 		}
 	}
 	if next != hud.model {
@@ -509,6 +520,10 @@ func (a *nativeApp) buildHUDModel(game bool) hudModel {
 			m.count, m.countKnown = n, true
 		}
 	}
+	targetHint := ""
+	if match := hudTargetRE.FindStringSubmatch(msg); len(match) == 2 {
+		targetHint = strings.TrimSpace(match[1])
+	}
 	if match := hudPulseRE.FindStringSubmatch(msg); len(match) == 2 {
 		m.countdown = match[1] + "s"
 	}
@@ -523,6 +538,13 @@ func (a *nativeApp) buildHUDModel(game bool) hudModel {
 		}
 	}
 
+	foundSub := func(tip string) string {
+		if targetHint != "" {
+			return targetHint + " · " + tip
+		}
+		return tip
+	}
+
 	switch {
 	case strings.HasPrefix(msg, "脉冲扫描中"):
 		m.pulsing = true
@@ -533,14 +555,18 @@ func (a *nativeApp) buildHUDModel(game bool) hudModel {
 		}
 		m.badge = detectBadge
 		if m.found {
-			m.sub = "已发现特殊奇波 ×" + formatHUDInt(m.count) + " · F9 可切常驻"
+			if targetHint != "" {
+				m.sub = targetHint + " · F9 可切常驻"
+			} else {
+				m.sub = "已发现特殊奇波 ×" + formatHUDInt(m.count) + " · F9 可切常驻"
+			}
 		}
 	case strings.HasPrefix(msg, "常驻"):
 		m.pinned = true
 		if m.found {
 			m.main = "已发现特殊奇波 ×" + formatHUDInt(m.count)
 			m.badge = "常驻雷达"
-			m.sub = "F9 开关常驻"
+			m.sub = foundSub("F9 开关常驻")
 		} else {
 			m.main = "雷达常驻中"
 			m.badge = detectBadge
@@ -549,7 +575,7 @@ func (a *nativeApp) buildHUDModel(game bool) hudModel {
 		if m.found {
 			m.main = "已发现特殊奇波 ×" + formatHUDInt(m.count)
 			m.badge = "待机"
-			m.sub = "F9 开关常驻"
+			m.sub = foundSub("F9 开关常驻")
 		} else {
 			m.main = "雷达待机"
 		}
@@ -558,7 +584,7 @@ func (a *nativeApp) buildHUDModel(game bool) hudModel {
 			m.main = "雷达异常"
 		} else if m.found {
 			m.main = "已发现特殊奇波 ×" + formatHUDInt(m.count)
-			m.sub = "F9 开关常驻"
+			m.sub = foundSub("F9 开关常驻")
 		}
 	}
 	return m

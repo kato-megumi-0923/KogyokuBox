@@ -132,6 +132,18 @@ func TestHUDModelDoesNotFalseReportWhenZeroOrUnknown(t *testing.T) {
 			}
 		})
 	}
+	// 带目标类型、相对方位与距离时应展示在副标题中。
+	targetStatus := `{"schema":1,"pid":4242,"runtime":"ready","mods":[{"id":"kibo.hudrange","state":"active","message":"待机：已还原 1225（内存=1225.0，按 V 扫 5 秒 / F9 常驻）（发现=1，目标=星彩 · 左前 769m）"}]}`
+	if err := os.WriteFile(filepath.Join(dir, "runtime", "status.json"), []byte(targetStatus), 0600); err != nil {
+		t.Fatal(err)
+	}
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	m := app.buildHUDModel(true)
+	if !m.found || m.main != "已发现特殊奇波 ×1" || m.sub != "星彩 · 左前 769m · F9 开关常驻" {
+		t.Fatalf("带目标方位时 HUD 展示异常：%#v", m)
+	}
 }
 
 func TestHUDGlassPaletteFollowsTheme(t *testing.T) {
