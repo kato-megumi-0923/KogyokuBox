@@ -175,6 +175,9 @@ func (a *nativeApp) pollHUD() {
 	}
 	if next != hud.model {
 		hud.model = next
+		if hud.shown {
+			a.placeHUDWindow(pid, next)
+		}
 		hud.rev.Update(func(v int) int { return v + 1 })
 	}
 }
@@ -258,8 +261,8 @@ func (a *nativeApp) ensureHUDWindow() *mygo.Window {
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title:             "小玉 HUD",
 		Panel:             true,
-		Width:             hudWidth,
-		Height:            hudHeight,
+		Width:             hudIdleW,
+		Height:            hudIdleH,
 		Frameless:         true,
 		Transparent:       true,
 		DisableShadow:     true,
@@ -267,7 +270,8 @@ func (a *nativeApp) ensureHUDWindow() *mygo.Window {
 		IgnoreMouseEvents: true,
 		AlwaysOnTop:       true,
 		Hidden:            true,
-		BackgroundColor:   "rgba(0,0,0,0)",
+		CornerRadius:      hudPillRadius,
+		BackgroundColor:   "rgba(19,18,23,0.84)",
 		Content:           ui.View(a.hudView),
 	})
 	hud.win = win
@@ -281,18 +285,36 @@ func (a *nativeApp) showHUDWindow(pid uint32) {
 	if win == nil {
 		return
 	}
-	x, y := a.hudPosition(pid)
-	scale := a.hud.scale
-	if scale <= 0 {
-		scale = 1
-	}
-	win.SetSize(int(float64(hudWidth)*scale), int(float64(hudHeight)*scale))
-	win.SetPosition(x, y)
+	a.placeHUDWindow(pid, a.hud.model)
 	if !a.hud.shown {
 		win.ShowInactive()
 		a.hud.shown = true
 	}
 	a.hud.rev.Update(func(v int) int { return v + 1 })
+}
+
+// placeHUDWindow keeps the window exactly as large as the capsule, so no
+// transparent window area is ever visible around it.
+func (a *nativeApp) placeHUDWindow(pid uint32, m hudModel) {
+	win := a.hud.win
+	if win == nil {
+		return
+	}
+	w, h := hudPillSize(m)
+	x, y := a.hudPosition(pid, w, h)
+	scale := a.hud.scale
+	if scale <= 0 {
+		scale = 1
+	}
+	win.SetSize(int(float64(w)*scale), int(float64(h)*scale))
+	win.SetPosition(x, y)
+}
+
+func hudPillSize(m hudModel) (int, int) {
+	if m.found {
+		return hudFoundW, hudFoundH
+	}
+	return hudIdleW, hudIdleH
 }
 
 func (a *nativeApp) hideHUDWindow() {
@@ -306,7 +328,7 @@ func (a *nativeApp) hideHUDWindow() {
 	}
 }
 
-func (a *nativeApp) hudPosition(pid uint32) (int, int) {
+func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
 	x, y := 0, 0
 	w, h := 0, 0
 	scale := 1.0
@@ -335,7 +357,7 @@ func (a *nativeApp) hudPosition(pid uint32) (int, int) {
 	if w <= 0 || h <= 0 {
 		return x, y
 	}
-	windowW := int(float64(hudWidth) * scale)
+	windowW := int(float64(width) * scale)
 	margin := int(float64(hudMargin) * scale)
 	left := x + w - windowW - margin
 	top := y + margin
@@ -431,10 +453,6 @@ func (a *nativeApp) hudPill() {
 		scale = 1
 	}
 	px := func(v float32) float32 { return v * scale }
-	w, h := px(hudIdleW), px(hudIdleH)
-	if m.found {
-		w, h = px(hudFoundW), px(hudFoundH)
-	}
 	padY, padX := px(0), px(12)
 	if m.found {
 		padY = px(8)
@@ -443,7 +461,7 @@ func (a *nativeApp) hudPill() {
 		s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 0), s.Justify(s.End), s.Align(s.Center),
 	).Children(func() {
 		ui.Row().Style(
-			s.Width(w), s.Height(h), s.Padding(padY, padX), s.Gap(px(8)), s.Align(s.Center),
+			s.Width(s.Fill), s.Height(s.Fill), s.Padding(padY, padX), s.Gap(px(8)), s.Align(s.Center),
 			s.Background(s.RGBA(19, 18, 23, 0.84)),
 			s.Radius(px(hudPillRadius)), s.BorderWidth(px(1)), s.BorderColor(s.RGBA(255, 255, 255, 0.11)),
 			s.NoWrap(true),
