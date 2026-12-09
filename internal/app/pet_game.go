@@ -10,11 +10,19 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf16"
 )
 
 // 游戏侧运行时随插件包一起下发，解压后留在小玉自己的目录里；
 // 游戏目录只写 xinput 代理和一份指向本目录宿主的启动配置。
 const petGameExecutable = "AzurPromilia.exe"
+
+// 游戏目录里由小玉写入的文件名，和插件侧的 game_install.go 保持一致。
+const (
+	petGameProxyName     = "xinput1_4.dll"
+	petGameBootstrapName = "azurlua-bootstrap.ini"
+	petGameHostName      = "AzurLuaHost.dll"
+)
 
 func petPluginRuntimeDir(digest string) (string, error) {
 	dir, err := petPluginPackageDir(configRoot(), digest)
@@ -113,6 +121,70 @@ func (a *nativeApp) petGameInstalledDir() string {
 		return dir
 	}
 	return strings.TrimSpace(a.settings.PetPluginGameDir)
+}
+
+// petGameSideState 判断游戏目录里的注入现在归谁。AzurLua 的「修复注入」会重写
+// 同名的 xinput 代理与 azurlua-bootstrap.ini，把宿主指回它自己；这种情况下
+// 小玉的采集模组不会加载，页面要告诉用户怎么拿回来。
+const (
+	petGameSideMissing = "missing" // 游戏目录里没有任何注入文件
+	petGameSideOurs    = "ours"    // 代理与启动配置都指向小玉的运行时
+	petGameSideTaken   = "taken"   // 有注入，但不是小玉写的
+)
+
+// petGameSideState 只看启动配置里的 Library 和代理是否存在，都是 O(1) 级小文件读写。
+func petGameSideState(gameDir, digest string) string {
+	gameDir = strings.TrimSpace(gameDir)
+	if gameDir == "" {
+		return petGameSideMissing
+	}
+	runtimeDir, err := petPluginRuntimeDir(digest)
+	if err != nil {
+		return petGameSideTaken
+	}
+	iniPath := filepath.Join(gameDir, petGameBootstrapName)
+	raw, err := os.ReadFile(iniPath)
+	if err != nil {
+		if _, statErr := os.Stat(filepath.Join(gameDir, petGameProxyName)); statErr == nil {
+			return petGameSideTaken
+		}
+		return petGameSideMissing
+	}
+	library := filepath.Join(runtimeDir, petGameHostName)
+	text := decodePetBootstrap(raw)
+	if !strings.Contains(text, "Library="+library) {
+		return petGameSideTaken
+	}
+	// 配置是我们的，但代理被别的加载器换掉了：一样等于注入失效。
+	if _, err := os.Stat(filepath.Join(gameDir, petGameProxyName)); err != nil {
+		return petGameSideTaken
+	}
+	return petGameSideOurs
+}
+
+// decodePetBootstrap 读 UTF-16LE 的启动配置；不是 BOM 开头时按 UTF-8 兜底。
+func decodePetBootstrap(raw []byte) string {
+	if len(raw) >= 2 && raw[0] == 0xff && raw[1] == 0xfe {
+		units := make([]uint16, 0, (len(raw)-2)/2)
+		for i := 2; i+1 < len(raw); i += 2 {
+			units = append(units, uint16(raw[i])|uint16(raw[i+1])<<8)
+		}
+		return string(utf16.Decode(units))
+	}
+	return string(raw)
+}
+
+// reinstallPetGameSide 一键把代理和启动配置写回小玉的运行时，覆盖被接管的注入。
+func (a *nativeApp) reinstallPetGameSide() {
+	digest := a.settings.PetPluginPackage
+	if digest == "" || !a.settings.PetPluginEnabled {
+		return
+	}
+	a.applyPetGameSide(true, digest, digest)
+	if a.petPluginMessage == "" {
+		a.petPluginMessage = "已重新写入游戏侧，重启游戏后采集恢复。"
+	}
+	a.invalidate()
 }
 
 // applyPetGameSide 在启用/停用时维护游戏目录里的代理与启动配置。

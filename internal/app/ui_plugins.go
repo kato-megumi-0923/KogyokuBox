@@ -28,9 +28,13 @@ func (a *nativeApp) settingsPluginsPage() {
 		if a.settings.PetPluginEnabled {
 			// 插件是一次一进程，没有长连接可探活：这里展示"上次采集成功"，
 			// 而不是假装知道当前是否连上游戏。
-			if last := a.settings.PetPluginLastRead; last != "" {
-				status = "已启用 · 上次采集 " + last
-			} else {
+			switch {
+			case a.settings.PetPluginGameInstalled &&
+				petGameSideState(a.petGameInstalledDir(), a.settings.PetPluginPackage) != petGameSideOurs:
+				status = "已启用 · 注入被接管"
+			case a.settings.PetPluginLastRead != "":
+				status = "已启用 · 上次采集 " + a.settings.PetPluginLastRead
+			default:
 				status = "已启用 · 等待运行时"
 			}
 		}
