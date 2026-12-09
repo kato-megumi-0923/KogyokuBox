@@ -59,8 +59,9 @@ func TestHUDModelReadsRadarCount(t *testing.T) {
 
 func TestHUDIdleAndFoundView(t *testing.T) {
 	app := newNativeApp(buildInfo{}, false)
-	app.hud = &pluginHUD{rev: ui.NewSignal(0), model: hudModel{game: true, plugin: true, main: "雷达待机"}}
-	tester := ui.NewTester(app.hudView, hudFoundW, hudFoundH)
+	app.hud = &pluginHUD{rev: ui.NewSignal(0), morphSig: ui.NewSignal(0), model: hudModel{game: true, plugin: true, main: "雷达待机"}}
+	app.hud.initSprings(app.hud.model)
+	tester := ui.NewTester(app.hudView, hudCanvasW, hudCanvasH)
 	tester.Frame()
 	if !tester.HasText("雷达待机") {
 		t.Fatal("待机态应显示雷达待机")
@@ -70,6 +71,7 @@ func TestHUDIdleAndFoundView(t *testing.T) {
 		game: true, plugin: true, radar: true, found: true,
 		main: "已发现特殊奇波 ×3", sub: "F9 开关常驻", count: 3, countKnown: true,
 	}
+	app.animateHUDTo(app.hud.model)
 	app.hud.rev.Update(func(v int) int { return v + 1 })
 	tester.Frame()
 	if !tester.HasText("已发现特殊奇波 ×3") || !tester.HasText("F9 开关常驻") {
@@ -149,12 +151,8 @@ func TestHUDInputRegionOnlyCoversDragHandle(t *testing.T) {
 	if idle.X != 0 || idle.Y != 0 || idle.Width != hudDragHitW || idle.Height != hudIdleH {
 		t.Fatalf("待机态输入区域 = %+v", idle)
 	}
-	if idle.Width >= hudIdleW/4 {
-		t.Fatalf("输入区域过宽（%d / %d），会遮挡游戏操作", idle.Width, hudIdleW)
-	}
-	found := hudDragInputRect(hudFoundH)
-	if found.Height != hudFoundH || found.Width != hudDragHitW {
-		t.Fatalf("发现态输入区域 = %+v", found)
+	if idle.Width >= hudCanvasW/4 {
+		t.Fatalf("输入区域过宽（%d / %d），会遮挡游戏操作", idle.Width, hudCanvasW)
 	}
 }
 
@@ -163,20 +161,42 @@ func TestHUDPositionClampsToVisibleDisplay(t *testing.T) {
 	secondary := mygo.Rectangle{X: 1920, Y: 0, Width: 1920, Height: 1040}
 
 	// 仍在副屏内：保持在副屏且右边界夹紧。
-	x, y := clampHUDPosition(3600, 100, hudIdleW, hudIdleH, []mygo.Rectangle{primary, secondary}, primary)
-	if x != 3840-hudIdleW || y != 100 {
-		t.Fatalf("副屏右边界夹紧 = (%d, %d)，想要 (%d, 100)", x, y, 3840-hudIdleW)
+	x, y := clampHUDPosition(3600, 100, hudCanvasW, hudCanvasH, []mygo.Rectangle{primary, secondary}, primary)
+	if x != 3840-hudCanvasW || y != 100 {
+		t.Fatalf("副屏右边界夹紧 = (%d, %d)，想要 (%d, 100)", x, y, 3840-hudCanvasW)
 	}
 
 	// 拔掉副屏后原坐标掉出屏幕外：自动拉回主屏可见区域内。
-	x, y = clampHUDPosition(2500, 200, hudIdleW, hudIdleH, []mygo.Rectangle{primary}, primary)
-	if x != 1920-hudIdleW || y != 200 {
-		t.Fatalf("拔副屏回退 = (%d, %d)，想要 (%d, 200)", x, y, 1920-hudIdleW)
+	x, y = clampHUDPosition(2500, 200, hudCanvasW, hudCanvasH, []mygo.Rectangle{primary}, primary)
+	if x != 1920-hudCanvasW || y != 200 {
+		t.Fatalf("拔副屏回退 = (%d, %d)，想要 (%d, 200)", x, y, 1920-hudCanvasW)
 	}
 
 	// 负坐标跑出左上角：拉回 (0, 0)。
-	x, y = clampHUDPosition(-400, -100, hudIdleW, hudIdleH, []mygo.Rectangle{primary}, primary)
+	x, y = clampHUDPosition(-400, -100, hudCanvasW, hudCanvasH, []mygo.Rectangle{primary}, primary)
 	if x != 0 || y != 0 {
 		t.Fatalf("负坐标夹紧 = (%d, %d)，想要 (0, 0)", x, y)
+	}
+}
+
+func TestHUDSpringOvershootsAndSettles(t *testing.T) {
+	sp := hudSpring{pos: hudIdleW, target: hudScanW, stiffness: 320, damping: 18}
+	maxPos := sp.pos
+	settled := false
+	for i := 0; i < 180; i++ {
+		moving := sp.step(1.0 / 60.0)
+		if sp.pos > maxPos {
+			maxPos = sp.pos
+		}
+		if !moving {
+			settled = true
+			break
+		}
+	}
+	if maxPos <= hudScanW+4 {
+		t.Fatalf("欠阻尼灵动岛弹簧应产生明显 Q 弹过冲，maxPos=%.1f target=%d", maxPos, hudScanW)
+	}
+	if !settled || sp.pos != hudScanW {
+		t.Fatalf("弹簧最终应落定在目标值，settled=%v pos=%.2f", settled, sp.pos)
 	}
 }

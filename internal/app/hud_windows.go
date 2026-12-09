@@ -87,24 +87,24 @@ func styleHUDWindow(hwnd uintptr) {
 		return
 	}
 	const (
-		gwlStyle                    = 0xFFFFFFF0
-		gwlExStyle                  = 0xFFFFFFEC
-		wsBorder                    = 0x00800000
-		wsDlgFrame                  = 0x00400000
-		wsCaption                   = 0x00C00000
-		wsThickFrame                = 0x00040000
-		wsExWindowEdge              = 0x00000100
-		wsExClientEdge              = 0x00000200
-		swpNoSize                   = 0x0001
-		swpNoMove                   = 0x0002
-		swpNoZOrder                 = 0x0004
-		swpNoActivate               = 0x0010
-		swpFrameChanged             = 0x0020
-		dwmwaWindowCornerPreference = 33
-		dwmwaBorderColor            = 34
-		dwmwaColorNone              = 0xFFFFFFFE
-		dwmWindowCornerRound        = 2
-		wdaExcludeFromCapture       = 0x00000011
+		gwlStyle              = 0xFFFFFFF0
+		gwlExStyle            = 0xFFFFFFEC
+		wsBorder              = 0x00800000
+		wsDlgFrame            = 0x00400000
+		wsCaption             = 0x00C00000
+		wsThickFrame          = 0x00040000
+		wsExWindowEdge        = 0x00000100
+		wsExClientEdge        = 0x00000200
+		swpNoSize             = 0x0001
+		swpNoMove             = 0x0002
+		swpNoZOrder           = 0x0004
+		swpNoActivate         = 0x0010
+		swpFrameChanged       = 0x0020
+		dwmwaNCRenderingPolicy = 2
+		dwmNCRPDisabled        = 1 // DWMNCRP_DISABLED=1（2 是 DWMNCRP_ENABLED，会强行画出一块系统透明框）
+		dwmwaBorderColor       = 34
+		dwmwaColorNone         = 0xFFFFFFFE
+		wdaExcludeFromCapture  = 0x00000011
 	)
 	if style, _, _ := hudGetWindowLongPtrW.Call(hwnd, gwlStyle); style != 0 {
 		style &^= wsBorder | wsDlgFrame | wsCaption | wsThickFrame
@@ -116,10 +116,12 @@ func styleHUDWindow(hwnd uintptr) {
 	}
 	_, _, _ = hudSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged)
 
+	// 我们用 BitBlt + MyGo glass.Glass 自己绘制液态玻璃，不需要 DWM 非客户区渲染；
+	// 关掉它可以彻底消除 472×78 透明画布外圈的任何系统阴影或浅色长方块轮廓。
+	policy := int32(dwmNCRPDisabled)
+	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaNCRenderingPolicy, uintptr(unsafe.Pointer(&policy)), unsafe.Sizeof(policy))
 	color := uint32(dwmwaColorNone)
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaBorderColor, uintptr(unsafe.Pointer(&color)), unsafe.Sizeof(color))
-	corner := int32(dwmWindowCornerRound)
-	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaWindowCornerPreference, uintptr(unsafe.Pointer(&corner)), unsafe.Sizeof(corner))
 	_, _, _ = hudSetWindowDisplayAffinity.Call(hwnd, wdaExcludeFromCapture)
 }
 
