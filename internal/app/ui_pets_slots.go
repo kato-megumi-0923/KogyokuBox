@@ -12,19 +12,6 @@ func (a *nativeApp) petCardsShowEmptySlots() bool {
 	return a.releaseConfig.ShowEmptyPetSlots && a.petsState.box != ""
 }
 
-// petSlotModeActive 表示这一次渲染真的走号位网格。号位网格只能把不命中的
-// 卡片淡化，看起来像「筛不动」，所以只要有筛选条件就退回普通列表，只显示
-// 命中卡片；清空条件再回到号位。搜索仍留在号位里淡化，保住位置对照。
-func (a *nativeApp) petSlotModeActive() bool {
-	if !a.petCardsShowEmptySlots() {
-		return false
-	}
-	if a.petsState.release != "" || len(a.petsState.assignments) > 0 {
-		return false
-	}
-	return a.petsState.filter.activeCount() == 0
-}
-
 // petSlotLayout derives occupancy from the unfiltered records. A count
 // mismatch or an invalid position leaves the unassigned slots uncertain.
 func (a *nativeApp) petSlotLayout(box petBoxInfo) ([]*nativePet, int) {

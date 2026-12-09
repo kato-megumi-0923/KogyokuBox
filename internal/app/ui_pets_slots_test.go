@@ -110,7 +110,7 @@ func TestPetCardsOptionKeepsHousePositions(t *testing.T) {
 	}
 }
 
-func TestPetSlotGridYieldsToListWhenFiltersActive(t *testing.T) {
+func TestPetSlotGridKeepsPositionsWhileFiltering(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	app := newNativeApp(buildInfo{}, false)
 	app.releaseConfig.ShowEmptyPetSlots = true
@@ -127,28 +127,37 @@ func TestPetSlotGridYieldsToListWhenFiltersActive(t *testing.T) {
 	tt.Frame()
 	grid := "pet-cards-with-empty-slots"
 	if _, ok := tt.Find(grid); !ok {
-		t.Fatal("house without filters should still show the slot grid")
+		t.Fatal("house without filters should show the slot grid")
 	}
 
-	// 派驻状态「劳作」只命中 1 只：有筛选条件时回普通列表，不命中卡片直接消失。
+	// 派驻状态「劳作」只命中 1 只：号位网格保留全部位置，未命中的卡片标「未匹配」，
+	// 方便直接看出命中的是哪一格的哪只。
 	app.petsState.assignments = map[string]bool{"home": true}
 	app.invalidate()
 	tt.Frame()
-	if _, ok := tt.Find(grid); ok {
-		t.Fatal("active filter should fall back to the plain card list")
+	if _, ok := tt.Find(grid); !ok {
+		t.Fatal("active filter should keep the slot grid inside a house")
+	}
+	if _, ok := tt.Find("01 号位 · 耕者"); !ok {
+		t.Fatal("matching slot card missing")
+	}
+	if _, ok := tt.Find("02 号位 · 牧者 · 未匹配"); !ok {
+		t.Fatal("non-matching slot card should stay in place and be marked")
 	}
 	if _, ok := tt.Find("筛选结果共 1 只 · 1 种"); !ok {
-		t.Fatalf("unexpected count text, want 筛选结果共 1 只 · 1 种")
-	}
-	if len(app.filteredPets()) != 1 {
-		t.Fatalf("filtered pets = %d, want 1", len(app.filteredPets()))
+		t.Fatal("count should report the filtered result")
 	}
 
-	app.petsState.assignments = map[string]bool{}
+	// 全部小屋不看号位，只列命中的卡片。
+	app.petsState.box = ""
+	app.petsState.boxReady = true
 	app.invalidate()
 	tt.Frame()
-	if _, ok := tt.Find(grid); !ok {
-		t.Fatal("clearing the filter should bring the slot grid back")
+	if _, ok := tt.Find(grid); ok {
+		t.Fatal("all houses should not show slot placeholders")
+	}
+	if got := len(app.filteredPets()); got != 1 {
+		t.Fatalf("filtered pets = %d, want 1", got)
 	}
 }
 
