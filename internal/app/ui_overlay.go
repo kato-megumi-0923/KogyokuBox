@@ -33,10 +33,17 @@ type pluginOverlay struct {
 
 const (
 	overlayDefaultW = 320
-	overlayDefaultH = 430
+	overlayDefaultH = 236
 	overlayMinW     = 280
 	overlayMaxW     = 480
-	overlayBarH     = 36
+	overlayBarH     = 40
+
+	overlayHeaderH    = 44
+	overlayPluginH    = 34
+	overlayCardH      = 50
+	overlayFooterH    = 30
+	overlayFieldH     = 52
+	overlayContentGap = 6
 )
 
 func (a *nativeApp) initPluginOverlay() {
@@ -90,6 +97,65 @@ func (a *nativeApp) overlayHeight() int {
 	return h
 }
 
+// overlayTargetHeight 是窗口该有的高度：用户没亲手拖过尺寸时，跟着内容
+// 收放，避免只有两个模组却留一大片空白；拖过之后就以用户为准。
+func (a *nativeApp) overlayTargetHeight() int {
+	if !a.settings.OverlaySized {
+		return a.overlayDesiredHeight()
+	}
+	return a.overlayHeight()
+}
+
+func (a *nativeApp) overlayDesiredHeight() int {
+	// 标题栏 + 分隔线 + 插件标题 + 内容上下留白 + 页脚。
+	h := overlayHeaderH + 1 + overlayPluginH + 8 + 8 + overlayFooterH
+	if a.overlay != nil && a.overlay.fullscreen {
+		h += 28
+	}
+	digest := a.settings.PetPluginPackage
+	if digest == "" {
+		return h
+	}
+	mods := a.loadPetPluginMods(digest)
+	for i, mod := range mods {
+		if i > 0 {
+			h += overlayContentGap
+		}
+		h += overlayCardH
+		if a.overlay != nil && a.overlay.expanded[digest+"|"+mod.ID] {
+			if cfg, ok := readPetModConfig(digest, mod.ID); ok {
+				h += len(cfg.Fields)*overlayFieldH + 8
+			}
+		}
+	}
+	if h < 180 {
+		h = 180
+	}
+	if h > 900 {
+		h = 900
+	}
+	return h
+}
+
+func (a *nativeApp) fitOverlayHeight() {
+	ov := a.overlay
+	if ov == nil || ov.win == nil || ov.collapsed || a.settings.OverlaySized {
+		return
+	}
+	h := a.overlayDesiredHeight()
+	w := a.overlayWidth()
+	if _, cur := ov.win.Size(); cur == h {
+		return
+	}
+	ov.internal = true
+	ov.win.SetSize(w, h)
+	time.AfterFunc(350*time.Millisecond, func() {
+		if a.win != nil {
+			a.win.Update(func() { ov.internal = false })
+		}
+	})
+}
+
 // ensureOverlayWindow 建一次窗口；之后只做显隐与尺寸变化。
 func (a *nativeApp) ensureOverlayWindow() *mygo.Window {
 	if a.overlay == nil {
@@ -105,8 +171,12 @@ func (a *nativeApp) ensureOverlayWindow() *mygo.Window {
 		x, y = 40, 120
 	}
 	w, h := a.overlayWidth(), a.overlayHeight()
+	if !a.settings.OverlaySized {
+		h = a.overlayDesiredHeight()
+	}
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title:           "插件浮窗",
+		Panel:           true,
 		Width:           w,
 		Height:          h,
 		MinWidth:        overlayMinW,
@@ -116,15 +186,15 @@ func (a *nativeApp) ensureOverlayWindow() *mygo.Window {
 		Y:               y,
 		Frameless:       true,
 		Transparent:     true,
-		Vibrancy:        mygo.VibrancyAcrylic,
-		CornerRadius:    16,
+		DisableShadow:   true,
 		AlwaysOnTop:     a.overlayPinned(),
-		SkipTaskbar:     true,
 		Hidden:          true,
 		BackgroundColor: "rgba(0,0,0,0)",
 		Content:         ui.View(a.overlayView),
 	})
 	ov.win = win
+	// Panel 在 Windows 上天生带 WS_EX_TOPMOST；没置顶时要显式摘掉。
+	win.SetAlwaysOnTop(a.overlayPinned())
 	win.OnMove(func() {
 		if ov.internal {
 			return
@@ -132,8 +202,13 @@ func (a *nativeApp) ensureOverlayWindow() *mygo.Window {
 		a.saveOverlayBounds()
 	})
 	win.OnResize(func() {
-		if ov.internal || ov.collapsed {
+		if ov.internal || ov.collapsed || !win.IsVisible() {
 			return
+		}
+		if !a.settings.OverlaySized {
+			next := a.settings
+			next.OverlaySized = true
+			a.settings = next
 		}
 		a.saveOverlayBounds()
 	})
@@ -188,7 +263,14 @@ func (a *nativeApp) showPluginOverlay() {
 	if a.overlay.collapsed {
 		a.resizeOverlay(true)
 	}
+	// 首次显示时系统也会发 resize；先当作内部调整，别把自动高度记成用户拖过。
+	a.overlay.internal = true
 	win.ShowInactive()
+	time.AfterFunc(450*time.Millisecond, func() {
+		if a.win != nil {
+			a.win.Update(func() { a.overlay.internal = false })
+		}
+	})
 	a.startOverlayPoll()
 	a.overlayRefresh()
 }
@@ -347,7 +429,7 @@ func (a *nativeApp) resizeOverlay(collapsed bool) {
 		ov.win.SetSize(a.overlayWidth(), overlayBarH)
 	} else {
 		ov.win.SetResizable(true)
-		ov.win.SetSize(a.overlayWidth(), a.overlayHeight())
+		ov.win.SetSize(a.overlayWidth(), a.overlayTargetHeight())
 	}
 	// 尺寸变化的事件是异步到的，晚一点再允许写回设置，免得把折叠高度记成展开高度。
 	time.AfterFunc(350*time.Millisecond, func() {
@@ -370,19 +452,55 @@ func (a *nativeApp) toggleOverlayCollapsed() {
 
 func (a *nativeApp) overlayPanelColor() s.Color {
 	if a.dark {
-		return s.RGBA(28, 28, 31, 0.66)
+		return mixColor(a.pal.paper, a.pal.accentSoft, 0.40)
 	}
-	return s.RGBA(255, 255, 255, 0.66)
+	return mixColor(a.pal.paper, a.pal.accentSoft, 0.30)
 }
 
 func (a *nativeApp) overlayCardColor() s.Color {
 	if a.dark {
-		return s.RGBA(37, 37, 41, 0.72)
+		return a.pal.surface
 	}
-	return s.RGBA(240, 240, 243, 0.72)
+	return a.pal.paper
+}
+
+var iconChevronDown = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`))
+
+func (a *nativeApp) overlayBar() {
+	dot, color := a.overlayPrimaryState()
+	ui.Row().Style(
+		s.Width(s.Fill), s.Height(overlayBarH), s.Padding(0, 12), s.Gap(8),
+		s.Align(s.Center), s.Background(a.overlayPanelColor()),
+		s.Radius(14), s.BorderWidth(1), s.BorderColor(a.overlayEdge()),
+	).DragWindow().Children(func() {
+		ui.Row().Style(s.Width(18), s.Height(18), s.Radius(6), s.Background(a.pal.accentFill), s.NoShrink(true),
+			s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Text("玉").Style(s.FontSize(9), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
+		})
+		ui.Text("通用插件").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink), s.NoShrink(true))
+		ui.Text(dot).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Grow(1), s.MinWidth(0), s.MaxLines(1), s.NoWrap(true)).TooltipTruncated()
+		ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(color), s.NoShrink(true))
+		a.overlayIconButton("展开插件浮窗", "展开", iconChevronDown, 13, a.pal.muted, a.toggleOverlayCollapsed)
+	})
+}
+
+func (a *nativeApp) overlayIconButton(label, tip string, icon *ui.SVG, size float32, color s.Color, do func()) {
+	b := ui.ButtonBase().Label(label).Style(
+		s.Width(26), s.Height(26), s.Radius(8), s.Background(s.Transparent), s.NoShrink(true),
+		s.Hover(s.Background(a.pal.hover)),
+	).Tooltip(tip)
+	b.Children(func() { ui.Icon(icon).Style(s.Width(size), s.Height(size), s.TextColor(color)) })
+	b.OnClick(do)
 }
 
 func (a *nativeApp) overlayView() {
+	c := ui.Current()
+	dark := c.Theme() != nil && c.Theme().Dark
+	a.dark = dark
+	a.pal = nativePaletteFor(dark)
+	c.SetTheme(nativeTheme(a.pal, dark))
+	// 浮窗自己画整块表面，窗口本身保持透明，和 cloudy 的浮窗一致。
+	c.Root().Style(s.Background(s.Transparent))
 	ov := a.overlay
 	if ov == nil {
 		ui.Box()
@@ -395,22 +513,6 @@ func (a *nativeApp) overlayView() {
 			return
 		}
 		a.overlayPanel()
-	})
-}
-
-func (a *nativeApp) overlayBar() {
-	dot, color := a.overlayPrimaryState()
-	ui.Row().Style(
-		s.Width(s.Fill), s.Height(overlayBarH), s.Padding(0, 12), s.Gap(8),
-		s.Align(s.Center), s.Background(a.overlayPanelColor()),
-		s.Radius(16), s.BorderWidth(1), s.BorderColor(a.overlayEdge()),
-	).DragWindow().Children(func() {
-		ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(color), s.NoShrink(true))
-		ui.Text("通用插件").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink), s.NoShrink(true))
-		ui.Text(dot).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Grow(1), s.NoWrap(true))
-		ui.ButtonBase().Label("展开插件浮窗").Style(s.Width(22), s.Height(22), s.Radius(6), s.Background(s.Transparent)).
-			Children(func() { ui.Text("▾").Style(s.FontSize(11), s.TextColor(a.pal.muted)) }).
-			OnClick(a.toggleOverlayCollapsed)
 	})
 }
 
@@ -447,14 +549,16 @@ func (a *nativeApp) overlayEdge() s.Color {
 func (a *nativeApp) overlayPanel() {
 	ui.Column().Style(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(a.overlayPanelColor()),
-		s.Radius(16), s.BorderWidth(1), s.BorderColor(a.overlayEdge()),
+		s.Radius(14), s.BorderWidth(1), s.BorderColor(a.overlayEdge()),
+		s.Overflow(s.Clip),
 	).Children(func() {
 		a.overlayHeader()
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.overlayEdge()))
 		if a.overlay.fullscreen {
 			a.overlayFullscreenHint()
 		}
 		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(0, 10, 8, 10), s.Gap(4)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(8, 10, 8, 10), s.Gap(overlayContentGap)).Children(func() {
 				a.overlayPluginBlock()
 			})
 		})
@@ -465,56 +569,52 @@ func (a *nativeApp) overlayPanel() {
 func (a *nativeApp) overlayHeader() {
 	ov := a.overlay
 	ui.Row().Style(
-		s.Width(s.Fill), s.Height(40), s.Padding(0, 12), s.Gap(8), s.Align(s.Center),
+		s.Width(s.Fill), s.Height(overlayHeaderH), s.Padding(0, 10, 0, 8), s.Gap(6), s.Align(s.Center),
 	).DragWindow().Children(func() {
-		ui.Text("插件浮窗").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink), s.NoShrink(true))
+		ui.Row().Style(s.Width(20), s.Height(20), s.Radius(7), s.Background(a.pal.accentFill), s.NoShrink(true),
+			s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Text("玉").Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
+		})
+		ui.Text("插件浮窗").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink), s.NoShrink(true))
 		ui.Box().Style(s.Grow(1))
 		// 折叠成小条
-		ui.ButtonBase().Label("折叠插件浮窗").Style(s.Width(24), s.Height(24), s.Radius(7), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).
-			Children(func() { ui.Text("▴").Style(s.FontSize(12), s.TextColor(a.pal.muted)) }).
-			OnClick(a.toggleOverlayCollapsed)
+		a.overlayIconButton("折叠插件浮窗", "收起成小条", iconMinimize, 14, a.pal.muted, a.toggleOverlayCollapsed)
 		// 置顶
-		pinText := "○"
+		pinColor := a.pal.muted
 		if a.overlayPinned() {
-			pinText = "●"
+			pinColor = a.pal.accent
 		}
-		ui.ButtonBase().Label("切换浮窗置顶").Style(s.Width(24), s.Height(24), s.Radius(7), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).
-			Children(func() { ui.Text(pinText).Style(s.FontSize(11), s.TextColor(a.pal.muted)) }).
-			OnClick(func() {
-				pinned := !a.overlayPinned()
-				next := a.settings
-				next.OverlayPinned = &pinned
-				a.settings = next
-				_ = (SettingsService{}).Save(next)
-				if ov.win != nil {
-					ov.win.SetAlwaysOnTop(pinned)
-				}
-				a.overlayRefresh()
-			})
+		a.overlayIconButton("切换浮窗置顶", "置顶", iconPin, 14, pinColor, func() {
+			pinned := !a.overlayPinned()
+			next := a.settings
+			next.OverlayPinned = &pinned
+			a.settings = next
+			_ = (SettingsService{}).Save(next)
+			if ov.win != nil {
+				ov.win.SetAlwaysOnTop(pinned)
+			}
+			a.overlayRefresh()
+		})
 		// 打开设置
-		ui.ButtonBase().Label("打开插件设置").Style(s.Width(24), s.Height(24), s.Radius(7), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).
-			Children(func() { ui.Text("⚙").Style(s.FontSize(12), s.TextColor(a.pal.muted)) }).
-			OnClick(func() {
-				if a.win != nil {
-					a.win.Show()
-					a.win.Focus()
-				}
-				a.openSettings()
-				a.selectSettingsPage(settingsPagePlugins, "", "")
-			})
+		a.overlayIconButton("打开插件设置", "插件设置", iconGear, 14, a.pal.muted, func() {
+			if a.win != nil {
+				a.win.Show()
+				a.win.Focus()
+			}
+			a.openSettings()
+			a.selectSettingsPage(settingsPagePlugins, "", "")
+		})
 		// 关闭浮窗
-		ui.ButtonBase().Label("关闭插件浮窗").Style(s.Width(24), s.Height(24), s.Radius(7), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).
-			Children(func() { ui.Text("×").Style(s.FontSize(13), s.TextColor(a.pal.muted)) }).
-			OnClick(func() { a.hidePluginOverlay(true) })
+		a.overlayIconButton("关闭插件浮窗", "关闭", iconClose, 14, a.pal.muted, func() { a.hidePluginOverlay(true) })
 	})
 }
 
 func (a *nativeApp) overlayFullscreenHint() {
 	ui.Row().Style(
-		s.Width(s.Fill), s.Height(28), s.Padding(0, 10), s.Align(s.Center),
+		s.Width(s.Fill), s.Height(28), s.Padding(0, 12), s.Align(s.Center),
 		s.Background(s.RGBA(184, 134, 11, 0.13)),
 	).Children(func() {
-		ui.Text("检测到独占全屏，请切换无边框窗口化").Style(s.FontSize(11), s.TextColor(s.Hex("#8a6508")))
+		ui.Text("检测到独占全屏，请切换无边框窗口化").Style(s.FontSize(10.5), s.TextColor(s.Hex("#8a6508")))
 	})
 }
 
@@ -529,14 +629,25 @@ func (a *nativeApp) overlayPluginBlock() {
 	if err == nil {
 		version = manifest.Version
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Height(30), s.Padding(0, 2), s.Align(s.Center), s.Gap(6)).Children(func() {
+	enabled := a.settings.PetPluginEnabled
+	ui.Row().Style(s.Width(s.Fill), s.Height(overlayPluginH), s.Padding(0, 4), s.Align(s.Center), s.Gap(6)).Children(func() {
 		ui.Text("通用插件").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
 		if version != "" {
-			ui.Text(version).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+			ui.Text(version).Style(s.FontSize(10), s.TextColor(a.pal.muted), s.Background(a.pal.hover),
+				s.Radius(5), s.Padding(1, 5))
 		}
 		ui.Box().Style(s.Grow(1))
-		enabled := a.settings.PetPluginEnabled
-		ui.Text(map[bool]string{true: "已启用", false: "已停用"}[enabled]).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+		statusColor := a.pal.muted
+		statusText := "已停用"
+		if enabled {
+			statusColor = s.Hex("#3f8f5f")
+			statusText = "已启用"
+		}
+		ui.Row().Style(s.Radius(999), s.Padding(3, 7), s.Gap(5), s.Align(s.Center),
+			s.Background(statusColor.Alpha(0.10))).Children(func() {
+			ui.Box().Style(s.Width(5), s.Height(5), s.Radius(3), s.Background(statusColor))
+			ui.Text(statusText).Style(s.FontSize(10), s.TextColor(statusColor))
+		})
 	})
 	mods := a.loadPetPluginMods(digest)
 	info := a.pluginRuntimeInfo(digest)
@@ -547,36 +658,57 @@ func (a *nativeApp) overlayPluginBlock() {
 	}
 }
 
+// overlayModName 去掉括号里的版本说明，320 宽时名字才不至于被开关挤掉。
+func overlayModName(name string) string {
+	for _, mark := range []string{"（", "("} {
+		if i := strings.Index(name, mark); i > 0 {
+			return strings.TrimSpace(name[:i])
+		}
+	}
+	return name
+}
+
 func (a *nativeApp) overlayModRow(digest string, item petModInfo, rt petModRuntime) {
 	key := digest + "|" + item.ID
 	expanded := a.overlay.expanded[key]
 	running := modActuallyOn(rt.State, item.Enabled)
-	ui.Column().Style(s.Width(s.Fill), s.Background(a.overlayCardColor()), s.Radius(10)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(44), s.Padding(0, 10), s.Gap(8), s.Align(s.Center),
-			s.Hover(s.Background(s.RGBA(234, 234, 238, 0.55)))).Children(func() {
-			toggle := func() {
-				a.overlay.expanded[key] = !expanded
-				a.overlayRefresh()
-			}
+	card := ui.Column().Style(s.Width(s.Fill), s.Background(a.overlayCardColor()), s.Radius(10),
+		s.BorderWidth(1), s.BorderColor(a.overlayEdge()), s.Overflow(s.Clip))
+	card.Children(func() {
+		toggle := func() {
+			a.overlay.expanded[key] = !expanded
+			a.fitOverlayHeight()
+			a.overlayRefresh()
+		}
+		ui.Row().Style(s.Width(s.Fill), s.Height(overlayCardH), s.Padding(0, 9), s.Gap(7), s.Align(s.Center),
+			s.Hover(s.Background(mixColor(a.overlayCardColor(), a.pal.accentSoft, 0.45)))).Children(func() {
 			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(8), s.Align(s.Center)).OnClick(toggle).Children(func() {
-				ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(a.overlayStateColor(rt.State)), s.NoShrink(true))
+				ui.Row().Style(s.Width(10), s.Height(10), s.Radius(5), s.Background(a.overlayStateColor(rt.State).Alpha(0.16)), s.NoShrink(true),
+					s.Align(s.Center), s.Justify(s.Center)).OnClick(toggle).Children(func() {
+					ui.Box().Style(s.Width(5), s.Height(5), s.Radius(3), s.Background(a.overlayStateColor(rt.State)))
+				})
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
-					ui.Text(item.Name).Style(s.FontSize(12.5), s.TextColor(a.pal.ink), s.MaxLines(1), s.NoWrap(true)).TooltipTruncated()
-					ui.Text(overlaySummary(item.ID, rt)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.MaxLines(1), s.NoWrap(true)).TooltipTruncated()
+					ui.Text(overlayModName(item.Name)).Style(s.FontSize(12.5), s.TextColor(a.pal.ink), s.MaxLines(1), s.NoWrap(true)).TooltipTruncated().OnClick(toggle)
+					ui.Text(overlaySummary(item.ID, rt)).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.MaxLines(1), s.NoWrap(true)).TooltipTruncated().OnClick(toggle)
 				})
 			})
-			ui.ButtonBase().Label("展开模组配置 "+key).Style(s.Width(18), s.Height(18), s.Background(s.Transparent)).
-				Children(func() {
-					if expanded {
-						ui.Text("▴").Style(s.FontSize(11), s.TextColor(a.pal.muted))
-					} else {
-						ui.Text("▾").Style(s.FontSize(11), s.TextColor(a.pal.muted))
-					}
-				}).OnClick(toggle)
-			a.pluginSwitch(key, running, true, func(on bool) {
+			chevColor := a.pal.muted
+			if expanded {
+				chevColor = a.pal.accent
+			}
+			chev := ui.ButtonBase().Label("展开模组配置 "+key).Style(s.Width(20), s.Height(20), s.Radius(6),
+				s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover)))
+			chev.Children(func() {
+				icon := ui.Icon(iconChevronDown).Style(s.Width(12), s.Height(12), s.TextColor(chevColor))
+				if expanded {
+					icon.Style(s.Rotate(180))
+				}
+			})
+			chev.OnClick(toggle)
+			a.pluginSwitchSized(key, running, true, func(on bool) {
 				a.setPetPluginModEnabled(digest, item.ID, on)
 				a.overlayRefresh()
-			})
+			}, 40, 23)
 		})
 		if expanded {
 			a.overlayModConfig(digest, item)
@@ -589,7 +721,8 @@ func (a *nativeApp) overlayModConfig(digest string, item petModInfo) {
 	if !ok {
 		return
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 10, 8, 12), s.Gap(6)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 10, 6, 10), s.Gap(2)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.overlayEdge()), s.Margin(0, 0, 2, 0))
 		for _, field := range cfg.Fields {
 			a.overlayConfigField(digest, item.ID, field, cfg.Values)
 		}
@@ -638,7 +771,7 @@ func (a *nativeApp) overlayConfigField(digest, modID string, field petModField, 
 						on = pinned
 					}
 				}
-				a.pluginSwitch("cfg|"+digest+"|"+modID+"|"+field.Key, on, true, func(next bool) {
+				a.pluginSwitchSized("cfg|"+digest+"|"+modID+"|"+field.Key, on, true, func(next bool) {
 					text, command := "0", "off:"
 					if next {
 						text, command = "1", "on:"
@@ -650,7 +783,7 @@ func (a *nativeApp) overlayConfigField(digest, modID string, field petModField, 
 					_ = writeModOption(digest, modID, "command", command)
 					a.invalidate()
 					a.overlayRefresh()
-				})
+				}, 36, 21)
 			}
 		})
 	})
@@ -661,10 +794,13 @@ func (a *nativeApp) overlayFooter() {
 	if updated == "" {
 		updated = "—"
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Height(26), s.Padding(0, 12), s.Align(s.Center), s.Gap(6)).Children(func() {
-		ui.Text("上次更新 "+updated).Style(s.FontSize(10.5), s.TextColor(s.Hex("#8a8a90")))
+	ui.Row().Style(s.Width(s.Fill), s.Height(overlayFooterH), s.Padding(0, 12), s.Align(s.Center), s.Gap(6),
+		s.BorderWidth(1, 0, 0, 0), s.BorderColor(a.overlayEdge())).Children(func() {
+		ui.Text("上次更新 "+updated).Style(s.FontSize(10), s.TextColor(a.pal.muted))
 		ui.Box().Style(s.Grow(1))
-		ui.Text(a.overlay.hotkey+" 显隐").Style(s.FontSize(10.5), s.TextColor(s.Hex("#8a8a90")))
+		ui.Text(a.overlay.hotkey).Style(s.FontSize(9.5), s.FontWeight(s.Bold), s.TextColor(a.pal.muted),
+			s.Background(a.pal.hover), s.BorderWidth(1), s.BorderColor(a.overlayEdge()), s.Radius(5), s.Padding(1, 5))
+		ui.Text("显隐").Style(s.FontSize(10), s.TextColor(a.pal.muted))
 	})
 }
 

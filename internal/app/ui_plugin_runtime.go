@@ -251,6 +251,12 @@ func petModPinnedState(rt petModRuntime) (pinned bool, ok bool) {
 // 圆点位置放在 App 级 Signal 里由 OnFrame 推进：宿主状态变化（含外部改
 // enabled.ini）时也会滑过去，自己点击时不重建页面，动画不会被打断。
 func (a *nativeApp) pluginSwitch(key string, value bool, animateOnClick bool, apply func(bool)) ui.Element {
+	return a.pluginSwitchSized(key, value, animateOnClick, apply, 44, 26)
+}
+
+// pluginSwitchSized 是同一套开关的尺寸变体：浮窗里用 40×23，和设置页的
+// 44×26 共用位置信号，所以两边看到的是同一个滑动进度。
+func (a *nativeApp) pluginSwitchSized(key string, value bool, animateOnClick bool, apply func(bool), width, height float32) ui.Element {
 	if a.pluginSwitchPos == nil {
 		a.pluginSwitchPos = map[string]*ui.Signal[float32]{}
 		a.pluginSwitchBusy = map[string]bool{}
@@ -293,8 +299,10 @@ func (a *nativeApp) pluginSwitch(key string, value bool, animateOnClick bool, ap
 		animateTo(want)
 	}
 	accent := a.pal.accentFill
+	knob := height - 4
+	travel := width - height
 	track := ui.ButtonBase().Label("选项开关 "+key).Style(
-		s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true),
+		s.Width(width), s.Height(height), s.Radius(height/2), s.NoShrink(true),
 		s.Dynamic(func() s.Attr {
 			p := pos.Get()
 			return s.Background(s.RGBA(
@@ -308,10 +316,10 @@ func (a *nativeApp) pluginSwitch(key string, value bool, animateOnClick bool, ap
 	track.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(2), s.Align(s.Center), s.Justify(s.Start)).Children(func() {
 			ui.Box().Style(
-				s.Width(22), s.Height(22), s.Radius(11),
+				s.Width(knob), s.Height(knob), s.Radius(knob/2),
 				s.Background(a.pal.paper),
 				s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
-				s.Dynamic(func() s.Attr { return s.Translate(18*pos.Get(), 0) }),
+				s.Dynamic(func() s.Attr { return s.Translate(travel*pos.Get(), 0) }),
 			)
 		})
 	})

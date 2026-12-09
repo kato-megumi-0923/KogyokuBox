@@ -53,6 +53,15 @@ func TestOverlaySummaryCondensesModMessages(t *testing.T) {
 	}
 }
 
+func TestOverlayModNameDropsParenthetical(t *testing.T) {
+	if got := overlayModName("特殊奇波超视距雷达（安全脉冲优化版）"); got != "特殊奇波超视距雷达" {
+		t.Fatalf("短名 = %q", got)
+	}
+	if got := overlayModName("奇波/家园数据采集"); got != "奇波/家园数据采集" {
+		t.Fatalf("无括号的名字被改了：%q", got)
+	}
+}
+
 func TestOverlayViewShowsModsAndToggles(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	digest := strings.Repeat("ab", 32)
@@ -82,8 +91,8 @@ func TestOverlayViewShowsModsAndToggles(t *testing.T) {
 		t.Fatal("点开关不应顺带展开配置")
 	}
 
-	// 点行展开配置，应看到雷达的配置项。
-	if err := tester.Click("特殊奇波超视距雷达（安全脉冲优化版）"); err != nil {
+	// 点行展开配置，应看到雷达的配置项。长名字只显示括号前的短名。
+	if err := tester.Click("特殊奇波超视距雷达"); err != nil {
 		t.Fatalf("模组行不可点：%v", err)
 	}
 	tester.Frame()

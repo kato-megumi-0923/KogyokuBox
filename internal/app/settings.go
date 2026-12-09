@@ -72,6 +72,7 @@ type UserSettings struct {
 	OverlayY       int    `json:"overlayY,omitempty"`
 	OverlayW       int    `json:"overlayW,omitempty"`
 	OverlayH       int    `json:"overlayH,omitempty"`
+	OverlaySized   bool   `json:"overlaySized,omitempty"`
 	OverlayPinned  *bool  `json:"overlayPinned,omitempty"`
 	OverlayHotkey  string `json:"overlayHotkey,omitempty"`
 }
