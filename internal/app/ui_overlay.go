@@ -288,6 +288,7 @@ func (a *nativeApp) showHUDWindow(pid uint32) {
 	a.placeHUDWindow(pid, a.hud.model)
 	if !a.hud.shown {
 		win.ShowInactive()
+		styleHUDWindow(win.NativeHandle())
 		a.hud.shown = true
 	}
 	a.hud.rev.Update(func(v int) int { return v + 1 })
@@ -463,8 +464,7 @@ func (a *nativeApp) hudPill() {
 		ui.Row().Style(
 			s.Width(s.Fill), s.Height(s.Fill), s.Padding(padY, padX), s.Gap(px(8)), s.Align(s.Center),
 			s.Background(s.RGBA(19, 18, 23, 0.84)),
-			s.Radius(px(hudPillRadius)), s.BorderWidth(px(1)), s.BorderColor(s.RGBA(255, 255, 255, 0.11)),
-			s.NoWrap(true),
+			s.Radius(px(hudPillRadius)), s.NoWrap(true),
 		).Children(func() {
 			if m.found {
 				ui.Icon(heroDiamondSolid).Style(s.Width(px(13)), s.Height(px(13)), s.TextColor(s.Hex("#ffc857")), s.NoShrink(true))

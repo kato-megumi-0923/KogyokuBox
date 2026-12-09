@@ -15,6 +15,57 @@ var hudGetWindowThreadProcessID = hudUser32.NewProc("GetWindowThreadProcessId")
 var hudIsWindowVisible = hudUser32.NewProc("IsWindowVisible")
 var hudGetWindowTextW = hudUser32.NewProc("GetWindowTextW")
 var hudMonitorFromWindow = hudUser32.NewProc("MonitorFromWindow")
+var hudGetWindowLongPtrW = hudUser32.NewProc("GetWindowLongPtrW")
+var hudSetWindowLongPtrW = hudUser32.NewProc("SetWindowLongPtrW")
+var hudSetWindowPos = hudUser32.NewProc("SetWindowPos")
+var hudDwmapi = windows.NewLazySystemDLL("dwmapi.dll")
+var hudDwmSetWindowAttribute = hudDwmapi.NewProc("DwmSetWindowAttribute")
+
+// styleHUDWindow 去掉系统给无边框窗口画的浅色描边，避免胶囊外再出现一圈框。
+func styleHUDWindow(hwnd uintptr) {
+	if hwnd == 0 {
+		return
+	}
+	// Frameless 窗口仍可能带着 WS_DLGFRAME / WS_EX_WINDOWEDGE，系统会给它
+	// 画一圈浅色边。HUD 自己画圆角胶囊，不需要任何非客户区边框。
+	const (
+		gwlStyle                    = 0xFFFFFFF0
+		gwlExStyle                  = 0xFFFFFFEC
+		wsBorder                    = 0x00800000
+		wsDlgFrame                  = 0x00400000
+		wsCaption                   = 0x00C00000
+		wsThickFrame                = 0x00040000
+		wsExWindowEdge              = 0x00000100
+		wsExClientEdge              = 0x00000200
+		swpNoSize                   = 0x0001
+		swpNoMove                   = 0x0002
+		swpNoZOrder                 = 0x0004
+		swpNoActivate               = 0x0010
+		swpFrameChanged             = 0x0020
+		dwmwaNCRenderingPolicy      = 2
+		dwmwaBorderColor            = 34
+		dwmwaWindowCornerPreference = 33
+		dwmwaColorNone              = 0xFFFFFFFE
+		dwmNCRPDisabled             = 2
+		dwmWindowCornerRound        = 2
+	)
+	if style, _, _ := hudGetWindowLongPtrW.Call(hwnd, gwlStyle); style != 0 {
+		style &^= wsBorder | wsDlgFrame | wsCaption | wsThickFrame
+		_, _, _ = hudSetWindowLongPtrW.Call(hwnd, gwlStyle, style)
+	}
+	if ex, _, _ := hudGetWindowLongPtrW.Call(hwnd, gwlExStyle); ex != 0 {
+		ex &^= wsExWindowEdge | wsExClientEdge
+		_, _, _ = hudSetWindowLongPtrW.Call(hwnd, gwlExStyle, ex)
+	}
+	_, _, _ = hudSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged)
+
+	policy := int32(dwmNCRPDisabled)
+	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaNCRenderingPolicy, uintptr(unsafe.Pointer(&policy)), unsafe.Sizeof(policy))
+	color := uint32(dwmwaColorNone)
+	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaBorderColor, uintptr(unsafe.Pointer(&color)), unsafe.Sizeof(color))
+	corner := int32(dwmWindowCornerRound)
+	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaWindowCornerPreference, uintptr(unsafe.Pointer(&corner)), unsafe.Sizeof(corner))
+}
 
 // gameProcessID 找 AzurPromilia 的主进程；游戏没开返回 0。
 func gameProcessID() uint32 {
