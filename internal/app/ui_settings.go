@@ -44,7 +44,7 @@ var settingsTabs = []struct {
 	{settingsPagePets, "我的奇波"},
 	{settingsPageRelease, "放生助手"},
 	{settingsPageAppearance, "外观"},
-	{settingsPagePlugins, "插件"},
+	{settingsPagePlugins, "插件（实验性）"},
 	{settingsPageAbout, "关于与更新"},
 }
 

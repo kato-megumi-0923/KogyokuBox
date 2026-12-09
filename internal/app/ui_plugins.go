@@ -15,7 +15,7 @@ import (
 )
 
 func (a *nativeApp) settingsPluginsPage() {
-	a.settingsPageTitle("插件")
+	a.settingsPageTitle("插件（实验性）")
 	a.petGameSettingsCard()
 	digest := a.settings.PetPluginPackage
 	manifest, _, err := installedPetPlugin(configRoot(), digest)
@@ -342,19 +342,55 @@ func (a *nativeApp) installPetPlugin() {
 	a.petPluginMessage = ""
 	a.invalidate()
 	root := configRoot()
+	digest := a.settings.PetPluginPackage
+	gameDir := a.petGameInstalledDir()
+	sideState := petGameSideMissing
+	if digest != "" && a.settings.PetPluginEnabled && a.settings.PetPluginGameInstalled {
+		sideState = petGameSideState(gameDir, digest)
+	}
+	gameSideWasOurs := sideState == petGameSideOurs
+	legacySide := sideState == petGameSideTaken && digest != "" && petGameSideIsLegacyOurs(gameDir, digest)
+	// 先停采集桥：它正占用 KogyokuPetPlugin.exe，不停掉新包写不进去。
+	a.stopPetBridge()
 	go func() {
-		digest, err := downloadPetPlugin(updateHTTPClient(time.Minute), petPluginReleaseURL, root)
+		next, err := downloadPetPlugin(updateHTTPClient(time.Minute), petPluginReleaseURL, root)
 		a.win.Update(func() {
 			a.petPluginBusy = false
 			if err != nil {
 				a.petPluginMessage = err.Error()
+				a.syncPetBridge()
 				a.invalidate()
 				return
 			}
-			previous := a.settings.PetPluginPackage
-			if a.savePetPlugin(digest, a.settings.PetPluginEnabled && previous != "") && previous != "" && previous != digest {
-				a.removePetPluginPackage(previous)
+			if !a.savePetPlugin(next, a.settings.PetPluginEnabled) {
+				a.syncPetBridge()
+				a.invalidate()
+				return
 			}
+			if legacySide {
+				a.petPluginMessage = "已更新；游戏侧已改指固定插件目录，重启游戏一次后生效，之后更新采集脚本不用再重启。"
+				a.invalidate()
+				return
+			}
+			if !gameSideWasOurs {
+				a.invalidate()
+				return
+			}
+			if a.petPluginMessage == "" {
+				a.petPluginMessage = "已更新；游戏内模组正在重载…"
+			}
+			a.invalidate()
+			go func() {
+				reloadErr := a.reloadPetPluginMods()
+				a.win.Update(func() {
+					if reloadErr != nil {
+						a.petPluginMessage = "已更新，但游戏内模组重载失败：" + reloadErr.Error()
+					} else {
+						a.petPluginMessage = "已更新，游戏内模组已重新加载。"
+					}
+					a.invalidate()
+				})
+			}()
 		})
 	}()
 }

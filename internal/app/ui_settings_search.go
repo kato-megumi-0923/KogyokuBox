@@ -13,7 +13,7 @@ var settingsSearchItems = []settingsSearchItem{
 	{settingsPageData, "", "连接状态", "账号 重新检测"},
 	{settingsPageData, "", "数据文件", "数据导入 手动导入 选择文件"},
 	{settingsPageData, "", "实时同步", "实时 刷新"},
-	{settingsPagePlugins, "", "数据采集插件", "插件 安装 启用 更新 卸载"},
+	{settingsPagePlugins, "", "数据采集插件", "插件 实验性 安装 启用 更新 卸载"},
 	{settingsPagePets, "", "跳过空白位", "空白格子 空格 空位 槽位 卡片显示 仓库选项"},
 	{settingsPagePets, "", "卡片默认状态", "详情卡片 默认展开 收起"},
 	{settingsPagePets, "", "默认展开的区块", "详情卡片 技能 六维 词条 天赋 家园工种 进化路线 图鉴资料"},

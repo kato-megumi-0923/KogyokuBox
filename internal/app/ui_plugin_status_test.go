@@ -80,7 +80,11 @@ func TestSettingsPluginPageShowsRuntimeDetails(t *testing.T) {
 	if err := tester.Click("5k"); err != nil {
 		t.Fatalf("范围分段不可点：%v", err)
 	}
-	options := readModOptions(filepath.Join(configRoot(), "plugins", "pets", digest, "runtime", "config", "kibo.hudrange.ini"))
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := readModOptions(filepath.Join(dir, "runtime", "config", "kibo.hudrange.ini"))
 	if options["range_m"] != "5000" {
 		t.Fatalf("范围未写入：%v", options)
 	}

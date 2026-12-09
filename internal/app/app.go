@@ -76,6 +76,8 @@ func Run() {
 		}
 		application.startSplashWarmup()
 		application.initStartupUpdateCheck()
+		// 旧版按哈希分目录的安装先迁到固定目录，采集桥和游戏注入都跟着换过去。
+		application.ensurePetPluginLive()
 		// 插件已启用时随窗口启动采集桥；停用或退出时再收掉。
 		application.syncPetBridge()
 		// 游戏侧注入只补缺口：已被 AzurLua「修复注入」接管时不抢，设置页会提示恢复。

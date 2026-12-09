@@ -118,25 +118,36 @@ func TestPetGameSideStartupSkipsTakenInjection(t *testing.T) {
 	app.settings.PetPluginGameDir = game
 	app.settings.PetPluginGameDirInstalled = game
 
-	if !app.petGameSideNeedsInstall() {
-		t.Fatal("没有注入文件时启动应当补写")
+	if got := petGameSideState(game, digest); got != petGameSideMissing {
+		t.Fatalf("没有注入文件时应为 missing，得到 %s", got)
 	}
 
 	writeBootstrapINI(t, filepath.Join(game, petGameBootstrapName), `E:\AzurLuaModLoader\AzurLuaHost.0.2.2.dll`)
 	if err := os.WriteFile(filepath.Join(game, petGameProxyName), []byte("proxy"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if app.petGameSideNeedsInstall() {
-		t.Fatal("注入被接管时启动不应抢回")
+	if got := petGameSideState(game, digest); got != petGameSideTaken {
+		t.Fatalf("注入被接管时应为 taken，得到 %s", got)
+	}
+	if petGameSideIsLegacyOurs(game, digest) {
+		t.Fatal("AzurLua 的注入不应被认成旧版小玉目录")
 	}
 
 	writeBootstrapINI(t, filepath.Join(game, petGameBootstrapName), filepath.Join(runtimeDir, petGameHostName))
-	if !app.petGameSideNeedsInstall() {
-		t.Fatal("注入还是自己的时候仍应走幂等补写")
+	if got := petGameSideState(game, digest); got != petGameSideOurs {
+		t.Fatalf("固定目录的注入应为 ours，得到 %s", got)
 	}
 
-	app.settings.PetPluginEnabled = false
-	if app.petGameSideNeedsInstall() {
-		t.Fatal("插件停用时不应写游戏侧")
+	// 旧版按哈希分目录的注入：不算被接管，启动时迁到固定目录。
+	legacy, err := petPluginLegacyDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeBootstrapINI(t, filepath.Join(game, petGameBootstrapName), filepath.Join(legacy, "runtime", petGameHostName))
+	if got := petGameSideState(game, digest); got != petGameSideTaken {
+		t.Fatalf("旧目录注入相对固定目录应为 taken，得到 %s", got)
+	}
+	if !petGameSideIsLegacyOurs(game, digest) {
+		t.Fatal("旧版哈希目录的注入应被认成小玉自己的")
 	}
 }

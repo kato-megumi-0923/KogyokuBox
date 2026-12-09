@@ -77,7 +77,18 @@ type petPluginRelease struct {
 	SHA256 string `json:"sha256"`
 }
 
+// petPluginPackageDir 是插件唯一的“在役”目录：固定路径，游戏侧注入与采集桥都指向它。
+// 包仍按 sha256 校验，但不再按哈希分目录，这样更新模组后游戏里停用/启用一次就能重载。
 func petPluginPackageDir(root, digest string) (string, error) {
+	data, err := hex.DecodeString(digest)
+	if root == "" || err != nil || len(data) != sha256.Size {
+		return "", fmt.Errorf("插件安装位置无效")
+	}
+	return filepath.Join(root, "plugins", "pets", "live"), nil
+}
+
+// petPluginLegacyDir 是旧版按哈希分目录的安装位置，只用于迁移。
+func petPluginLegacyDir(root, digest string) (string, error) {
 	data, err := hex.DecodeString(digest)
 	if root == "" || err != nil || len(data) != sha256.Size {
 		return "", fmt.Errorf("插件安装位置无效")
@@ -180,9 +191,16 @@ func downloadPetPlugin(client *http.Client, releaseURL, root string) (string, er
 		return "", fmt.Errorf("插件包校验失败")
 	}
 	if _, _, err := installedPetPlugin(root, digest); err == nil {
-		return digest, nil
+		// 固定目录不区分哈希，用包内记录的摘要判断这一版是否已经装过。
+		if raw, readErr := os.ReadFile(filepath.Join(dest, ".digest")); readErr == nil &&
+			strings.EqualFold(strings.TrimSpace(string(raw)), digest) {
+			return digest, nil
+		}
 	}
 	if err := installPetPluginZip(raw, dest); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(filepath.Join(dest, ".digest"), []byte(digest), 0600); err != nil {
 		return "", err
 	}
 	return digest, nil
@@ -258,7 +276,99 @@ func installPetPluginZip(raw []byte, dest string) error {
 			return fmt.Errorf("插件包缺少 %s", name)
 		}
 	}
-	return os.Rename(stage, dest)
+	return mergePetPluginTree(stage, dest)
+}
+
+// mergePetPluginTree 把新包合并进在役目录，保留 enabled.ini 这类用户配置。
+// 只覆盖有变化的文件；被游戏占用的运行时文件给出可读错误，模组脚本仍能更新。
+func mergePetPluginTree(stage, dest string) error {
+	if _, err := os.Stat(dest); os.IsNotExist(err) {
+		return os.Rename(stage, dest)
+	}
+	if err := filepath.Walk(stage, func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		rel, err := filepath.Rel(stage, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dest, rel)
+		if info.IsDir() {
+			return os.MkdirAll(target, 0700)
+		}
+		if same, err := sameFileContent(path, target); err == nil && same {
+			return nil
+		}
+		payload, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			return err
+		}
+		tmp := target + ".new"
+		if err := os.WriteFile(tmp, payload, 0700); err != nil {
+			return err
+		}
+		if err := os.Rename(tmp, target); err != nil {
+			_ = os.Remove(tmp)
+			if isFileLocked(err) {
+				return fmt.Errorf("游戏正在占用 %s，关掉游戏后再更新", filepath.ToSlash(rel))
+			}
+			return err
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	// 新包里删掉的模组要从在役目录清掉，否则宿主下次扫目录还会把它加载起来。
+	return prunePetPluginMods(stage, dest)
+}
+
+func prunePetPluginMods(stage, dest string) error {
+	keep := map[string]bool{}
+	entries, err := os.ReadDir(filepath.Join(stage, "runtime", "mods"))
+	if err != nil {
+		return nil
+	}
+	for _, entry := range entries {
+		keep[strings.ToLower(entry.Name())] = true
+	}
+	liveMods := filepath.Join(dest, "runtime", "mods")
+	liveEntries, err := os.ReadDir(liveMods)
+	if err != nil {
+		return nil
+	}
+	for _, entry := range liveEntries {
+		if keep[strings.ToLower(entry.Name())] {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(liveMods, entry.Name())); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func sameFileContent(left, right string) (bool, error) {
+	a, err := os.ReadFile(left)
+	if err != nil {
+		return false, err
+	}
+	b, err := os.ReadFile(right)
+	if err != nil {
+		return false, err
+	}
+	return bytes.Equal(a, b), nil
+}
+
+func isFileLocked(err error) bool {
+	if errors.Is(err, syscall.Errno(32)) || errors.Is(err, syscall.Errno(5)) {
+		return true
+	}
+	text := strings.ToLower(err.Error())
+	return strings.Contains(text, "being used by another process") || strings.Contains(text, "另一个程序正在使用")
 }
 
 // checkPluginBinary 确认包里的 DLL 与本机架构一致。

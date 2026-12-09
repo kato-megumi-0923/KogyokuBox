@@ -24,6 +24,81 @@ const (
 	petGameHostName      = "AzurLuaHost.dll"
 )
 
+// ensurePetPluginLive 把旧版按哈希分目录的安装迁到固定目录，重复调用幂等。
+func (a *nativeApp) ensurePetPluginLive() bool {
+	digest := a.settings.PetPluginPackage
+	if digest == "" {
+		return false
+	}
+	root := configRoot()
+	live, err := petPluginPackageDir(root, digest)
+	if err != nil {
+		return false
+	}
+	if info, statErr := os.Stat(filepath.Join(live, "manifest.json")); statErr == nil && info.Mode().IsRegular() {
+		return false
+	}
+	legacy, err := petPluginLegacyDir(root, digest)
+	if err != nil {
+		return false
+	}
+	if _, statErr := os.Stat(filepath.Join(legacy, "manifest.json")); statErr != nil {
+		return false
+	}
+	if err := copyTree(legacy, live); err != nil {
+		a.petPluginMessage = "插件目录迁移失败：" + err.Error()
+		return false
+	}
+	_ = os.WriteFile(filepath.Join(live, ".digest"), []byte(digest), 0600)
+	return true
+}
+
+func copyTree(src, dst string) error {
+	return filepath.Walk(src, func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if info.IsDir() {
+			return os.MkdirAll(target, 0700)
+		}
+		payload, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			return err
+		}
+		return os.WriteFile(target, payload, 0700)
+	})
+}
+
+// petGameSideIsLegacyOurs 判断启动配置是否指向旧版哈希目录里的小玉运行时。
+func petGameSideIsLegacyOurs(gameDir, digest string) bool {
+	if strings.TrimSpace(gameDir) == "" {
+		return false
+	}
+	raw, err := os.ReadFile(filepath.Join(gameDir, petGameBootstrapName))
+	if err != nil {
+		return false
+	}
+	library := petBootstrapLibrary(decodePetBootstrap(raw))
+	if library == "" {
+		return false
+	}
+	legacy, err := petPluginLegacyDir(configRoot(), digest)
+	if err != nil {
+		return false
+	}
+	want := filepath.Join(legacy, "runtime", petGameHostName)
+	return strings.EqualFold(filepath.Clean(library), filepath.Clean(want))
+}
+
+// petPluginRuntimeDir 是当前在役的运行时目录；游戏侧注入与采集桥都指向它。
 func petPluginRuntimeDir(digest string) (string, error) {
 	dir, err := petPluginPackageDir(configRoot(), digest)
 	if err != nil {
@@ -175,22 +250,26 @@ func decodePetBootstrap(raw []byte) string {
 	return string(raw)
 }
 
-// petGameSideNeedsInstall 启动时是否要补写游戏侧：没有注入、或注入还是自己的就补一遍
-// （幂等），已经被别的加载器接管时不动，交给设置页提示用户。
-func (a *nativeApp) petGameSideNeedsInstall() bool {
-	if a.settings.PetPluginPackage == "" || !a.settings.PetPluginEnabled {
-		return false
-	}
-	return petGameSideState(a.petGameInstalledDir(), a.settings.PetPluginPackage) != petGameSideTaken
-}
-
 // ensurePetGameSide 启动时只补缺口，不跟 AzurLua 抢注入：抢回来的话用户既看不到提示，
-// AzurLua 那边还会悄悄失效。
+// AzurLua 那边还会悄悄失效。旧版哈希目录的注入视作小玉自己的，顺手迁到固定目录。
 func (a *nativeApp) ensurePetGameSide() {
-	if !a.petGameSideNeedsInstall() {
+	digest := a.settings.PetPluginPackage
+	if digest == "" || !a.settings.PetPluginEnabled {
 		return
 	}
-	a.applyPetGameSide(true, a.settings.PetPluginPackage, a.settings.PetPluginPackage)
+	gameDir := a.petGameInstalledDir()
+	switch petGameSideState(gameDir, digest) {
+	case petGameSideOurs:
+		return
+	case petGameSideMissing:
+		a.applyPetGameSide(true, digest, digest)
+	case petGameSideTaken:
+		if petGameSideIsLegacyOurs(gameDir, digest) {
+			a.applyPetGameSide(true, digest, digest)
+			a.petPluginMessage = "游戏侧已改指固定插件目录，重启游戏一次后生效；之后更新采集脚本不用再重启。"
+			a.invalidate()
+		}
+	}
 }
 
 // cleanupStalePetBootstrap 删掉指向不存在宿主的启动配置：停用时还原的第一份备份
@@ -286,8 +365,50 @@ func (a *nativeApp) applyPetGameSide(enabled bool, digest, oldDigest string) {
 	}
 }
 
-func (a *nativeApp) savePetGameDir(dir string) {
-	next := a.settings
+// reloadPetPluginMods 触发游戏内宿主重读模组：把 enabled.ini 的开关全部关掉，
+// 等宿主同步一轮后再恢复。宿主每 0.5 秒扫一次，所以这里留两个多周期。
+func (a *nativeApp) reloadPetPluginMods() error {
+	digest := a.settings.PetPluginPackage
+	if digest == "" {
+		return nil
+	}
+	runtimeDir, err := petPluginRuntimeDir(digest)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(runtimeDir, "enabled.ini")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(string(raw), "\n")
+	quiet := make([]string, len(lines))
+	changed := false
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+		eq := strings.Index(trimmed, "=")
+		if eq > 0 && !strings.HasPrefix(trimmed, "[") && !strings.HasPrefix(trimmed, ";") && !strings.HasPrefix(trimmed, "#") {
+			quiet[i] = trimmed[:eq] + "=0"
+			changed = true
+			continue
+		}
+		quiet[i] = line
+	}
+	if !changed {
+		return nil
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(quiet, "\n")), 0600); err != nil {
+		return err
+	}
+	time.Sleep(700 * time.Millisecond)
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		return err
+	}
+	time.Sleep(900 * time.Millisecond)
+	return nil
+}
+
+func (a *nativeApp) savePetGameDir(dir string) {	next := a.settings
 	next.PetPluginGameDir = strings.TrimSpace(dir)
 	if err := (SettingsService{}).Save(next); err != nil {
 		a.petPluginMessage = "无法保存游戏目录：" + err.Error()
