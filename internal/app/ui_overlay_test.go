@@ -62,6 +62,17 @@ func TestOverlayModNameDropsParenthetical(t *testing.T) {
 	}
 }
 
+func TestOverlayLiveDetail(t *testing.T) {
+	got := overlayMessageDetail("脉冲扫描中：1.8s 后还原 1225（内存=25000000.0）", "1.8s")
+	if got != "还原 1225" {
+		t.Fatalf("脉冲细节 = %q", got)
+	}
+	got = overlayMessageDetail("常驻：特殊奇波 5000m", "")
+	if got != "特殊奇波 5000m" {
+		t.Fatalf("常驻细节 = %q", got)
+	}
+}
+
 func TestOverlayViewShowsModsAndToggles(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	digest := strings.Repeat("ab", 32)
@@ -78,6 +89,9 @@ func TestOverlayViewShowsModsAndToggles(t *testing.T) {
 	}
 	tester := ui.NewTester(app.overlayView, overlayDefaultW, overlayDefaultH)
 	tester.Frame()
+	if !tester.HasText("实时信息") {
+		t.Fatal("浮窗没有独立的实时信息区")
+	}
 
 	key := digest + "|kogyoku.petbridge"
 	if err := tester.Click("选项开关 " + key); err != nil {

@@ -33,7 +33,7 @@ type pluginOverlay struct {
 
 const (
 	overlayDefaultW = 320
-	overlayDefaultH = 236
+	overlayDefaultH = 373
 	overlayMinW     = 280
 	overlayMaxW     = 480
 	overlayBarH     = 40
@@ -41,6 +41,7 @@ const (
 	overlayHeaderH    = 44
 	overlayPluginH    = 34
 	overlayCardH      = 50
+	overlayLiveH      = 136
 	overlayFooterH    = 30
 	overlayFieldH     = 52
 	overlayContentGap = 6
@@ -127,6 +128,10 @@ func (a *nativeApp) overlayDesiredHeight() int {
 				h += len(cfg.Fields)*overlayFieldH + 8
 			}
 		}
+	}
+	if len(mods) > 0 {
+		// 实时信息独立成区，默认窗口也要给它留出完整高度。
+		h += overlayContentGap + overlayLiveH
 	}
 	if h < 180 {
 		h = 180
@@ -656,6 +661,9 @@ func (a *nativeApp) overlayPluginBlock() {
 		rt := info.Mods[item.ID]
 		a.overlayModRow(digest, item, rt)
 	}
+	if len(mods) > 0 {
+		a.overlayLivePanel(digest, mods, info)
+	}
 }
 
 // overlayModName 去掉括号里的版本说明，320 宽时名字才不至于被开关挤掉。
@@ -787,6 +795,133 @@ func (a *nativeApp) overlayConfigField(digest, modID string, field petModField, 
 			}
 		})
 	})
+}
+
+// overlayLiveHeight 让实时信息区吃下用户手动拉高后多出来的空间，窗口越高
+// 这块越大，而不是在底部留一片空白。
+func (a *nativeApp) overlayLiveHeight() float32 {
+	h := float32(overlayLiveH)
+	if a.overlay == nil || a.overlay.collapsed || !a.settings.OverlaySized {
+		return h
+	}
+	if extra := a.overlayHeight() - a.overlayDesiredHeight(); extra > 0 {
+		if extra > 120 {
+			extra = 120
+		}
+		h += float32(extra)
+	}
+	return h
+}
+
+// overlayLivePanel 是浮窗底部独立的一块实时信息区：雷达的显示模式、倒计时
+// 和上报细节放在这里，采集桥只占一行同步结果，避免全挤在模组卡片的小字里。
+func (a *nativeApp) overlayLivePanel(digest string, mods []petModInfo, info petPluginRuntime) {
+	var radar petModInfo
+	hasRadar := false
+	for _, mod := range mods {
+		if mod.ID == "kibo.hudrange" {
+			radar, hasRadar = mod, true
+			break
+		}
+	}
+	stateColor := a.overlayStateColor(info.State)
+	title, countdown, subtitle, detail := "等待上报", "", "", "插件还没有写入运行状态"
+	if hasRadar {
+		rt := info.Mods[radar.ID]
+		msg := strings.TrimSpace(rt.Message)
+		stateColor = a.overlayStateColor(rt.State)
+		title = overlaySummary(radar.ID, rt)
+		switch {
+		case !modActuallyOn(rt.State, radar.Enabled):
+			title = "已停用"
+			detail = "模组已关闭，打开右上角开关后生效"
+		case strings.HasPrefix(msg, "脉冲扫描中"):
+			title = "脉冲扫描"
+			countdown = overlayPulseLeft(msg)
+			detail = overlayMessageDetail(msg, countdown)
+		case strings.HasPrefix(msg, "常驻"):
+			title = "常驻显示"
+			detail = overlayMessageDetail(msg, "")
+		case strings.HasPrefix(msg, "待机"):
+			title = "待机"
+			detail = overlayMessageDetail(msg, "")
+		}
+		subtitle = overlayModName(radar.Name)
+		if cfg, ok := readPetModConfig(digest, radar.ID); ok {
+			if meters := overlayRangeText(cfg); meters != "" {
+				subtitle += " · " + meters
+			}
+		}
+	}
+
+	// 除雷达外的模组在这里只占一行，采集桥就显示同步成功/失败。
+	bridgeLabel, bridgeValue, bridgeColor := "", "", a.pal.muted
+	for _, mod := range mods {
+		if hasRadar && mod.ID == radar.ID {
+			continue
+		}
+		rt := info.Mods[mod.ID]
+		bridgeLabel = "数据采集"
+		bridgeValue = overlaySummary(mod.ID, rt)
+		bridgeColor = a.overlayStateColor(rt.State)
+		break
+	}
+
+	ui.Column().Style(s.Width(s.Fill), s.Height(a.overlayLiveHeight()), s.Background(a.overlayCardColor()),
+		s.Radius(10), s.BorderWidth(1), s.BorderColor(a.overlayEdge()), s.Padding(10), s.Gap(4),
+		s.Justify(s.SpaceBetween), s.Overflow(s.Clip)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(15), s.Align(s.Center), s.Gap(6)).Children(func() {
+			ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(stateColor), s.NoShrink(true))
+			ui.Text("实时信息").Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+			ui.Box().Style(s.Grow(1))
+			ui.Text("来自插件实时上报").Style(s.FontSize(9.5), s.TextColor(a.pal.muted))
+		})
+		ui.Row().Style(s.Width(s.Fill), s.Height(26), s.Align(s.Center), s.Gap(7)).Children(func() {
+			ui.Text(title).Style(s.FontSize(17), s.FontWeight(s.Bold), s.TextColor(a.pal.ink), s.MaxLines(1), s.NoWrap(true))
+			if countdown != "" {
+				ui.Text(countdown).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.accent),
+					s.Background(a.pal.accentSoft), s.Radius(6), s.Padding(2, 6))
+			}
+			ui.Box().Style(s.Grow(1))
+		})
+		ui.Text(subtitle).Style(s.FontSize(9.5), s.TextColor(a.pal.muted), s.MaxLines(1), s.NoWrap(true)).TooltipTruncated()
+		ui.Text(detail).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.MaxLines(1), s.NoWrap(true)).TooltipTruncated()
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.overlayEdge()))
+		if bridgeLabel != "" {
+			ui.Row().Style(s.Width(s.Fill), s.Height(14), s.Align(s.Center), s.Gap(6)).Children(func() {
+				ui.Text(bridgeLabel).Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
+				ui.Box().Style(s.Grow(1))
+				ui.Box().Style(s.Width(5), s.Height(5), s.Radius(3), s.Background(bridgeColor), s.NoShrink(true))
+				ui.Text(bridgeValue).Style(s.FontSize(10.5), s.TextColor(bridgeColor), s.MaxLines(1), s.NoWrap(true))
+			})
+		}
+	})
+}
+
+func overlayMessageDetail(msg, countdown string) string {
+	if i := strings.Index(msg, "："); i >= 0 {
+		msg = msg[i+len("："):]
+	}
+	if i := strings.Index(msg, "（"); i > 0 {
+		msg = msg[:i]
+	}
+	msg = strings.TrimSpace(msg)
+	if countdown != "" {
+		msg = strings.TrimSpace(strings.TrimPrefix(msg, countdown))
+		msg = strings.TrimSpace(strings.TrimPrefix(msg, "后"))
+	}
+	return msg
+}
+
+func overlayRangeText(cfg petModConfig) string {
+	raw := strings.TrimSpace(cfg.Values["range_m"])
+	if raw == "" {
+		return ""
+	}
+	if n, err := strconv.Atoi(raw); err == nil {
+		raw = strconv.Itoa(n)
+	}
+	return "探测范围 " + raw + "m"
 }
 
 func (a *nativeApp) overlayFooter() {
