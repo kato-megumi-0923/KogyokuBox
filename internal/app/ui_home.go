@@ -1290,16 +1290,7 @@ func (a *nativeApp) homeTrees() {
 	}
 	rows := make([]nativeFruitTree, len(trees))
 	copy(rows, trees)
-	sort.SliceStable(rows, func(i, j int) bool {
-		left, right := rows[i], rows[j]
-		if (left.StateFinishTime <= 0) != (right.StateFinishTime <= 0) {
-			return right.StateFinishTime <= 0
-		}
-		if left.StateFinishTime != right.StateFinishTime {
-			return left.StateFinishTime < right.StateFinishTime
-		}
-		return left.GUID < right.GUID
-	})
+	sortFruitTrees(rows)
 	now := time.Now().Unix()
 	ready := 0
 	for _, tree := range rows {
@@ -1317,7 +1308,7 @@ func (a *nativeApp) homeTrees() {
 				ui.Text(title).Style(s.FontSize(16), s.FontWeight(s.Bold))
 				summary := "插件还没有采到果树数据。"
 				if len(rows) > 0 {
-					summary = fmt.Sprintf("%d 棵可收获；按剩余成熟时间排序。", ready)
+					summary = fmt.Sprintf("%d 棵可收获；按星级从高到低排序，同星级按成熟时间。", ready)
 				}
 				ui.Text(summary).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 			})
@@ -1343,6 +1334,29 @@ func (a *nativeApp) homeTrees() {
 		})
 		ui.Text("数据来自采集插件；没采到数据时按一星显示，成熟时间与收获数量显示 --。").
 			Style(s.FontSize(12), s.TextColor(a.pal.muted))
+	})
+}
+
+func sortFruitTrees(rows []nativeFruitTree) {
+	sort.SliceStable(rows, func(i, j int) bool {
+		left, right := rows[i], rows[j]
+		leftStar, rightStar := left.Star, right.Star
+		if leftStar <= 0 {
+			leftStar = 1
+		}
+		if rightStar <= 0 {
+			rightStar = 1
+		}
+		if leftStar != rightStar {
+			return leftStar > rightStar
+		}
+		if (left.StateFinishTime <= 0) != (right.StateFinishTime <= 0) {
+			return right.StateFinishTime <= 0
+		}
+		if left.StateFinishTime != right.StateFinishTime {
+			return left.StateFinishTime < right.StateFinishTime
+		}
+		return left.GUID < right.GUID
 	})
 }
 

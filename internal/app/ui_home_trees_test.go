@@ -54,6 +54,22 @@ func TestHomeTreesTabShowsPluginData(t *testing.T) {
 	}
 }
 
+func TestFruitTreesSortByStarDesc(t *testing.T) {
+	rows := []nativeFruitTree{
+		{GUID: 1, Star: 1, StateFinishTime: 100},
+		{GUID: 2, Star: 5, StateFinishTime: 900},
+		{GUID: 3, Star: 3, StateFinishTime: 500},
+		{GUID: 4, Star: 5, StateFinishTime: 300},
+	}
+	sortFruitTrees(rows)
+	want := []int64{4, 2, 3, 1}
+	for i, guid := range want {
+		if rows[i].GUID != guid {
+			t.Fatalf("order[%d] = %d, want %d", i, rows[i].GUID, guid)
+		}
+	}
+}
+
 func TestHomeTreesTabPlaceholderWithoutData(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	app := newNativeApp(buildInfo{Version: "0.5.2", Display: "0.5.2"}, false)
