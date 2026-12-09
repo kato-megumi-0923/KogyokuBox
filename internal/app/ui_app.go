@@ -302,6 +302,8 @@ type nativeApp struct {
 	pluginRuntimeDigest string
 	pluginRuntimeAt     time.Time
 	pluginSwitchPos     map[string]*ui.Signal[float32]
+	pluginSwitchBusy    map[string]bool
+	pluginPollScheduled bool
 	toastIn             *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState

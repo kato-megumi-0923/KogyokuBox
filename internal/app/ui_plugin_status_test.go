@@ -78,6 +78,48 @@ func TestSettingsPluginSwitchAnimatesAndUpdatesStateImmediately(t *testing.T) {
 	}
 }
 
+// TestSettingsPluginSwitchFollowsRuntimeState 开关以宿主实际状态为准：
+// enabled.ini 写着关，但模组在游戏里跑着时，开关应显示为开。
+func TestSettingsPluginSwitchFollowsRuntimeState(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("ab", 32)
+	installFakePluginWithMods(t, digest)
+	dir, _ := petPluginPackageDir(configRoot(), digest)
+	status := `{"schema":1,"pid":4242,"runtime":"ready","mods":[
+		{"id":"kogyoku.petbridge","state":"active","message":""},
+		{"id":"kibo.hudrange","state":"active","message":"常驻"}]}`
+	if err := os.WriteFile(filepath.Join(dir, "runtime", "status.json"), []byte(status), 0600); err != nil {
+		t.Fatal(err)
+	}
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	tester := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			app.settingsPluginsPage()
+		})
+	}, 900, 700)
+	tester.Frame()
+	if err := tester.Click("展开模组列表"); err != nil {
+		t.Fatalf("展开按钮不可点：%v", err)
+	}
+	tester.Frame()
+	tester.Advance(250 * time.Millisecond)
+
+	key := digest + "|kibo.hudrange"
+	pos := app.pluginSwitchPos[key]
+	if pos == nil {
+		t.Fatal("开关没有建立位置信号")
+	}
+	if v := pos.Get(); v < 0.99 {
+		t.Fatalf("宿主说在跑，开关应为开，pos=%v", v)
+	}
+	if !tester.HasText("运行中") {
+		t.Fatal("状态文案应显示运行中")
+	}
+}
+
 // TestSettingsPluginPageShowsRuntimeDetails 覆盖展开后的模组行与配置项。
 func TestSettingsPluginPageShowsRuntimeDetails(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())

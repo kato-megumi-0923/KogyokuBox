@@ -222,11 +222,25 @@ func effectiveModStateLabel(state string, enabled bool) string {
 	return modStateLabel(state, enabled)
 }
 
-// pluginSwitch 和选项页同一套 44×26 胶囊开关。圆点位置存在 App 级的 Signal 里，
-// 由 OnFrame 逐帧推进：开关本身不触发整页重建，所以动画不会被打断。
+// modActuallyOn 判断模组在游戏里是否真的在跑：状态以宿主 status.json 为准，
+// 宿主还没上报时才回落到 enabled.ini 里的开关意图。
+func modActuallyOn(state string, enabled bool) bool {
+	switch state {
+	case "active", "running", "starting":
+		return true
+	case "disabled", "failed", "blocked", "stop_failed":
+		return false
+	}
+	return enabled
+}
+
+// pluginSwitch 和选项页同一套 44×26 胶囊开关。value 是游戏内的实际启停状态，
+// 圆点位置放在 App 级 Signal 里由 OnFrame 推进：宿主状态变化（含外部改
+// enabled.ini）时也会滑过去，自己点击时不重建页面，动画不会被打断。
 func (a *nativeApp) pluginSwitch(key string, value bool, apply func(bool)) ui.Element {
 	if a.pluginSwitchPos == nil {
 		a.pluginSwitchPos = map[string]*ui.Signal[float32]{}
+		a.pluginSwitchBusy = map[string]bool{}
 	}
 	pos := a.pluginSwitchPos[key]
 	if pos == nil {
@@ -236,6 +250,34 @@ func (a *nativeApp) pluginSwitch(key string, value bool, apply func(bool)) ui.El
 		}
 		pos = ui.NewSignal(initial)
 		a.pluginSwitchPos[key] = pos
+	}
+	animateTo := func(target float32) {
+		if a.pluginSwitchBusy[key] {
+			return
+		}
+		a.pluginSwitchBusy[key] = true
+		start := pos.Peek()
+		elapsed := 0.0
+		ui.OnFrame(func(f ui.Frame) bool {
+			elapsed += f.Delta.Seconds()
+			t := elapsed / 0.18
+			if t >= 1 {
+				pos.Set(target)
+				a.pluginSwitchBusy[key] = false
+				return false
+			}
+			eased := 1 - math.Pow(1-t, 3)
+			pos.Set(start + (target-start)*float32(eased))
+			return true
+		})
+	}
+	// 页面因轮询重建时，开关跟着宿主真实状态走；正在滑动时不打断。
+	want := float32(0)
+	if value {
+		want = 1
+	}
+	if math.Abs(float64(pos.Peek()-want)) > 0.01 {
+		animateTo(want)
 	}
 	accent := a.pal.accentFill
 	track := ui.ButtonBase().Label("选项开关 "+key).Style(
@@ -266,22 +308,38 @@ func (a *nativeApp) pluginSwitch(key string, value bool, apply func(bool)) ui.El
 		if next {
 			target = 1
 		}
-		start := pos.Peek()
-		elapsed := 0.0
-		ui.OnFrame(func(f ui.Frame) bool {
-			elapsed += f.Delta.Seconds()
-			t := elapsed / 0.18
-			if t >= 1 {
-				pos.Set(target)
-				return false
-			}
-			eased := 1 - math.Pow(1-t, 3)
-			pos.Set(start + (target-start)*float32(eased))
-			return true
-		})
+		animateTo(target)
 		apply(next)
 	})
 	return track
+}
+
+// ensurePluginModPoll 在模组列表展开且设置页打开时每秒重读一次状态，
+// 让游戏里（F9、宿主重载）造成的变化能显示出来。
+func (a *nativeApp) ensurePluginModPoll() {
+	if a.pluginPollScheduled {
+		return
+	}
+	a.pluginPollScheduled = true
+	var tick func()
+	tick = func() {
+		time.AfterFunc(time.Second, func() {
+			if a.win == nil {
+				a.pluginPollScheduled = false
+				return
+			}
+			a.win.Update(func() {
+				if !a.pluginModsOpen || a.settingsOpen == nil || !a.settingsOpen.Peek() {
+					a.pluginPollScheduled = false
+					return
+				}
+				a.pluginRuntimeAt = time.Time{}
+				a.invalidate()
+			})
+			tick()
+		})
+	}
+	tick()
 }
 
 // refreshPluginRuntimeSoon 在开关写入后补两次刷新：宿主每 0.5 秒重读模组状态，
@@ -312,6 +370,7 @@ func (a *nativeApp) refreshPluginRuntimeSoon() {
 }
 
 func (a *nativeApp) pluginModRows(digest string) {
+	a.ensurePluginModPoll()
 	mods := a.loadPetPluginMods(digest)
 	info := a.pluginRuntimeInfo(digest)
 	if len(mods) == 0 {
@@ -324,9 +383,10 @@ func (a *nativeApp) pluginModRows(digest string) {
 		item := mod
 		rt := info.Mods[item.ID]
 		key := digest + "|" + item.ID
-		// 文案信号只活在本次渲染里：等动画结束后的重建会按最新的开关与
-		// 宿主状态重新算一遍，不会像 App 级信号那样把「启动中」永远留住。
-		label := ui.NewSignal(effectiveModStateLabel(rt.State, item.Enabled))
+		// 开关展示游戏内实际启停；文案只活在本次渲染里，重建时按最新的
+		// 宿主状态重算，不会把「启动中」永远留住。
+		running := modActuallyOn(rt.State, item.Enabled)
+		label := ui.NewSignal(effectiveModStateLabel(rt.State, running))
 		badgeColor := a.pal.muted
 		if rt.State == "failed" || rt.State == "stop_failed" {
 			badgeColor = s.Hex("#c0492f")
@@ -340,7 +400,7 @@ func (a *nativeApp) pluginModRows(digest string) {
 				ui.Text(label.Get()).Style(s.FontSize(11.5), s.TextColor(badgeColor))
 			})
 			ui.Box().Style(s.Grow(1))
-			a.pluginSwitch(key, item.Enabled, func(on bool) {
+			a.pluginSwitch(key, running, func(on bool) {
 				if on {
 					label.Set("启动中")
 				} else {
