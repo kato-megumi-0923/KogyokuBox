@@ -84,6 +84,9 @@ func TestHUDIdleAndFoundView(t *testing.T) {
 
 func TestHUDHiddenWhenDisabled(t *testing.T) {
 	app := newNativeApp(buildInfo{}, false)
+	if app.hudEnabled() {
+		t.Fatal("未显式开启时，游戏 HUD 应默认关闭")
+	}
 	app.hud = &pluginHUD{rev: ui.NewSignal(0), visible: true, watching: true}
 	off := false
 	app.settings.HUDEnabled = &off

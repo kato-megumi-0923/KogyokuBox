@@ -98,7 +98,7 @@ func (a *nativeApp) hudSettingsCard() {
 		a.settingsRow(true, func() {
 			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
 				ui.Text("游戏 HUD").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-				ui.Text("贴在游戏屏幕右上角，只显示雷达状态").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				ui.Text("贴在游戏画面顶部正中，显示雷达与特殊奇波指引").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 			})
 			a.pluginSwitch("hud-enabled", a.hudEnabled(), true, func(on bool) {
 				a.setHUDEnabled(on)

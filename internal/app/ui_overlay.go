@@ -244,7 +244,7 @@ func (a *nativeApp) initPluginHUD() {
 
 func (a *nativeApp) hudEnabled() bool {
 	if a.settings.HUDEnabled == nil {
-		return true
+		return false
 	}
 	return *a.settings.HUDEnabled
 }
