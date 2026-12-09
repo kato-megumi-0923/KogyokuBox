@@ -18,6 +18,9 @@ var hudIsWindowVisible = hudUser32.NewProc("IsWindowVisible")
 var hudGetWindowTextW = hudUser32.NewProc("GetWindowTextW")
 var hudMonitorFromWindow = hudUser32.NewProc("MonitorFromWindow")
 var hudGetWindowRect = hudUser32.NewProc("GetWindowRect")
+var hudGetWindowLongPtrW = hudUser32.NewProc("GetWindowLongPtrW")
+var hudSetWindowLongPtrW = hudUser32.NewProc("SetWindowLongPtrW")
+var hudSetWindowPos = hudUser32.NewProc("SetWindowPos")
 var hudGetDC = hudUser32.NewProc("GetDC")
 var hudReleaseDC = hudUser32.NewProc("ReleaseDC")
 var hudSetWindowDisplayAffinity = hudUser32.NewProc("SetWindowDisplayAffinity")
@@ -76,20 +79,43 @@ type hudRect struct {
 	left, top, right, bottom int32
 }
 
-// styleHUDWindow 去掉 Windows 11 系统灰边、保留圆角，并将 HUD 标记为
-// WDA_EXCLUDEFROMCAPTURE，使 BitBlt 截取背后游戏画面时自动排除 HUD 自身，
-// 从而把真实背景喂给 MyGo 的 Liquid Glass 着色器（同 Cloudy 方案）。
+// styleHUDWindow 清理无边框窗口可能残留的 WS_DLGFRAME / WS_EX_WINDOWEDGE 与
+// Windows 11 系统灰边、保留圆角，并将 HUD 标记为 WDA_EXCLUDEFROMCAPTURE，
+// 使 BitBlt 截取背后游戏画面时自动排除 HUD 自身。
 func styleHUDWindow(hwnd uintptr) {
 	if hwnd == 0 {
 		return
 	}
 	const (
+		gwlStyle                    = 0xFFFFFFF0
+		gwlExStyle                  = 0xFFFFFFEC
+		wsBorder                    = 0x00800000
+		wsDlgFrame                  = 0x00400000
+		wsCaption                   = 0x00C00000
+		wsThickFrame                = 0x00040000
+		wsExWindowEdge              = 0x00000100
+		wsExClientEdge              = 0x00000200
+		swpNoSize                   = 0x0001
+		swpNoMove                   = 0x0002
+		swpNoZOrder                 = 0x0004
+		swpNoActivate               = 0x0010
+		swpFrameChanged             = 0x0020
 		dwmwaWindowCornerPreference = 33
 		dwmwaBorderColor            = 34
 		dwmwaColorNone              = 0xFFFFFFFE
 		dwmWindowCornerRound        = 2
 		wdaExcludeFromCapture       = 0x00000011
 	)
+	if style, _, _ := hudGetWindowLongPtrW.Call(hwnd, gwlStyle); style != 0 {
+		style &^= wsBorder | wsDlgFrame | wsCaption | wsThickFrame
+		_, _, _ = hudSetWindowLongPtrW.Call(hwnd, gwlStyle, style)
+	}
+	if ex, _, _ := hudGetWindowLongPtrW.Call(hwnd, gwlExStyle); ex != 0 {
+		ex &^= wsExWindowEdge | wsExClientEdge
+		_, _, _ = hudSetWindowLongPtrW.Call(hwnd, gwlExStyle, ex)
+	}
+	_, _, _ = hudSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged)
+
 	color := uint32(dwmwaColorNone)
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaBorderColor, uintptr(unsafe.Pointer(&color)), unsafe.Sizeof(color))
 	corner := int32(dwmWindowCornerRound)

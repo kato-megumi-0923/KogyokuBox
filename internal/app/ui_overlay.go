@@ -48,17 +48,18 @@ type hudModel struct {
 }
 
 const (
-	hudMargin           = 24
-	hudIdleW            = 456
-	hudIdleH            = 38
-	hudFoundW           = 456
-	hudFoundH           = 54
-	hudPillRadius       = 10
-	hudPollEvery        = 800 * time.Millisecond
-	hudPulsePollEvery   = 250 * time.Millisecond
-	hudBackdropEvery    = 80 * time.Millisecond
-	hudDefaultKey       = "F8"
-	hudRadarModKey      = "kibo.hudrange"
+	hudMargin         = 24
+	hudIdleW          = 456
+	hudIdleH          = 38
+	hudFoundW         = 456
+	hudFoundH         = 54
+	hudDragHitW       = 34 // 仅最左侧拖拽把手区域接收鼠标，右侧主体全部穿透给游戏
+	hudPillRadius     = 10
+	hudPollEvery      = 800 * time.Millisecond
+	hudPulsePollEvery = 250 * time.Millisecond
+	hudBackdropEvery  = 80 * time.Millisecond
+	hudDefaultKey     = "F8"
+	hudRadarModKey    = "kibo.hudrange"
 )
 
 var (
@@ -459,10 +460,15 @@ func (a *nativeApp) ensureHUDWindow() *mygo.Window {
 	})
 	hud.win = win
 	win.SetAlwaysOnTop(true)
+	win.SetInputRegion([]mygo.Rectangle{hudDragInputRect(hudIdleH)})
 	win.OnMove(func() {
 		a.onHUDMoved()
 	})
 	return win
+}
+
+func hudDragInputRect(height int) mygo.Rectangle {
+	return mygo.Rectangle{X: 0, Y: 0, Width: hudDragHitW, Height: height}
 }
 
 func (a *nativeApp) onHUDMoved() {
@@ -514,6 +520,7 @@ func (a *nativeApp) placeHUDWindow(pid uint32, m hudModel) {
 	a.hud.placing = true
 	win.SetSize(w, h)
 	win.SetPosition(x, y)
+	win.SetInputRegion([]mygo.Rectangle{hudDragInputRect(h)})
 	a.hud.placing = false
 }
 
@@ -537,40 +544,94 @@ func (a *nativeApp) hideHUDWindow() {
 }
 
 func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
-	if a.settings.HUDX != nil && a.settings.HUDY != nil {
-		return *a.settings.HUDX, *a.settings.HUDY
-	}
-	x, y := 0, 0
-	w, h := 0, 0
-	found := false
-	if monitor := gameMonitorHandle(pid); monitor != 0 {
-		for _, d := range mygo.Screen.Displays() {
-			if d.ID == int64(monitor) {
-				x, y, w, h = d.WorkArea.X, d.WorkArea.Y, d.WorkArea.Width, d.WorkArea.Height
-				found = true
-				break
-			}
+	displays := mygo.Screen.Displays()
+	areas := make([]mygo.Rectangle, 0, len(displays))
+	var targetArea mygo.Rectangle
+	foundTarget := false
+	monitor := gameMonitorHandle(pid)
+	for _, d := range displays {
+		if d.WorkArea.Width > 0 && d.WorkArea.Height > 0 {
+			areas = append(areas, d.WorkArea)
+		}
+		if monitor != 0 && d.ID == int64(monitor) {
+			targetArea = d.WorkArea
+			foundTarget = true
 		}
 	}
-	if !found {
-		x, y, w, h, _ = primaryHUDWorkArea()
+	if !foundTarget {
+		x, y, w, h, ok := primaryHUDWorkAreaFrom(displays)
+		if ok {
+			targetArea = mygo.Rectangle{X: x, Y: y, Width: w, Height: h}
+			foundTarget = true
+		}
 	}
-	if w <= 0 || h <= 0 {
-		return x, y
+	if a.settings.HUDX != nil && a.settings.HUDY != nil {
+		if len(areas) == 0 {
+			return *a.settings.HUDX, *a.settings.HUDY
+		}
+		return clampHUDPosition(*a.settings.HUDX, *a.settings.HUDY, width, height, areas, targetArea)
 	}
-	left := x + w - width - hudMargin
-	top := y + hudMargin
-	if left < x+hudMargin {
-		left = x + hudMargin
+	if !foundTarget || targetArea.Width <= 0 || targetArea.Height <= 0 {
+		return targetArea.X, targetArea.Y
 	}
-	if top < y+hudMargin {
-		top = y + hudMargin
+	left := targetArea.X + targetArea.Width - width - hudMargin
+	top := targetArea.Y + hudMargin
+	if left < targetArea.X+hudMargin {
+		left = targetArea.X + hudMargin
+	}
+	if top < targetArea.Y+hudMargin {
+		top = targetArea.Y + hudMargin
 	}
 	return left, top
 }
 
+// clampHUDPosition 将持久化坐标限制在当前可见显示器工作区内，避免换屏或降分辨率后 HUD 掉出屏幕外。
+func clampHUDPosition(x, y, width, height int, areas []mygo.Rectangle, fallback mygo.Rectangle) (int, int) {
+	target := fallback
+	for _, area := range areas {
+		if area.Width <= 0 || area.Height <= 0 {
+			continue
+		}
+		// 只要拖拽把手中心落在某个显示器工作区内，就以该显示器为准做夹紧。
+		cx := x + min(width, hudDragHitW)/2
+		cy := y + height/2
+		if cx >= area.X && cx < area.X+area.Width && cy >= area.Y && cy < area.Y+area.Height {
+			target = area
+			break
+		}
+	}
+	if target.Width <= 0 || target.Height <= 0 {
+		if len(areas) == 0 {
+			return x, y
+		}
+		target = areas[0]
+	}
+	maxX := target.X + target.Width - width
+	if maxX < target.X {
+		maxX = target.X
+	}
+	maxY := target.Y + target.Height - height
+	if maxY < target.Y {
+		maxY = target.Y
+	}
+	if x < target.X {
+		x = target.X
+	} else if x > maxX {
+		x = maxX
+	}
+	if y < target.Y {
+		y = target.Y
+	} else if y > maxY {
+		y = maxY
+	}
+	return x, y
+}
+
 func primaryHUDWorkArea() (int, int, int, int, bool) {
-	displays := mygo.Screen.Displays()
+	return primaryHUDWorkAreaFrom(mygo.Screen.Displays())
+}
+
+func primaryHUDWorkAreaFrom(displays []mygo.Display) (int, int, int, int, bool) {
 	for _, d := range displays {
 		if d.Primary {
 			return int(d.WorkArea.X), int(d.WorkArea.Y), int(d.WorkArea.Width), int(d.WorkArea.Height), true

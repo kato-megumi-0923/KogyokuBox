@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -140,5 +141,42 @@ func TestHUDGlassPaletteFollowsTheme(t *testing.T) {
 	darkFound := hudPaletteFor(true, true)
 	if darkFound.border == darkIdle.border {
 		t.Fatal("发现态应使用独立的强调描边色")
+	}
+}
+
+func TestHUDInputRegionOnlyCoversDragHandle(t *testing.T) {
+	idle := hudDragInputRect(hudIdleH)
+	if idle.X != 0 || idle.Y != 0 || idle.Width != hudDragHitW || idle.Height != hudIdleH {
+		t.Fatalf("待机态输入区域 = %+v", idle)
+	}
+	if idle.Width >= hudIdleW/4 {
+		t.Fatalf("输入区域过宽（%d / %d），会遮挡游戏操作", idle.Width, hudIdleW)
+	}
+	found := hudDragInputRect(hudFoundH)
+	if found.Height != hudFoundH || found.Width != hudDragHitW {
+		t.Fatalf("发现态输入区域 = %+v", found)
+	}
+}
+
+func TestHUDPositionClampsToVisibleDisplay(t *testing.T) {
+	primary := mygo.Rectangle{X: 0, Y: 0, Width: 1920, Height: 1040}
+	secondary := mygo.Rectangle{X: 1920, Y: 0, Width: 1920, Height: 1040}
+
+	// 仍在副屏内：保持在副屏且右边界夹紧。
+	x, y := clampHUDPosition(3600, 100, hudIdleW, hudIdleH, []mygo.Rectangle{primary, secondary}, primary)
+	if x != 3840-hudIdleW || y != 100 {
+		t.Fatalf("副屏右边界夹紧 = (%d, %d)，想要 (%d, 100)", x, y, 3840-hudIdleW)
+	}
+
+	// 拔掉副屏后原坐标掉出屏幕外：自动拉回主屏可见区域内。
+	x, y = clampHUDPosition(2500, 200, hudIdleW, hudIdleH, []mygo.Rectangle{primary}, primary)
+	if x != 1920-hudIdleW || y != 200 {
+		t.Fatalf("拔副屏回退 = (%d, %d)，想要 (%d, 200)", x, y, 1920-hudIdleW)
+	}
+
+	// 负坐标跑出左上角：拉回 (0, 0)。
+	x, y = clampHUDPosition(-400, -100, hudIdleW, hudIdleH, []mygo.Rectangle{primary}, primary)
+	if x != 0 || y != 0 {
+		t.Fatalf("负坐标夹紧 = (%d, %d)，想要 (0, 0)", x, y)
 	}
 }
