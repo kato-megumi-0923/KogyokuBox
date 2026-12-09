@@ -39,6 +39,7 @@ var hudBitBlt = hudGdi32.NewProc("BitBlt")
 
 var hudDwmapi = windows.NewLazySystemDLL("dwmapi.dll")
 var hudDwmSetWindowAttribute = hudDwmapi.NewProc("DwmSetWindowAttribute")
+var hudDwmFlush = hudDwmapi.NewProc("DwmFlush")
 
 type hudWindowSearch struct {
 	pid        uint32
@@ -120,14 +121,35 @@ func styleHUDWindow(hwnd uintptr) {
 	}
 	_, _, _ = hudSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged)
 
-	// 我们用 BitBlt + MyGo glass.Glass 自己绘制液态玻璃，不需要 DWM 非客户区渲染；
-	// 关掉它可以彻底消除 472×78 透明画布外圈的任何系统阴影或浅色长方块轮廓。
+	// 我们自己绘制半透明灵动岛胶囊，不需要 DWM 非客户区渲染；
+	// 关掉它可以彻底消除透明画布外圈的任何系统阴影或浅色长方块轮廓。
+	// 不再设置 WDA_EXCLUDEFROMCAPTURE，以便系统截图/第三方截图工具能正常截到 HUD。
 	policy := int32(dwmNCRPDisabled)
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaNCRenderingPolicy, uintptr(unsafe.Pointer(&policy)), unsafe.Sizeof(policy))
 	color := uint32(dwmwaColorNone)
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaBorderColor, uintptr(unsafe.Pointer(&color)), unsafe.Sizeof(color))
-	_, _, _ = hudSetWindowDisplayAffinity.Call(hwnd, wdaExcludeFromCapture)
 	raiseHUDWindow(hwnd)
+}
+
+// setHUDCaptureExcluded 临时切换 WDA_EXCLUDEFROMCAPTURE：
+// 平时保持 WDA_NONE（截图工具可正常拍到 HUD），仅在截取背后液态玻璃画面的一帧内排除自身。
+func setHUDCaptureExcluded(hwnd uintptr, excluded bool) {
+	if hwnd == 0 {
+		return
+	}
+	const (
+		wdaNone               = 0x00000000
+		wdaExcludeFromCapture = 0x00000011
+	)
+	var affinity uintptr = wdaNone
+	if excluded {
+		affinity = wdaExcludeFromCapture
+	}
+	_, _, _ = hudSetWindowDisplayAffinity.Call(hwnd, affinity)
+}
+
+func hudWaitDWMFrame() {
+	_, _, _ = hudDwmFlush.Call()
 }
 
 // raiseHUDWindow 将 HUD 保持在 HWND_TOPMOST 最顶层且不抢焦点，

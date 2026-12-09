@@ -70,6 +70,7 @@ type pluginHUD struct {
 	backdropGen     uint64
 	backdropTimer *time.Timer
 	backdrop      *ui.Bitmap
+	capturing     bool
 	winW, winH    int // 当前窗口实际尺寸
 	lastX, lastY  int // 上次由程序放置的窗口坐标，用于检测游戏窗口是否移动
 	savePos       *time.Timer
@@ -112,7 +113,7 @@ const (
 	hudPollEvery     = 120 * time.Millisecond
 	hudPIDEvery      = 1500 * time.Millisecond
 	hudFollowEvery   = 500 * time.Millisecond
-	hudBackdropEvery = 80 * time.Millisecond
+	hudBackdropEvery = 140 * time.Millisecond
 	hudDefaultKey    = "F8"
 	hudRadarModKey   = "kibo.hudrange"
 )
@@ -373,20 +374,45 @@ func (a *nativeApp) stopHUDBackdropLoop() {
 		a.hud.backdropTimer.Stop()
 		a.hud.backdropTimer = nil
 	}
+	if a.hud.win != nil {
+		setHUDCaptureExcluded(a.hud.win.NativeHandle(), false)
+	}
+	a.hud.capturing = false
 	a.hud.backdrop = nil
 }
 
 func (a *nativeApp) refreshHUDBackdrop() {
 	hud := a.hud
-	if hud == nil || hud.win == nil || !hud.shown {
+	if hud == nil || hud.win == nil || !hud.shown || hud.capturing {
 		return
 	}
-	img := captureHUDBackdrop(hud.win.NativeHandle())
-	if img == nil {
+	hwnd := hud.win.NativeHandle()
+	if hwnd == 0 {
 		return
 	}
-	hud.backdrop = ui.NewBitmap(img)
-	hud.rev.Update(func(v int) int { return v + 1 })
+	gen := hud.backdropGen
+	hud.capturing = true
+	// 仅在抓背景这一帧短暂排除 HUD 自身，抓完立即恢复 WDA_NONE，兼顾真液态玻璃折射与截图可见。
+	setHUDCaptureExcluded(hwnd, true)
+	go func() {
+		hudWaitDWMFrame()
+		img := captureHUDBackdrop(hwnd)
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			setHUDCaptureExcluded(hwnd, false)
+			if a.hud == nil {
+				return
+			}
+			a.hud.capturing = false
+			if !a.hud.shown || a.hud.win == nil || a.hud.backdropGen != gen || img == nil {
+				return
+			}
+			a.hud.backdrop = ui.NewBitmap(img)
+			a.hud.rev.Update(func(v int) int { return v + 1 })
+		})
+	}()
 }
 
 // refreshHUDNow 用于开关/热键后立即出结果，不必等下一次轮询。
@@ -975,57 +1001,59 @@ type hudGlassPalette struct {
 func hudPaletteFor(dark, found bool) hudGlassPalette {
 	if dark {
 		if found {
+			// 与深色主题绯红品牌色（accent #f27b8e / accentSoft #3b242d）保持一致的液态玻璃
 			return hudGlassPalette{
-				tint:      s.RGBA(48, 34, 16, 0.56),
-				border:    s.RGBA(255, 212, 120, 0.52),
-				divider:   s.RGBA(255, 255, 255, 0.18),
-				grip:      s.RGBA(255, 244, 214, 0.62),
+				tint:      s.RGBA(59, 30, 40, 0.56),
+				border:    s.RGBA(242, 123, 142, 0.56),
+				divider:   s.RGBA(255, 224, 232, 0.18),
+				grip:      s.RGBA(255, 224, 232, 0.64),
 				gripHover: s.RGBA(255, 255, 255, 0.14),
-				iconColor: s.Hex("#ffc857"),
-				mainText:  s.Hex("#fffaf0"),
-				subText:   s.RGBA(255, 244, 214, 0.82),
-				badgeBG:   s.RGBA(255, 200, 87, 0.24),
-				badgeText: s.Hex("#ffe29a"),
+				iconColor: s.Hex("#f27b8e"),
+				mainText:  s.Hex("#fff5f7"),
+				subText:   s.RGBA(255, 224, 232, 0.84),
+				badgeBG:   s.RGBA(242, 123, 142, 0.24),
+				badgeText: s.Hex("#ffd4dc"),
 			}
 		}
 		return hudGlassPalette{
 			tint:      s.RGBA(14, 16, 22, 0.50),
 			border:    s.RGBA(255, 255, 255, 0.18),
 			divider:   s.RGBA(255, 255, 255, 0.16),
-			grip:      s.RGBA(245, 246, 248, 0.60),
+			grip:      s.RGBA(245, 245, 247, 0.60),
 			gripHover: s.RGBA(255, 255, 255, 0.14),
-			iconColor: s.RGBA(245, 246, 248, 0.92),
-			mainText:  s.Hex("#f5f6f8"),
-			subText:   s.RGBA(245, 246, 248, 0.74),
+			iconColor: s.Hex("#f27b8e"),
+			mainText:  s.Hex("#f5f5f7"),
+			subText:   s.RGBA(245, 245, 247, 0.74),
 			badgeBG:   s.RGBA(255, 255, 255, 0.14),
-			badgeText: s.RGBA(245, 246, 248, 0.88),
+			badgeText: s.RGBA(245, 245, 247, 0.88),
 		}
 	}
 	if found {
+		// 与浅色主题绯红品牌色（accent #bd354b / accentSoft #fbeaf0）保持一致的液态玻璃
 		return hudGlassPalette{
-			tint:      s.RGBA(255, 244, 214, 0.58),
-			border:    s.RGBA(217, 138, 22, 0.48),
-			divider:   s.RGBA(92, 66, 24, 0.18),
-			grip:      s.RGBA(92, 66, 24, 0.58),
-			gripHover: s.RGBA(92, 66, 24, 0.10),
-			iconColor: s.Hex("#d98218"),
-			mainText:  s.Hex("#2a1f0d"),
-			subText:   s.RGBA(92, 66, 24, 0.84),
-			badgeBG:   s.RGBA(217, 138, 22, 0.18),
-			badgeText: s.Hex("#8c4f00"),
+			tint:      s.RGBA(251, 234, 240, 0.58),
+			border:    s.RGBA(189, 53, 75, 0.46),
+			divider:   s.RGBA(112, 32, 48, 0.18),
+			grip:      s.RGBA(112, 32, 48, 0.58),
+			gripHover: s.RGBA(189, 53, 75, 0.10),
+			iconColor: s.Hex("#bd354b"),
+			mainText:  s.Hex("#2b1218"),
+			subText:   s.RGBA(112, 32, 48, 0.84),
+			badgeBG:   s.RGBA(189, 53, 75, 0.15),
+			badgeText: s.Hex("#9c2237"),
 		}
 	}
 	return hudGlassPalette{
 		tint:      s.RGBA(250, 252, 255, 0.48),
 		border:    s.RGBA(255, 255, 255, 0.48),
-		divider:   s.RGBA(20, 24, 32, 0.14),
-		grip:      s.RGBA(20, 24, 32, 0.54),
-		gripHover: s.RGBA(20, 24, 32, 0.08),
-		iconColor: s.RGBA(20, 24, 32, 0.86),
-		mainText:  s.Hex("#14161a"),
-		subText:   s.RGBA(20, 24, 32, 0.68),
-		badgeBG:   s.RGBA(20, 24, 32, 0.09),
-		badgeText: s.RGBA(20, 24, 32, 0.78),
+		divider:   s.RGBA(29, 29, 31, 0.14),
+		grip:      s.RGBA(29, 29, 31, 0.54),
+		gripHover: s.RGBA(29, 29, 31, 0.08),
+		iconColor: s.Hex("#bd354b"),
+		mainText:  s.Hex("#1d1d1f"),
+		subText:   s.RGBA(29, 29, 31, 0.68),
+		badgeBG:   s.RGBA(189, 53, 75, 0.10),
+		badgeText: s.Hex("#bd354b"),
 	}
 }
 
