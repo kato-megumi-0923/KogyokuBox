@@ -17,7 +17,11 @@ var hudGetWindowThreadProcessID = hudUser32.NewProc("GetWindowThreadProcessId")
 var hudIsWindowVisible = hudUser32.NewProc("IsWindowVisible")
 var hudGetWindowTextW = hudUser32.NewProc("GetWindowTextW")
 var hudMonitorFromWindow = hudUser32.NewProc("MonitorFromWindow")
+var hudGetMonitorInfoW = hudUser32.NewProc("GetMonitorInfoW")
 var hudGetWindowRect = hudUser32.NewProc("GetWindowRect")
+var hudGetClientRect = hudUser32.NewProc("GetClientRect")
+var hudClientToScreen = hudUser32.NewProc("ClientToScreen")
+var hudGetDpiForWindow = hudUser32.NewProc("GetDpiForWindow")
 var hudGetWindowLongPtrW = hudUser32.NewProc("GetWindowLongPtrW")
 var hudSetWindowLongPtrW = hudUser32.NewProc("SetWindowLongPtrW")
 var hudSetWindowPos = hudUser32.NewProc("SetWindowPos")
@@ -206,19 +210,62 @@ func gameProcessID() uint32 {
 	return 0
 }
 
-// gameMonitorHandle 返回游戏主窗口所在显示器的 HMONITOR，供 HUD 在 DIP
-// 坐标系里找到对应的工作区；找不到窗口时返回 0。
-func gameMonitorHandle(pid uint32) uintptr {
+type hudPoint struct {
+	x, y int32
+}
+
+type hudMonitorInfo struct {
+	size    uint32
+	monitor hudRect
+	work    hudRect
+	flags   uint32
+}
+
+// gameWindowMetrics 通过单次窗口查找同时返回游戏主窗口所在显示器的 HMONITOR
+// 与纯画面客户区相对该显示器物理原点的 DIP 偏移与尺寸，兼容多屏异构 DPI。
+func gameWindowMetrics(pid uint32) (monitor uintptr, relX, relY, w, h int, hasClient bool) {
 	if pid == 0 {
-		return 0
+		return 0, 0, 0, 0, 0, false
 	}
 	hwnd := gameWindow(pid)
 	if hwnd == 0 {
-		return 0
+		return 0, 0, 0, 0, 0, false
 	}
 	const monitorDefaultToNearest = 2
-	monitor, _, _ := hudMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
-	return monitor
+	monitor, _, _ = hudMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
+
+	var cr hudRect
+	if r, _, _ := hudGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&cr))); r == 0 {
+		return monitor, 0, 0, 0, 0, false
+	}
+	pw, ph := int(cr.right-cr.left), int(cr.bottom-cr.top)
+	if pw <= 0 || ph <= 0 {
+		return monitor, 0, 0, 0, 0, false
+	}
+	pt := hudPoint{x: cr.left, y: cr.top}
+	if r, _, _ := hudClientToScreen.Call(hwnd, uintptr(unsafe.Pointer(&pt))); r == 0 {
+		return monitor, 0, 0, 0, 0, false
+	}
+	monLeft, monTop := int32(0), int32(0)
+	if monitor != 0 {
+		var mi hudMonitorInfo
+		mi.size = uint32(unsafe.Sizeof(mi))
+		if r, _, _ := hudGetMonitorInfoW.Call(monitor, uintptr(unsafe.Pointer(&mi))); r != 0 {
+			monLeft, monTop = mi.monitor.left, mi.monitor.top
+		}
+	}
+	scale := 1.0
+	if hudGetDpiForWindow.Find() == nil {
+		if dpi, _, _ := hudGetDpiForWindow.Call(hwnd); dpi >= 96 {
+			scale = float64(dpi) / 96.0
+		}
+	}
+	return monitor,
+		int(float64(pt.x-monLeft)/scale + 0.5),
+		int(float64(pt.y-monTop)/scale + 0.5),
+		int(float64(pw)/scale + 0.5),
+		int(float64(ph)/scale + 0.5),
+		true
 }
 
 func gameWindow(pid uint32) uintptr {

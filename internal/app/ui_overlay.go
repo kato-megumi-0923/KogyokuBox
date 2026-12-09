@@ -64,12 +64,14 @@ type pluginHUD struct {
 	placing       bool // 程序主动定位中，忽略本次 OnMove 避免误保存
 	watching      bool
 	watchGen      uint64
-	cachedPID     uint32
-	pidCheckedAt  time.Time
-	backdropGen   uint64
+	cachedPID       uint32
+	pidCheckedAt    time.Time
+	followCheckedAt time.Time
+	backdropGen     uint64
 	backdropTimer *time.Timer
 	backdrop      *ui.Bitmap
-	winW, winH    int // 当前窗口实际尺寸（静止时=胶囊尺寸，动画中=画布尺寸）
+	winW, winH    int // 当前窗口实际尺寸
+	lastX, lastY  int // 上次由程序放置的窗口坐标，用于检测游戏窗口是否移动
 	savePos       *time.Timer
 	model         hudModel
 
@@ -98,9 +100,8 @@ type hudModel struct {
 }
 
 const (
-	hudMargin        = 24
-	hudCanvasW       = 464 // 动画期间临时画布宽，为 424px 展开态预留右侧 Q 弹过冲余量
-	hudCanvasH       = 72  // 动画期间临时画布高，为 58px 发现态预留底部 Q 弹过冲余量
+	hudCanvasW       = 464 // 画布宽，为 424px 展开态预留左右 Q 弹过冲余量
+	hudCanvasH       = 72  // 画布高，为 58px 发现态预留底部 Q 弹过冲余量
 	hudIdleW         = 172 // 待机紧凑小药丸
 	hudIdleH         = 36
 	hudScanW         = 424 // 脉冲扫描 / 常驻展开横条
@@ -110,6 +111,7 @@ const (
 	hudDragHitW      = 34 // 仅最左侧拖拽把手区域接收鼠标，右侧主体全部穿透给游戏
 	hudPollEvery     = 120 * time.Millisecond
 	hudPIDEvery      = 1500 * time.Millisecond
+	hudFollowEvery   = 500 * time.Millisecond
 	hudBackdropEvery = 80 * time.Millisecond
 	hudDefaultKey    = "F8"
 	hudRadarModKey   = "kibo.hudrange"
@@ -204,6 +206,7 @@ func (a *nativeApp) animateHUDTo(m hudModel) {
 					return
 				}
 				a.hud.animating = false
+				a.syncHUDInputRegion()
 				done <- true
 			})
 			if <-done {
@@ -458,6 +461,15 @@ func (a *nativeApp) pollHUD() bool {
 		a.showHUDWindow(pid)
 		return true
 	}
+	// 未自定义拖动位置时，每 500ms 检查一次窗口化游戏是否移动/改大小，自动跟随贴回游戏画面顶部正中。
+	if a.settings.HUDX == nil && a.settings.HUDY == nil && time.Since(hud.followCheckedAt) >= hudFollowEvery {
+		hud.followCheckedAt = time.Now()
+		x, y := a.hudPosition(pid, hudCanvasW, hudCanvasH)
+		if x != hud.lastX || y != hud.lastY {
+			a.placeHUDWindow(pid)
+			a.refreshHUDBackdrop()
+		}
+	}
 	if next != hud.model {
 		hud.model = next
 		a.animateHUDTo(next)
@@ -614,15 +626,36 @@ func (a *nativeApp) ensureHUDWindow() *mygo.Window {
 	hud.win = win
 	hud.winW, hud.winH = hudCanvasW, hudCanvasH
 	win.SetAlwaysOnTop(true)
-	win.SetInputRegion([]mygo.Rectangle{hudDragInputRect(hudIdleH)})
+	a.syncHUDInputRegion()
 	win.OnMove(func() {
 		a.onHUDMoved()
 	})
 	return win
 }
 
-func hudDragInputRect(height int) mygo.Rectangle {
-	return mygo.Rectangle{X: 0, Y: 0, Width: hudDragHitW, Height: height}
+func hudPillLeft(width float64) float64 {
+	left := (float64(hudCanvasW) - width) / 2
+	if left < 0 {
+		return 0
+	}
+	return left
+}
+
+func hudDragInputRect(pillLeft, height int) mygo.Rectangle {
+	return mygo.Rectangle{X: pillLeft, Y: 0, Width: hudDragHitW, Height: height}
+}
+
+func (a *nativeApp) syncHUDInputRegion() {
+	hud := a.hud
+	if hud == nil || hud.win == nil {
+		return
+	}
+	w, h := hud.wSpring.pos, hud.hSpring.pos
+	if w <= 0 || h <= 0 {
+		w, h, _ = hudTargetGeometry(hud.model)
+	}
+	left := int(math.Round(hudPillLeft(w)))
+	hud.win.SetInputRegion([]mygo.Rectangle{hudDragInputRect(left, int(math.Round(h)))})
 }
 
 func (a *nativeApp) onHUDMoved() {
@@ -647,6 +680,22 @@ func (a *nativeApp) onHUDMoved() {
 	})
 }
 
+func (a *nativeApp) resetHUDPosition() {
+	hud := a.hud
+	if hud != nil && hud.savePos != nil {
+		hud.savePos.Stop()
+		hud.savePos = nil
+	}
+	a.settings.HUDX = nil
+	a.settings.HUDY = nil
+	_ = (SettingsService{}).Save(a.settings)
+	if hud == nil || hud.win == nil {
+		return
+	}
+	a.placeHUDWindow(a.hudGamePID())
+	a.refreshHUDBackdrop()
+}
+
 func (a *nativeApp) showHUDWindow(pid uint32) {
 	win := a.ensureHUDWindow()
 	if win == nil {
@@ -662,8 +711,8 @@ func (a *nativeApp) showHUDWindow(pid uint32) {
 	a.hud.rev.Update(func(v int) int { return v + 1 })
 }
 
-// placeHUDWindow 保持固定透明画布尺寸，由 clipHUDWindow 按当前胶囊圆角物理裁切窗口，
-// 既零 SetSize 抖动，又在任意状态下都不留一丝透明长方块轮廓。
+// placeHUDWindow 保持固定透明画布尺寸（窗口已启用 DisableResize 走纯 WS_POPUP
+// 无边框全透明 DirectComposition 通道），仅同步位置与拖拽把手的输入区域。
 func (a *nativeApp) placeHUDWindow(pid uint32) {
 	win := a.hud.win
 	if win == nil {
@@ -674,7 +723,8 @@ func (a *nativeApp) placeHUDWindow(pid uint32) {
 	win.SetSize(hudCanvasW, hudCanvasH)
 	a.hud.winW, a.hud.winH = hudCanvasW, hudCanvasH
 	win.SetPosition(x, y)
-	win.SetInputRegion([]mygo.Rectangle{hudDragInputRect(hudIdleH)})
+	a.hud.lastX, a.hud.lastY = x, y
+	a.syncHUDInputRegion()
 	a.hud.placing = false
 }
 
@@ -696,14 +746,16 @@ func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
 	displays := mygo.Screen.Displays()
 	areas := make([]mygo.Rectangle, 0, len(displays))
 	var targetArea mygo.Rectangle
+	var targetBounds mygo.Rectangle
 	foundTarget := false
-	monitor := gameMonitorHandle(pid)
+	monitor, relX, relY, clientW, clientH, hasClient := gameWindowMetrics(pid)
 	for _, d := range displays {
 		if d.WorkArea.Width > 0 && d.WorkArea.Height > 0 {
 			areas = append(areas, d.WorkArea)
 		}
 		if monitor != 0 && d.ID == int64(monitor) {
 			targetArea = d.WorkArea
+			targetBounds = d.Bounds
 			foundTarget = true
 		}
 	}
@@ -711,6 +763,7 @@ func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
 		x, y, w, h, ok := primaryHUDWorkAreaFrom(displays)
 		if ok {
 			targetArea = mygo.Rectangle{X: x, Y: y, Width: w, Height: h}
+			targetBounds = targetArea
 			foundTarget = true
 		}
 	}
@@ -723,13 +776,25 @@ func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
 	if !foundTarget || targetArea.Width <= 0 || targetArea.Height <= 0 {
 		return targetArea.X, targetArea.Y
 	}
-	left := targetArea.X + targetArea.Width - width - hudMargin
-	top := targetArea.Y + hudMargin
-	if left < targetArea.X+hudMargin {
-		left = targetArea.X + hudMargin
+	// 默认优先贴在游戏主窗口纯画面客户区的顶部正中间（多屏异构 DPI 下按显示器原点换算），
+	// 拿不到游戏窗口矩形时回退到游戏所在显示器工作区的顶部正中间。
+	const hudTopMargin = 14
+	anchor := targetArea
+	if hasClient && clientW > 0 && clientH > 0 {
+		anchor = mygo.Rectangle{
+			X:      targetBounds.X + relX,
+			Y:      targetBounds.Y + relY,
+			Width:  clientW,
+			Height: clientH,
+		}
 	}
-	if top < targetArea.Y+hudMargin {
-		top = targetArea.Y + hudMargin
+	if anchor.Width <= 0 || anchor.Height <= 0 {
+		return anchor.X, anchor.Y
+	}
+	left := anchor.X + (anchor.Width-width)/2
+	top := anchor.Y + hudTopMargin
+	if foundTarget && targetArea.Width > 0 && targetArea.Height > 0 {
+		return clampHUDPosition(left, top, width, height, areas, targetArea)
 	}
 	return left, top
 }
@@ -741,8 +806,8 @@ func clampHUDPosition(x, y, width, height int, areas []mygo.Rectangle, fallback 
 		if area.Width <= 0 || area.Height <= 0 {
 			continue
 		}
-		cx := x + hudDragHitW/2
-		cy := y + hudIdleH/2
+		cx := x + width/2
+		cy := y + height/2
 		if cx >= area.X && cx < area.X+area.Width && cy >= area.Y && cy < area.Y+area.Height {
 			target = area
 			break
@@ -973,19 +1038,21 @@ func (a *nativeApp) hudPill(dark bool) {
 		padY = 7
 	}
 
+	pillLeft := float32(hudPillLeft(float64(curW)))
+
 	ui.Box().Style(
 		s.Width(s.Fill), s.Height(s.Fill), s.Position(s.Relative), s.Background(s.Transparent),
 	).Children(func() {
 		ui.Box().Style(
-			s.Position(s.Absolute), s.Left(0), s.Top(0),
+			s.Position(s.Absolute), s.Left(pillLeft), s.Top(0),
 			s.Width(curW), s.Height(curH),
 			s.Radius(curR), s.Overflow(s.Clip),
 		).Children(func() {
-			// 底层铺上按像素对齐的实时游戏画面，胶囊 Q 弹伸缩时背后画面纹丝不动。
+			// 底层铺上按像素对齐的实时游戏画面，胶囊向左右对称 Q 弹伸缩时背后画面纹丝不动。
 			if hud.backdrop != nil {
 				ui.Image(hud.backdrop).Fit(ui.Cover).Style(
 					s.Position(s.Absolute),
-					s.Left(0), s.Top(0),
+					s.Left(-pillLeft), s.Top(0),
 					s.Width(bgW), s.Height(bgH),
 				)
 			}
@@ -999,12 +1066,14 @@ func (a *nativeApp) hudPill(dark bool) {
 				Tint:    pal.tint,
 				Clarity: 0.45,
 			}).Children(func() {
-				// 最左侧拖拽把手：固定在左上角锚点，按住即可拖动 HUD。
+				// 最左侧拖拽把手：按住即可拖动 HUD，双击一键回到游戏画面顶部正中。
 				ui.Row().Label("拖动 HUD").Style(
 					s.Width(24), s.Height(24), s.Radius(6),
 					s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 					s.Hover(s.Background(pal.gripHover)),
-				).DragWindow().Children(func() {
+				).DragWindow().OnWindowDoubleClick(func() {
+					a.resetHUDPosition()
+				}).Children(func() {
 					ui.Icon(hudGripIcon).Style(s.Width(13), s.Height(13), s.TextColor(pal.grip))
 				})
 				ui.Box().Style(s.Width(1), s.Height(14), s.Background(pal.divider), s.NoShrink(true))

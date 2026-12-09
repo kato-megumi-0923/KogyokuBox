@@ -147,8 +147,9 @@ func TestHUDGlassPaletteFollowsTheme(t *testing.T) {
 }
 
 func TestHUDInputRegionOnlyCoversDragHandle(t *testing.T) {
-	idle := hudDragInputRect(hudIdleH)
-	if idle.X != 0 || idle.Y != 0 || idle.Width != hudDragHitW || idle.Height != hudIdleH {
+	left := int(hudPillLeft(hudIdleW))
+	idle := hudDragInputRect(left, hudIdleH)
+	if idle.X != left || idle.Y != 0 || idle.Width != hudDragHitW || idle.Height != hudIdleH {
 		t.Fatalf("待机态输入区域 = %+v", idle)
 	}
 	if idle.Width >= hudCanvasW/4 {
@@ -198,5 +199,17 @@ func TestHUDSpringOvershootsAndSettles(t *testing.T) {
 	}
 	if !settled || sp.pos != hudScanW {
 		t.Fatalf("弹簧最终应落定在目标值，settled=%v pos=%.2f", settled, sp.pos)
+	}
+}
+
+func TestHUDResetPositionClearsSavedCoords(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{}, false)
+	x, y := 120, 240
+	app.settings.HUDX = &x
+	app.settings.HUDY = &y
+	app.resetHUDPosition()
+	if app.settings.HUDX != nil || app.settings.HUDY != nil {
+		t.Fatalf("重置后不应保留自定义坐标：HUDX=%v HUDY=%v", app.settings.HUDX, app.settings.HUDY)
 	}
 }
