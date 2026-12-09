@@ -31,8 +31,7 @@ func (a *nativeApp) catalogDetailDialog(panel ui.Element) {
 	panelH := viewport.Height * 0.88
 	bodyH := panelH - toolbar
 	sideW := min32(216, max32(172, panelW*0.24))
-	panel.Label("catalog-detail-dialog").Style(s.Width(panelW), s.Height(panelH), s.Padding(0), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip),
-		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
+	a.applyGlassDialogSurface(panel.Label("catalog-detail-dialog").Style(s.Width(panelW), s.Height(panelH), s.Padding(0)), 20).Children(func() {
 		ui.Row().Style(s.Width(panelW), s.Height(toolbar), s.Padding(0, 12, 0, 18), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text("图鉴编号 "+item.Number).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Grow(1))
 			a.catalogCloseButton(func() { a.catalogState.detailOpen.Set(false) })

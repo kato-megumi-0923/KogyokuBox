@@ -1913,8 +1913,10 @@ func (a *nativeApp) productionDialog() {
 	if dialogWidth < 420 {
 		dialogWidth = 420
 	}
-	ui.Dialog(a.homeState.productionOpen, func(panel ui.Element) {
-		panel.Style(s.Width(dialogWidth), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(16), s.Overflow(s.Clip)).Children(func() {
+	ui.DialogBase(a.homeState.productionOpen, func(backdrop, panel ui.Element) {
+		a.styleGlassDialogBackdrop(backdrop)
+		styleDialogPanelMotion(panel)
+		a.applyGlassDialogSurface(panel.Style(s.Width(dialogWidth), s.Padding(0)), 18).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(14, 18), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 				ui.Text("奇波与科技").Style(s.FontSize(16), s.FontWeight(s.Bold))
 				ui.Box().Style(s.Grow(1))

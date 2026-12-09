@@ -17,12 +17,20 @@ import (
 // 设置弹窗照 main 的 settings-dialog[data-grow]：从齿轮按钮的位置和大小
 // 长到居中的设置面板；关闭时按 260ms 缩回按钮。主面板本身固定尺寸，
 // 所以这里按 DIP 计算按钮中心相对面板中心的偏移。
+// 参照 Cloudy growOpen / growClose：外层玻璃框走纯 Pose 物理弹簧（不挂外层 Opacity，
+// 避免整个动画期间为 920×640 玻璃面板开离屏合成层掉帧），内层缓存内容错峰淡入/先淡出。
 var settingsGrowMotion = &ui.Transition{
-	Animation:    ui.Animation{Duration: 360 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)},
+	Animation:    ui.Animation{Spring: ui.SpringOptions{Duration: 360 * time.Millisecond, Bounce: 0.10}},
 	Pose:         true,
+	ExitDuration: 240 * time.Millisecond,
+	ExitEase:     ui.CubicBezier(.32, 0, .2, 1),
+}
+
+var settingsBodyFadeMotion = &ui.Transition{
+	Animation:    ui.Animation{Duration: 180 * time.Millisecond, Delay: 45 * time.Millisecond, Ease: ui.EaseOut},
 	Opacity:      true,
-	ExitDuration: 260 * time.Millisecond,
-	ExitEase:     ui.CubicBezier(.22, 1, .36, 1),
+	ExitDuration: 110 * time.Millisecond,
+	ExitEase:     ui.CubicBezier(.4, 0, 1, 1),
 }
 
 const (
@@ -79,11 +87,36 @@ func (a *nativeApp) openSettings() {
 		}
 	}
 	if a.settingsTab == settingsPageData {
-		a.refreshSettingsStatus()
+		if a.win != nil {
+			go func() {
+				status, err := (DataSourceService{}).Probe()
+				if err != nil {
+					status = emptyStatus("unreadable", "检测数据源失败："+err.Error())
+				}
+				loaded, loadErr := (SettingsService{}).Load()
+				a.win.Update(func() {
+					a.settingsStatus = status
+					a.settingsStatusReady = true
+					if loadErr == nil {
+						a.settings = loaded
+					}
+					if status.Path == "" {
+						if a.petSourcePath != "" {
+							a.petSourcePath = ""
+							a.reloadSettingsData()
+						}
+					} else if status.Path != a.petSourcePath {
+						a.reloadSettingsData()
+					}
+					a.invalidate()
+				})
+			}()
+		} else {
+			a.refreshSettingsStatus()
+		}
 	}
 	a.scrollState("settings-content").ScrollTo(0, 0)
 	a.settingsOpen.Set(true)
-	a.invalidate()
 }
 
 // refreshSettingsStatus 与 main 的「重新检测」走同一个 Go 入口，检测完顺手
@@ -190,45 +223,52 @@ func (a *nativeApp) settingsPathLabel(path string) string {
 }
 
 func (a *nativeApp) settingsModal() {
-	ui.Dialog(a.settingsOpen, func(panel ui.Element) {
+	ui.DialogBase(a.settingsOpen, func(backdrop, panel ui.Element) {
+		a.styleGlassDialogBackdrop(backdrop)
 		panel.Style(mygostyle.Width(settingsPanelWidth), mygostyle.Height(settingsPanelHeight), mygostyle.MaxWidth(settingsPanelWidth),
 			mygostyle.Padding(0), mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0)), mygostyle.BorderWidth(0),
 			ui.Animate(settingsGrowMotion),
 			mygostyle.Enter(
 				mygostyle.Translate(a.settingsShiftX, a.settingsShiftY),
 				mygostyle.Scale(a.settingsScale),
-				mygostyle.Opacity(0.35),
 			),
 			mygostyle.Exit(
 				mygostyle.Translate(a.settingsShiftX, a.settingsShiftY),
 				mygostyle.Scale(a.settingsScale),
-				mygostyle.Opacity(0),
 			))
 		panel.Children(func() {
 			ui.Dynamic(func() {
 				_ = a.rev.Get()
-				ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill),
-					mygostyle.Background(a.pal.paper), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line),
-					mygostyle.Radius(20), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
-					ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(66), mygostyle.NoShrink(true),
-						mygostyle.Padding(0, 20), mygostyle.Gap(14), mygostyle.Align(mygostyle.Center),
-						mygostyle.BorderWidth(0, 0, 1, 0), mygostyle.BorderColor(a.pal.line)).Children(func() {
-						ui.Text("设置").Style(mygostyle.FontSize(22), mygostyle.FontWeight(mygostyle.Bold))
-						ui.Box().Style(mygostyle.Grow(1))
-						a.settingsSearchField()
-						a.settingsCloseButton()
-					})
-					ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0),
-						mygostyle.Align(mygostyle.Stretch)).Children(func() {
-						a.settingsSidebar()
-						ui.Column().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.MinHeight(0)).Children(func() {
-							ui.ScrollView().TrackScroll(a.scrollState("settings-content")).
-								Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.MinHeight(0), mygostyle.Padding(22, 24, 20, 24)).Children(func() {
-								ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(10)).Children(a.settingsPages)
+				shell := ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill))
+				a.applyGlassDialogSurface(shell, 20).Children(func() {
+					// 参照 Cloudy scalingBody：GPU 缓存子树 + 错峰淡入（展开时玻璃先滑出，
+					// 随后内容柔顺浮现；关闭时内容先淡出，纯净玻璃片干脆缩回齿轮）。
+					ui.Column().Style(
+						mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill),
+						ui.Animate(settingsBodyFadeMotion),
+						mygostyle.Enter(mygostyle.Opacity(0)),
+						mygostyle.Exit(mygostyle.Opacity(0)),
+					).Cache().Children(func() {
+						ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(66), mygostyle.NoShrink(true),
+							mygostyle.Padding(0, 20), mygostyle.Gap(14), mygostyle.Align(mygostyle.Center),
+							mygostyle.BorderWidth(0, 0, 1, 0), mygostyle.BorderColor(a.pal.line)).Children(func() {
+							ui.Text("设置").Style(mygostyle.FontSize(22), mygostyle.FontWeight(mygostyle.Bold))
+							ui.Box().Style(mygostyle.Grow(1))
+							a.settingsSearchField()
+							a.settingsCloseButton()
+						})
+						ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0),
+							mygostyle.Align(mygostyle.Stretch)).Children(func() {
+							a.settingsSidebar()
+							ui.Column().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.MinHeight(0)).Children(func() {
+								ui.ScrollView().TrackScroll(a.scrollState("settings-content")).
+									Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.MinHeight(0), mygostyle.Padding(22, 24, 20, 24)).Children(func() {
+									ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(10)).Children(a.settingsPages)
+								})
+								if a.releaseDraftDirty() {
+									a.settingsReleaseFooter()
+								}
 							})
-							if a.releaseDraftDirty() {
-								a.settingsReleaseFooter()
-							}
 						})
 					})
 				})
@@ -264,8 +304,12 @@ func (a *nativeApp) settingsSearchField() {
 }
 
 func (a *nativeApp) settingsSidebar() {
+	sideBG := mygostyle.RGBA(20, 24, 32, 0.04)
+	if a.dark {
+		sideBG = mygostyle.RGBA(255, 255, 255, 0.04)
+	}
 	ui.Column().Style(mygostyle.Width(196), mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true),
-		mygostyle.Padding(17, 12), mygostyle.Background(a.pal.canvas),
+		mygostyle.Padding(17, 12), mygostyle.Background(sideBG),
 		mygostyle.BorderColor(a.pal.line), mygostyle.BorderWidth(0, 1, 0, 0)).Children(func() {
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(3), mygostyle.Padding(3)).Children(func() {
 			for _, tab := range settingsTabs {
@@ -612,7 +656,9 @@ func (a *nativeApp) setThemePreference(mode string) {
 			mygo.Theme.SetSource(mygo.ThemeSystem)
 		}
 		if a.win != nil {
-			a.win.Update(func() {})
+			a.win.Update(func() {
+				a.refreshHUDTheme()
+			})
 		}
 	}()
 }
@@ -1217,9 +1263,12 @@ func (a *nativeApp) updateModal() {
 	if linkURL == "" {
 		linkURL = "https://github.com/kato-megumi-0923/KogyokuBox/releases/latest"
 	}
-	ui.Dialog(a.updateOpen, func(panel ui.Element) {
-		panel.Children(func() {
-			ui.Column().Style(mygostyle.Width(540), mygostyle.Margin(-20, -20, -20, -20), mygostyle.Padding(20), mygostyle.Background(a.pal.paper), mygostyle.BorderWidth(1), mygostyle.BorderColor(a.pal.line), mygostyle.Radius(20), mygostyle.Overflow(mygostyle.Clip)).Label("update-panel").Children(func() {
+	ui.DialogBase(a.updateOpen, func(backdrop, panel ui.Element) {
+		a.styleGlassDialogBackdrop(backdrop)
+		styleDialogPanelMotion(panel)
+		panel.Style(mygostyle.Background(mygostyle.Transparent), mygostyle.Padding(0), mygostyle.BorderWidth(0)).Children(func() {
+			shell := ui.Column().Style(mygostyle.Width(540), mygostyle.Padding(20))
+			a.applyGlassDialogSurface(shell, 20).Label("update-panel").Children(func() {
 				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Align(mygostyle.Center), mygostyle.Margin(0, 0, 12, 0)).Children(func() {
 					ui.Text("检查更新").Style(mygostyle.FontSize(20), mygostyle.FontWeight(mygostyle.Bold))
 					ui.Box().Style(mygostyle.Grow(1))

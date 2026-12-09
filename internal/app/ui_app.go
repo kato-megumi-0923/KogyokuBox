@@ -616,7 +616,7 @@ func (a *nativeApp) view() {
 
 func (a *nativeApp) mountedDialog(open *ui.Signal[bool], render func(panel ui.Element)) {
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		styleDialogBackdrop(backdrop)
+		a.styleGlassDialogBackdrop(backdrop)
 		styleDialogPanelMotion(panel)
 		panel.Style(s.Background(s.Transparent), s.Padding(0)).Children(func() {
 			ui.Dynamic(func() {

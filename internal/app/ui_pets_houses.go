@@ -71,19 +71,17 @@ func (a *nativeApp) openPetHousePicker() {
 
 func (a *nativeApp) petHousePickerModal() {
 	ui.DialogBase(a.petsState.housePickerOpen, func(backdrop, panel ui.Element) {
-		styleDialogBackdrop(backdrop)
+		a.styleGlassDialogBackdrop(backdrop)
 		panel.Style(
 			s.Background(s.Transparent), s.Padding(0), s.BorderWidth(0),
 			ui.Animate(settingsGrowMotion),
 			s.Enter(
 				s.Translate(a.petsState.housePickerShiftX, a.petsState.housePickerShiftY),
 				s.Scale(a.petsState.housePickerScale),
-				s.Opacity(0.35),
 			),
 			s.Exit(
 				s.Translate(a.petsState.housePickerShiftX, a.petsState.housePickerShiftY),
 				s.Scale(a.petsState.housePickerScale),
-				s.Opacity(0),
 			),
 		).Children(func() {
 			ui.Dynamic(func() {
@@ -130,13 +128,14 @@ func (a *nativeApp) petHousePickerDialog(panel ui.Element) {
 	querySig := ui.NewSignal("")
 	allSelected := a.petsState.box == ""
 
-	panel.Style(
-		s.Width(panelW), s.Padding(pad), s.Gap(12),
-		s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line),
-		s.Radius(18), s.Overflow(s.Clip),
-		s.Shadow(s.BoxShadow{Y: 14, Blur: 40, Color: s.RGBA(0, 0, 0, 0.28)}),
-	).Label("pet-house-picker-dialog").Children(func() {
-		ui.Row().Style(s.Width(innerW), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
+	a.applyGlassDialogSurface(panel.Style(s.Width(panelW), s.Padding(pad)), 20).Label("pet-house-picker-dialog").Children(func() {
+		ui.Column().Style(
+			s.Width(innerW), s.Gap(12),
+			ui.Animate(settingsBodyFadeMotion),
+			s.Enter(s.Opacity(0)),
+			s.Exit(s.Opacity(0)),
+		).Cache().Children(func() {
+			ui.Row().Style(s.Width(innerW), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
 			ui.Column().Style(s.Gap(2), s.MinWidth(0)).Children(func() {
 				ui.Text("选择小屋").Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
 				ui.Text(summary).Style(s.FontSize(12), s.TextColor(a.pal.muted))
@@ -205,25 +204,46 @@ func (a *nativeApp) petHousePickerDialog(panel ui.Element) {
 				})
 			})
 		})
+		})
 	})
 }
 
 func (a *nativeApp) petHousePickerCard(index int, info petBoxInfo, currentIndex int, width, height float32, releaseActive bool, releaseScope string, releaseCount int) {
 	selected := a.petsState.box == info.Name
-	bg := a.pal.surface
-	border := a.pal.line
+	bg := s.RGBA(255, 255, 255, 0.64)
+	border := s.RGBA(20, 24, 32, 0.09)
+	hoverBG := s.RGBA(255, 255, 255, 0.84)
 	nameColor := a.pal.ink
-	badgeBG := a.pal.paper
+	badgeBG := s.RGBA(20, 24, 32, 0.06)
 	badgeFG := a.pal.muted
+	if a.dark {
+		bg = s.RGBA(255, 255, 255, 0.08)
+		border = s.RGBA(255, 255, 255, 0.12)
+		hoverBG = s.RGBA(255, 255, 255, 0.15)
+		badgeBG = s.RGBA(255, 255, 255, 0.10)
+	}
 	if selected {
-		bg = a.pal.accentSoft
+		bg = s.RGBA(189, 53, 75, 0.14)
+		if a.dark {
+			bg = s.RGBA(230, 88, 110, 0.20)
+		}
 		border = a.pal.accent
 		nameColor = a.pal.accent
-		badgeBG = a.pal.paper
+		badgeBG = s.RGBA(255, 255, 255, 0.72)
+		if a.dark {
+			badgeBG = s.RGBA(255, 255, 255, 0.14)
+		}
 		badgeFG = a.pal.accent
 	}
 	full := info.Limit > 0 && info.Count >= info.Limit
 	empty := info.Count == 0
+
+	fullTextColor := s.RGBA(189, 53, 75, 0.78)
+	fullBarColor := s.RGBA(189, 53, 75, 0.54)
+	if a.dark {
+		fullTextColor = s.RGBA(242, 123, 142, 0.82)
+		fullBarColor = s.RGBA(242, 123, 142, 0.56)
+	}
 
 	countText := fmt.Sprintf("%d/%d", info.Count, info.Limit)
 	countColor := a.pal.muted
@@ -234,11 +254,14 @@ func (a *nativeApp) petHousePickerCard(index int, info petBoxInfo, currentIndex 
 			countColor = a.petReleaseColor(a.petsState.release)
 			countWeight = s.FontWeight(s.Bold)
 		}
-	} else if full {
-		countColor = a.pal.warn
-		countWeight = s.FontWeight(s.Bold)
 	} else if selected {
 		countColor = a.pal.accent
+		if full {
+			countWeight = s.FontWeight(s.Bold)
+		}
+	} else if full {
+		countColor = fullTextColor
+		countWeight = s.FontWeight(s.Bold)
 	}
 
 	ratio := float32(0)
@@ -252,7 +275,7 @@ func (a *nativeApp) petHousePickerCard(index int, info petBoxInfo, currentIndex 
 	if selected {
 		barColor = a.pal.accent
 	} else if full {
-		barColor = a.pal.warn
+		barColor = fullBarColor
 	} else if !empty {
 		barColor = s.RGBA(a.pal.ink.R, a.pal.ink.G, a.pal.ink.B, 0.32)
 	}
@@ -269,7 +292,7 @@ func (a *nativeApp) petHousePickerCard(index int, info petBoxInfo, currentIndex 
 		s.Align(s.Stretch), s.Justify(s.SpaceBetween),
 	}
 	if !selected {
-		cardAttrs = append(cardAttrs, s.Hover(s.Background(a.pal.hover), s.BorderColor(a.pal.muted)))
+		cardAttrs = append(cardAttrs, s.Hover(s.Background(hoverBG), s.BorderColor(a.pal.muted)))
 	}
 	btn := motionButton().Label(fmt.Sprintf("小屋 %02d · %s", index+1, info.Name)).Style(cardAttrs...).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.SpaceBetween)).Children(func() {

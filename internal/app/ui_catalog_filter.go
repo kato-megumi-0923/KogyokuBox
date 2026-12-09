@@ -108,8 +108,7 @@ func (a *nativeApp) catalogFilterDialog(panel ui.Element) {
 	}
 	panelH += rowsH + 4
 
-	panel.Style(s.Width(480), s.Height(panelH), s.Padding(19), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip),
-		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
+	a.applyGlassDialogSurface(panel.Style(s.Width(480), s.Height(panelH), s.Padding(19)), 20).Children(func() {
 		ui.Row().Style(s.Width(innerW), s.Height(30), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text(a.catalogState.filterName).Style(s.FontSize(20), s.FontWeight(s.Bold))
 			a.catalogCloseButton(func() { a.catalogState.filterOpen.Set(false) })
@@ -303,8 +302,7 @@ func (a *nativeApp) catalogConfigDialog(panel ui.Element) {
 		rowW    float32 = cardW - 26 // 卡片左右各 12 内边距 + 1 边框
 		scrollH float32 = 628
 	)
-	panel.Style(s.Width(panelW), s.Height(765), s.Padding(19), s.Background(a.pal.paper), s.Radius(18), s.Overflow(s.Clip),
-		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
+	a.applyGlassDialogSurface(panel.Style(s.Width(panelW), s.Height(765), s.Padding(19)), 20).Children(func() {
 		ui.Row().Style(s.Width(innerW), s.Height(30), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 			ui.Text("配置筛选项").Style(s.FontSize(20), s.FontWeight(s.Bold))
 			// 旧版 .close：32 圆、灰底 .11、hover .18、按下缩到 .88，叉是 16px 细描边 SVG。

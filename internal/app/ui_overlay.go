@@ -6,12 +6,14 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/glass"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// 游戏 HUD：贴着游戏所在屏幕右上角的一条小胶囊，只显示雷达状态。
-// 窗口本身鼠标穿透、不抢焦点、不进任务栏；游戏进程在就常驻，游戏退出就隐藏。
+// 游戏 HUD：贴着游戏所在屏幕右上角的 Liquid Glass 胶囊，只显示雷达状态。
+// 通过实时截取 HUD 正背后的游戏画面喂给 MyGo 的 Liquid Glass 着色器（同 Cloudy 方案），
+// 在 Windows 上实现真正的边缘透镜折射、模糊与高光细边。
 type pluginHUD struct {
 	app       *nativeApp
 	win       *mygo.Window
@@ -19,39 +21,50 @@ type pluginHUD struct {
 	hotkey    string
 	hotkeySig *ui.Signal[ui.KeyShortcut]
 
-	visible  bool // 用户想要的显隐（F8 只改这个，不改设置里的总开关）
-	shown    bool // 窗口当前是否真的显示
-	watching bool
-	scale    float64
-	model    hudModel
+	visible       bool // 用户想要的显隐（F8 只改这个，不改设置里的总开关）
+	shown         bool // 窗口当前是否真的显示
+	placing       bool // 程序主动定位中，忽略本次 OnMove 避免误保存
+	watching      bool
+	watchGen      uint64
+	backdropGen   uint64
+	backdropTimer *time.Timer
+	backdrop      *ui.Bitmap
+	savePos       *time.Timer
+	model         hudModel
 }
 
 type hudModel struct {
 	game       bool
 	plugin     bool
 	radar      bool
+	pulsing    bool
 	found      bool
 	count      int
 	countKnown bool
+	countdown  string
 	main       string
+	badge      string
 	sub        string
 }
 
 const (
-	hudWidth       = 260
-	hudHeight      = 72
-	hudMargin      = 24
-	hudIdleW       = 160
-	hudIdleH       = 36
-	hudFoundW      = 220
-	hudFoundH      = 56
-	hudPillRadius  = 12
-	hudPollEvery   = 900 * time.Millisecond
-	hudDefaultKey  = "F8"
-	hudRadarModKey = "kibo.hudrange"
+	hudMargin           = 24
+	hudIdleW            = 456
+	hudIdleH            = 38
+	hudFoundW           = 456
+	hudFoundH           = 54
+	hudPillRadius       = 10
+	hudPollEvery        = 800 * time.Millisecond
+	hudPulsePollEvery   = 250 * time.Millisecond
+	hudBackdropEvery    = 80 * time.Millisecond
+	hudDefaultKey       = "F8"
+	hudRadarModKey      = "kibo.hudrange"
 )
 
-var hudCountRE = regexp.MustCompile(`发现\s*=\s*(\d+)`)
+var (
+	hudCountRE = regexp.MustCompile(`发现\s*=\s*(\d+)`)
+	hudPulseRE = regexp.MustCompile(`(\d+(?:\.\d+)?)s\s*后还原`)
+)
 
 func (a *nativeApp) initPluginHUD() {
 	if a.hud != nil {
@@ -103,23 +116,32 @@ func (a *nativeApp) setHUDEnabled(on bool) {
 		a.startHUDWatch()
 		a.refreshHUDNow()
 	} else {
+		a.stopHUDWatch()
 		a.hideHUDWindow()
 	}
 	a.invalidate()
 }
 
 func (a *nativeApp) togglePluginHUD() {
-	hud := a.hud
-	if hud == nil || !a.hudEnabled() {
+	run := func() {
+		hud := a.hud
+		if hud == nil || !a.hudEnabled() {
+			return
+		}
+		hud.visible = !hud.visible
+		if hud.visible {
+			a.startHUDWatch()
+			a.pollHUD()
+		} else {
+			a.stopHUDWatch()
+			a.hideHUDWindow()
+		}
+	}
+	if a.win != nil {
+		a.win.Update(run)
 		return
 	}
-	hud.visible = !hud.visible
-	if hud.visible {
-		a.startHUDWatch()
-		a.refreshHUDNow()
-	} else {
-		a.hideHUDWindow()
-	}
+	run()
 }
 
 func (a *nativeApp) startHUDWatch() {
@@ -128,20 +150,94 @@ func (a *nativeApp) startHUDWatch() {
 		return
 	}
 	hud.watching = true
-	var tick func()
-	tick = func() {
-		time.AfterFunc(hudPollEvery, func() {
+	hud.watchGen++
+	gen := hud.watchGen
+	var tick func(time.Duration)
+	tick = func(delay time.Duration) {
+		time.AfterFunc(delay, func() {
 			if a.win == nil {
-				if a.hud != nil {
+				if a.hud != nil && a.hud.watchGen == gen {
 					a.hud.watching = false
 				}
 				return
 			}
-			a.win.Update(func() { a.pollHUD() })
-			tick()
+			a.win.Update(func() {
+				if a.hud == nil || !a.hud.watching || a.hud.watchGen != gen {
+					return
+				}
+				if a.pollHUD() {
+					nextDelay := hudPollEvery
+					if a.hud.model.pulsing {
+						nextDelay = hudPulsePollEvery
+					}
+					tick(nextDelay)
+				}
+			})
 		})
 	}
-	tick()
+	tick(hudPollEvery)
+}
+
+func (a *nativeApp) stopHUDWatch() {
+	if a.hud == nil {
+		return
+	}
+	a.hud.watching = false
+	a.hud.watchGen++
+}
+
+func (a *nativeApp) startHUDBackdropLoop() {
+	hud := a.hud
+	if hud == nil || hud.win == nil {
+		return
+	}
+	hud.backdropGen++
+	gen := hud.backdropGen
+	if hud.backdropTimer != nil {
+		hud.backdropTimer.Stop()
+	}
+	var step func()
+	step = func() {
+		hud.backdropTimer = time.AfterFunc(hudBackdropEvery, func() {
+			if a.win == nil {
+				return
+			}
+			a.win.Update(func() {
+				if a.hud == nil || !a.hud.shown || a.hud.win == nil || a.hud.backdropGen != gen {
+					return
+				}
+				a.refreshHUDBackdrop()
+				step()
+			})
+		})
+	}
+	a.refreshHUDBackdrop()
+	step()
+}
+
+func (a *nativeApp) stopHUDBackdropLoop() {
+	if a.hud == nil {
+		return
+	}
+	a.hud.backdropGen++
+	if a.hud.backdropTimer != nil {
+		a.hud.backdropTimer.Stop()
+		a.hud.backdropTimer = nil
+	}
+	a.hud.backdrop = nil
+}
+
+func (a *nativeApp) refreshHUDBackdrop() {
+	hud := a.hud
+	if hud == nil || hud.win == nil || !hud.shown {
+		return
+	}
+	img := captureHUDBackdrop(hud.win.NativeHandle())
+	if img == nil {
+		return
+	}
+	hud.backdrop = ui.NewBitmap(img)
+	hud.rev.Update(func(v int) int { return v + 1 })
 }
 
 // refreshHUDNow 用于开关/热键后立即出结果，不必等下一次轮询。
@@ -152,34 +248,67 @@ func (a *nativeApp) refreshHUDNow() {
 	a.win.Update(func() { a.pollHUD() })
 }
 
-func (a *nativeApp) pollHUD() {
+// refreshHUDTheme 在应用切换浅色/深色主题后同步重绘 Liquid Glass HUD。
+func (a *nativeApp) refreshHUDTheme() {
+	if a.hud == nil {
+		return
+	}
+	a.hud.rev.Update(func(v int) int { return v + 1 })
+	if a.hud.win != nil {
+		a.hud.win.Invalidate()
+	}
+}
+
+func (a *nativeApp) hudIsDark() bool {
+	switch a.settings.Theme {
+	case "dark":
+		return true
+	case "light":
+		return false
+	default:
+		return a.dark
+	}
+}
+
+// pollHUD 刷新一次雷达状态并返回是否应继续保持轮询。
+func (a *nativeApp) pollHUD() bool {
 	hud := a.hud
 	if hud == nil {
-		return
+		return false
 	}
 	if !a.hudEnabled() {
 		hud.visible = false
+		a.stopHUDWatch()
 		a.hideHUDWindow()
-		hud.watching = false
-		return
+		return false
+	}
+	if !hud.visible {
+		a.stopHUDWatch()
+		a.hideHUDWindow()
+		return false
 	}
 	pid := gameProcessID()
 	next := a.buildHUDModel(pid != 0)
-	if !hud.visible || pid == 0 {
+	if pid == 0 {
 		a.hideHUDWindow()
 		hud.model = next
-		return
+		return true
 	}
 	if !hud.shown {
+		hud.model = next
 		a.showHUDWindow(pid)
+		return true
 	}
 	if next != hud.model {
+		prevFound := hud.model.found
 		hud.model = next
-		if hud.shown {
+		if prevFound != next.found {
 			a.placeHUDWindow(pid, next)
+			a.refreshHUDBackdrop()
 		}
 		hud.rev.Update(func(v int) int { return v + 1 })
 	}
+	return true
 }
 
 func (a *nativeApp) buildHUDModel(game bool) hudModel {
@@ -189,7 +318,8 @@ func (a *nativeApp) buildHUDModel(game bool) hudModel {
 		m.main = "插件未启用"
 		return m
 	}
-	info := a.pluginRuntimeInfo(a.settings.PetPluginPackage)
+	// 脉冲扫描倒计时需要实时刷新，直接读取最新 status.json 避开 1 秒缓存。
+	info := readPetPluginRuntime(a.settings.PetPluginPackage)
 	rt, ok := info.Mods[hudRadarModKey]
 	if !ok {
 		m.main = "雷达未安装"
@@ -208,25 +338,78 @@ func (a *nativeApp) buildHUDModel(game bool) hudModel {
 	}
 	m.radar = true
 	msg := strings.TrimSpace(rt.Message)
-	switch {
-	case strings.HasPrefix(msg, "常驻"), strings.HasPrefix(msg, "脉冲扫描中"):
-		m.found = true
-		m.main = "已发现特殊奇波"
-		if match := hudCountRE.FindStringSubmatch(msg); len(match) == 2 {
-			if n, err := parseHUDCount(match[1]); err == nil {
-				m.count, m.countKnown = n, true
-				m.main = "已发现特殊奇波 ×" + match[1]
-			}
+	if match := hudCountRE.FindStringSubmatch(msg); len(match) == 2 {
+		if n, err := parseHUDCount(match[1]); err == nil {
+			m.count, m.countKnown = n, true
 		}
-		m.sub = "F9 开关常驻"
+	}
+	if match := hudPulseRE.FindStringSubmatch(msg); len(match) == 2 {
+		m.countdown = match[1] + "s"
+	}
+
+	detectBadge := "探查中"
+	if m.countKnown {
+		if m.count > 0 {
+			m.found = true
+			detectBadge = "已发现特殊奇波 ×" + formatHUDInt(m.count)
+		} else {
+			detectBadge = "未发现特殊奇波"
+		}
+	}
+
+	switch {
+	case strings.HasPrefix(msg, "脉冲扫描中"):
+		m.pulsing = true
+		if m.countdown != "" {
+			m.main = "脉冲扫描中 · 剩余 " + m.countdown
+		} else {
+			m.main = "脉冲扫描中"
+		}
+		m.badge = detectBadge
+		if m.found {
+			m.sub = "已发现特殊奇波 ×" + formatHUDInt(m.count) + " · F9 可切常驻"
+		}
+	case strings.HasPrefix(msg, "常驻"):
+		if m.found {
+			m.main = "已发现特殊奇波 ×" + formatHUDInt(m.count)
+			m.badge = "常驻雷达"
+			m.sub = "F9 开关常驻"
+		} else {
+			m.main = "雷达常驻中"
+			m.badge = detectBadge
+		}
 	case strings.HasPrefix(msg, "待机"):
-		m.main = "雷达待机"
+		if m.found {
+			m.main = "已发现特殊奇波 ×" + formatHUDInt(m.count)
+			m.badge = "待机"
+			m.sub = "F9 开关常驻"
+		} else {
+			m.main = "雷达待机"
+			m.badge = "按 V 扫描 · F9 常驻"
+		}
 	default:
 		if rt.State == "failed" || rt.State == "blocked" {
 			m.main = "雷达异常"
+		} else if m.found {
+			m.main = "已发现特殊奇波 ×" + formatHUDInt(m.count)
+			m.sub = "F9 开关常驻"
 		}
 	}
 	return m
+}
+
+func formatHUDInt(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [12]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(buf[i:])
 }
 
 func parseHUDCount(text string) (int, error) {
@@ -267,17 +450,41 @@ func (a *nativeApp) ensureHUDWindow() *mygo.Window {
 		Transparent:       true,
 		DisableShadow:     true,
 		DisableFocus:      true,
-		IgnoreMouseEvents: true,
+		IgnoreMouseEvents: false,
 		AlwaysOnTop:       true,
 		Hidden:            true,
 		CornerRadius:      hudPillRadius,
-		BackgroundColor:   "rgba(19,18,23,0.84)",
+		BackgroundColor:   "transparent",
 		Content:           ui.View(a.hudView),
 	})
 	hud.win = win
 	win.SetAlwaysOnTop(true)
-	win.SetIgnoreMouseEvents(true)
+	win.OnMove(func() {
+		a.onHUDMoved()
+	})
 	return win
+}
+
+func (a *nativeApp) onHUDMoved() {
+	hud := a.hud
+	if hud == nil || hud.win == nil || !hud.shown || hud.placing {
+		return
+	}
+	x, y := hud.win.Position()
+	a.settings.HUDX = &x
+	a.settings.HUDY = &y
+	a.refreshHUDBackdrop()
+	if hud.savePos != nil {
+		hud.savePos.Stop()
+	}
+	hud.savePos = time.AfterFunc(300*time.Millisecond, func() {
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			_ = (SettingsService{}).Save(a.settings)
+		})
+	})
 }
 
 func (a *nativeApp) showHUDWindow(pid uint32) {
@@ -290,12 +497,13 @@ func (a *nativeApp) showHUDWindow(pid uint32) {
 		win.ShowInactive()
 		styleHUDWindow(win.NativeHandle())
 		a.hud.shown = true
+		a.startHUDBackdropLoop()
 	}
 	a.hud.rev.Update(func(v int) int { return v + 1 })
 }
 
-// placeHUDWindow keeps the window exactly as large as the capsule, so no
-// transparent window area is ever visible around it.
+// placeHUDWindow keeps the window exactly as large as the capsule in DIPs,
+// preserving the user's dragged position when set.
 func (a *nativeApp) placeHUDWindow(pid uint32, m hudModel) {
 	win := a.hud.win
 	if win == nil {
@@ -303,12 +511,10 @@ func (a *nativeApp) placeHUDWindow(pid uint32, m hudModel) {
 	}
 	w, h := hudPillSize(m)
 	x, y := a.hudPosition(pid, w, h)
-	scale := a.hud.scale
-	if scale <= 0 {
-		scale = 1
-	}
-	win.SetSize(int(float64(w)*scale), int(float64(h)*scale))
+	a.hud.placing = true
+	win.SetSize(w, h)
 	win.SetPosition(x, y)
+	a.hud.placing = false
 }
 
 func hudPillSize(m hudModel) (int, int) {
@@ -323,6 +529,7 @@ func (a *nativeApp) hideHUDWindow() {
 	if hud == nil || hud.win == nil {
 		return
 	}
+	a.stopHUDBackdropLoop()
 	if hud.shown {
 		hud.win.Hide()
 		hud.shown = false
@@ -330,17 +537,16 @@ func (a *nativeApp) hideHUDWindow() {
 }
 
 func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
+	if a.settings.HUDX != nil && a.settings.HUDY != nil {
+		return *a.settings.HUDX, *a.settings.HUDY
+	}
 	x, y := 0, 0
 	w, h := 0, 0
-	scale := 1.0
 	found := false
 	if monitor := gameMonitorHandle(pid); monitor != 0 {
 		for _, d := range mygo.Screen.Displays() {
 			if d.ID == int64(monitor) {
 				x, y, w, h = d.WorkArea.X, d.WorkArea.Y, d.WorkArea.Width, d.WorkArea.Height
-				if d.ScaleFactor > 0 {
-					scale = d.ScaleFactor
-				}
 				found = true
 				break
 			}
@@ -349,24 +555,16 @@ func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
 	if !found {
 		x, y, w, h, _ = primaryHUDWorkArea()
 	}
-	if scale <= 0 {
-		scale = 1
-	}
-	if a.hud != nil {
-		a.hud.scale = scale
-	}
 	if w <= 0 || h <= 0 {
 		return x, y
 	}
-	windowW := int(float64(width) * scale)
-	margin := int(float64(hudMargin) * scale)
-	left := x + w - windowW - margin
-	top := y + margin
-	if left < x+margin {
-		left = x + margin
+	left := x + w - width - hudMargin
+	top := y + hudMargin
+	if left < x+hudMargin {
+		left = x + hudMargin
 	}
-	if top < y+margin {
-		top = y + margin
+	if top < y+hudMargin {
+		top = y + hudMargin
 	}
 	return left, top
 }
@@ -432,6 +630,77 @@ func (a *nativeApp) setHUDHotkey(acc string) bool {
 
 var heroDiamondOutline = ui.MustParseSVG([]byte(`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 2.2 13.8 8 8 13.8 2.2 8z"/></svg>`))
 var heroDiamondSolid = ui.MustParseSVG([]byte(`<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2.2 13.8 8 8 13.8 2.2 8z"/></svg>`))
+var hudGripIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.25"/><circle cx="10.5" cy="4" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12" r="1.25"/><circle cx="10.5" cy="12" r="1.25"/></svg>`))
+
+type hudGlassPalette struct {
+	tint      s.Color
+	border    s.Color
+	divider   s.Color
+	grip      s.Color
+	gripHover s.Color
+	iconColor s.Color
+	mainText  s.Color
+	subText   s.Color
+	badgeBG   s.Color
+	badgeText s.Color
+}
+
+func hudPaletteFor(dark, found bool) hudGlassPalette {
+	if dark {
+		if found {
+			return hudGlassPalette{
+				tint:      s.RGBA(48, 34, 16, 0.56),
+				border:    s.RGBA(255, 212, 120, 0.52),
+				divider:   s.RGBA(255, 255, 255, 0.18),
+				grip:      s.RGBA(255, 244, 214, 0.62),
+				gripHover: s.RGBA(255, 255, 255, 0.14),
+				iconColor: s.Hex("#ffc857"),
+				mainText:  s.Hex("#fffaf0"),
+				subText:   s.RGBA(255, 244, 214, 0.82),
+				badgeBG:   s.RGBA(255, 200, 87, 0.24),
+				badgeText: s.Hex("#ffe29a"),
+			}
+		}
+		return hudGlassPalette{
+			tint:      s.RGBA(14, 16, 22, 0.50),
+			border:    s.RGBA(255, 255, 255, 0.18),
+			divider:   s.RGBA(255, 255, 255, 0.16),
+			grip:      s.RGBA(245, 246, 248, 0.60),
+			gripHover: s.RGBA(255, 255, 255, 0.14),
+			iconColor: s.RGBA(245, 246, 248, 0.92),
+			mainText:  s.Hex("#f5f6f8"),
+			subText:   s.RGBA(245, 246, 248, 0.74),
+			badgeBG:   s.RGBA(255, 255, 255, 0.14),
+			badgeText: s.RGBA(245, 246, 248, 0.88),
+		}
+	}
+	if found {
+		return hudGlassPalette{
+			tint:      s.RGBA(255, 244, 214, 0.58),
+			border:    s.RGBA(217, 138, 22, 0.48),
+			divider:   s.RGBA(92, 66, 24, 0.18),
+			grip:      s.RGBA(92, 66, 24, 0.58),
+			gripHover: s.RGBA(92, 66, 24, 0.10),
+			iconColor: s.Hex("#d98218"),
+			mainText:  s.Hex("#2a1f0d"),
+			subText:   s.RGBA(92, 66, 24, 0.84),
+			badgeBG:   s.RGBA(217, 138, 22, 0.18),
+			badgeText: s.Hex("#8c4f00"),
+		}
+	}
+	return hudGlassPalette{
+		tint:      s.RGBA(250, 252, 255, 0.48),
+		border:    s.RGBA(255, 255, 255, 0.48),
+		divider:   s.RGBA(20, 24, 32, 0.14),
+		grip:      s.RGBA(20, 24, 32, 0.54),
+		gripHover: s.RGBA(20, 24, 32, 0.08),
+		iconColor: s.RGBA(20, 24, 32, 0.86),
+		mainText:  s.Hex("#14161a"),
+		subText:   s.RGBA(20, 24, 32, 0.68),
+		badgeBG:   s.RGBA(20, 24, 32, 0.09),
+		badgeText: s.RGBA(20, 24, 32, 0.78),
+	}
+}
 
 func (a *nativeApp) hudView() {
 	c := ui.Current()
@@ -443,41 +712,76 @@ func (a *nativeApp) hudView() {
 	}
 	ui.Dynamic(func() {
 		_ = hud.rev.Get()
-		a.hudPill()
+		dark := a.hudIsDark()
+		if th := c.Theme(); th != nil && a.settings.Theme == "" {
+			dark = th.Dark
+		}
+		a.hudPill(dark)
 	})
 }
 
-func (a *nativeApp) hudPill() {
+func (a *nativeApp) hudPill(dark bool) {
 	m := a.hud.model
-	scale := float32(a.hud.scale)
-	if scale <= 0 {
-		scale = 1
-	}
-	px := func(v float32) float32 { return v * scale }
-	padY, padX := px(0), px(12)
+	pal := hudPaletteFor(dark, m.found)
+	padY, padX := float32(0), float32(12)
 	if m.found {
-		padY = px(8)
+		padY = 7
 	}
-	ui.Row().Style(
-		s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 0), s.Justify(s.End), s.Align(s.Center),
+	ui.Box().Style(
+		s.Width(s.Fill), s.Height(s.Fill), s.Position(s.Relative),
+		s.Radius(hudPillRadius), s.Overflow(s.Clip),
 	).Children(func() {
+		// 底层铺上 HUD 正背后的实时游戏画面，让上层的 Liquid Glass 着色器真正折射背后的世界。
+		if a.hud.backdrop != nil {
+			ui.Image(a.hud.backdrop).Fit(ui.Cover).Style(
+				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+			)
+		}
 		ui.Row().Style(
-			s.Width(s.Fill), s.Height(s.Fill), s.Padding(padY, padX), s.Gap(px(8)), s.Align(s.Center),
-			s.Background(s.RGBA(19, 18, 23, 0.84)),
-			s.Radius(px(hudPillRadius)), s.NoWrap(true),
-		).Children(func() {
+			s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+			s.Padding(padY, padX, padY, 6), s.Gap(8), s.Align(s.Center),
+			s.BorderWidth(0.5), s.BorderColor(pal.border),
+			s.Radius(hudPillRadius), s.NoWrap(true),
+		).Material(glass.Glass{
+			Style:   glass.Regular,
+			Tint:    pal.tint,
+			Clarity: 0.45,
+		}).Children(func() {
+			// 最左侧拖拽把手：按住即可拖动 HUD，不抢游戏键盘焦点。
+			ui.Row().Label("拖动 HUD").Style(
+				s.Width(24), s.Height(24), s.Radius(6),
+				s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+				s.Hover(s.Background(pal.gripHover)),
+			).DragWindow().Children(func() {
+				ui.Icon(hudGripIcon).Style(s.Width(13), s.Height(13), s.TextColor(pal.grip))
+			})
+			ui.Box().Style(s.Width(1), s.Height(14), s.Background(pal.divider), s.NoShrink(true))
+
 			if m.found {
-				ui.Icon(heroDiamondSolid).Style(s.Width(px(13)), s.Height(px(13)), s.TextColor(s.Hex("#ffc857")), s.NoShrink(true))
-				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(px(1))).Children(func() {
-					ui.Text(m.main).Style(s.FontSize(px(12.5)), s.FontWeight(s.Bold), s.TextColor(s.Hex("#f5f5f7")),
+				ui.Icon(heroDiamondSolid).Style(s.Width(14), s.Height(14), s.TextColor(pal.iconColor), s.NoShrink(true))
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
+					ui.Text(m.main).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(pal.mainText),
 						s.MaxLines(1), s.NoWrap(true))
-					ui.Text(m.sub).Style(s.FontSize(px(10.5)), s.TextColor(s.RGBA(245, 245, 247, 0.62)),
+					if m.sub != "" {
+						ui.Text(m.sub).Style(s.FontSize(10.5), s.TextColor(pal.subText),
+							s.MaxLines(1), s.NoWrap(true))
+					}
+				})
+			} else {
+				ui.Icon(heroDiamondOutline).Style(s.Width(13), s.Height(13), s.TextColor(pal.iconColor), s.NoShrink(true))
+				ui.Text(m.main).Style(s.Grow(1), s.MinWidth(0), s.FontSize(13), s.FontWeight(s.Medium),
+					s.TextColor(pal.mainText), s.MaxLines(1), s.NoWrap(true))
+			}
+
+			if m.badge != "" {
+				ui.Row().Style(
+					s.Padding(3, 9), s.Radius(999), s.Background(pal.badgeBG),
+					s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+				).Children(func() {
+					ui.Text(m.badge).Style(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(pal.badgeText),
 						s.MaxLines(1), s.NoWrap(true))
 				})
-				return
 			}
-			ui.Icon(heroDiamondOutline).Style(s.Width(px(12)), s.Height(px(12)), s.TextColor(s.RGBA(245, 245, 247, 0.78)), s.NoShrink(true))
-			ui.Text(m.main).Style(s.FontSize(px(12.5)), s.TextColor(s.Hex("#f5f5f7")), s.MaxLines(1), s.NoWrap(true))
 		})
 	})
 }

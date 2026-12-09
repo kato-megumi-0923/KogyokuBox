@@ -532,8 +532,7 @@ func capturePositionText(point nativeCapturePoint) string {
 // catalogMapDialog 是点缩略图后的大图弹窗：1060 宽，标题、画布、来源三段。
 func (a *nativeApp) catalogMapDialog(panel ui.Element) {
 	const panelW = 1060
-	panel.Style(s.Width(panelW), s.Padding(0), s.Radius(18), s.Background(a.pal.paper), s.Overflow(s.Clip),
-		s.Shadow(s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.32)})).Children(func() {
+	a.applyGlassDialogSurface(panel.Style(s.Width(panelW), s.Padding(0)), 20).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(14, 16, 10, 16), s.Align(s.Start), s.Gap(12)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Gap(3)).Children(func() {
 				ui.Text(a.catalogState.mapTitle).Style(s.FontSize(17), s.FontWeight(s.Bold))

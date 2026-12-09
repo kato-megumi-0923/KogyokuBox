@@ -3,7 +3,9 @@
 package app
 
 import (
+	"image"
 	"strings"
+	"sync"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -15,56 +17,147 @@ var hudGetWindowThreadProcessID = hudUser32.NewProc("GetWindowThreadProcessId")
 var hudIsWindowVisible = hudUser32.NewProc("IsWindowVisible")
 var hudGetWindowTextW = hudUser32.NewProc("GetWindowTextW")
 var hudMonitorFromWindow = hudUser32.NewProc("MonitorFromWindow")
-var hudGetWindowLongPtrW = hudUser32.NewProc("GetWindowLongPtrW")
-var hudSetWindowLongPtrW = hudUser32.NewProc("SetWindowLongPtrW")
-var hudSetWindowPos = hudUser32.NewProc("SetWindowPos")
+var hudGetWindowRect = hudUser32.NewProc("GetWindowRect")
+var hudGetDC = hudUser32.NewProc("GetDC")
+var hudReleaseDC = hudUser32.NewProc("ReleaseDC")
+var hudSetWindowDisplayAffinity = hudUser32.NewProc("SetWindowDisplayAffinity")
+
+var hudGdi32 = windows.NewLazySystemDLL("gdi32.dll")
+var hudCreateCompatibleDC = hudGdi32.NewProc("CreateCompatibleDC")
+var hudDeleteDC = hudGdi32.NewProc("DeleteDC")
+var hudCreateDIBSection = hudGdi32.NewProc("CreateDIBSection")
+var hudSelectObject = hudGdi32.NewProc("SelectObject")
+var hudDeleteObject = hudGdi32.NewProc("DeleteObject")
+var hudBitBlt = hudGdi32.NewProc("BitBlt")
+
 var hudDwmapi = windows.NewLazySystemDLL("dwmapi.dll")
 var hudDwmSetWindowAttribute = hudDwmapi.NewProc("DwmSetWindowAttribute")
 
-// styleHUDWindow 去掉系统给无边框窗口画的浅色描边，避免胶囊外再出现一圈框。
+type hudWindowSearch struct {
+	pid        uint32
+	fallback   uintptr
+	titleMatch uintptr
+}
+
+var (
+	hudSearchMu sync.Mutex
+	hudSearch   hudWindowSearch
+)
+
+// hudEnumWindowProc 复用单个全局回调，避免每次轮询调用 windows.NewCallback
+// 耗尽 Go 运行时固定回调表导致长时间运行后崩溃。
+var hudEnumWindowProc = windows.NewCallback(func(hwnd uintptr, _ uintptr) uintptr {
+	var windowPID uint32
+	hudGetWindowThreadProcessID.Call(hwnd, uintptr(unsafe.Pointer(&windowPID)))
+	if windowPID != hudSearch.pid {
+		return 1
+	}
+	visible, _, _ := hudIsWindowVisible.Call(hwnd)
+	if visible == 0 {
+		return 1
+	}
+	var buf [256]uint16
+	hudGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	title := windows.UTF16ToString(buf[:])
+	if title == "" {
+		return 1
+	}
+	if hudSearch.fallback == 0 {
+		hudSearch.fallback = hwnd
+	}
+	if strings.Contains(title, "AzurPromilia") {
+		hudSearch.titleMatch = hwnd
+		return 0
+	}
+	return 1
+})
+
+type hudRect struct {
+	left, top, right, bottom int32
+}
+
+// styleHUDWindow 去掉 Windows 11 系统灰边、保留圆角，并将 HUD 标记为
+// WDA_EXCLUDEFROMCAPTURE，使 BitBlt 截取背后游戏画面时自动排除 HUD 自身，
+// 从而把真实背景喂给 MyGo 的 Liquid Glass 着色器（同 Cloudy 方案）。
 func styleHUDWindow(hwnd uintptr) {
 	if hwnd == 0 {
 		return
 	}
-	// Frameless 窗口仍可能带着 WS_DLGFRAME / WS_EX_WINDOWEDGE，系统会给它
-	// 画一圈浅色边。HUD 自己画圆角胶囊，不需要任何非客户区边框。
 	const (
-		gwlStyle                    = 0xFFFFFFF0
-		gwlExStyle                  = 0xFFFFFFEC
-		wsBorder                    = 0x00800000
-		wsDlgFrame                  = 0x00400000
-		wsCaption                   = 0x00C00000
-		wsThickFrame                = 0x00040000
-		wsExWindowEdge              = 0x00000100
-		wsExClientEdge              = 0x00000200
-		swpNoSize                   = 0x0001
-		swpNoMove                   = 0x0002
-		swpNoZOrder                 = 0x0004
-		swpNoActivate               = 0x0010
-		swpFrameChanged             = 0x0020
-		dwmwaNCRenderingPolicy      = 2
-		dwmwaBorderColor            = 34
 		dwmwaWindowCornerPreference = 33
+		dwmwaBorderColor            = 34
 		dwmwaColorNone              = 0xFFFFFFFE
-		dwmNCRPDisabled             = 2
 		dwmWindowCornerRound        = 2
+		wdaExcludeFromCapture       = 0x00000011
 	)
-	if style, _, _ := hudGetWindowLongPtrW.Call(hwnd, gwlStyle); style != 0 {
-		style &^= wsBorder | wsDlgFrame | wsCaption | wsThickFrame
-		_, _, _ = hudSetWindowLongPtrW.Call(hwnd, gwlStyle, style)
-	}
-	if ex, _, _ := hudGetWindowLongPtrW.Call(hwnd, gwlExStyle); ex != 0 {
-		ex &^= wsExWindowEdge | wsExClientEdge
-		_, _, _ = hudSetWindowLongPtrW.Call(hwnd, gwlExStyle, ex)
-	}
-	_, _, _ = hudSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged)
-
-	policy := int32(dwmNCRPDisabled)
-	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaNCRenderingPolicy, uintptr(unsafe.Pointer(&policy)), unsafe.Sizeof(policy))
 	color := uint32(dwmwaColorNone)
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaBorderColor, uintptr(unsafe.Pointer(&color)), unsafe.Sizeof(color))
 	corner := int32(dwmWindowCornerRound)
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaWindowCornerPreference, uintptr(unsafe.Pointer(&corner)), unsafe.Sizeof(corner))
+	_, _, _ = hudSetWindowDisplayAffinity.Call(hwnd, wdaExcludeFromCapture)
+}
+
+// captureHUDBackdrop 截取 HUD 窗口正背后的屏幕像素，供 Liquid Glass 着色器
+// 做实时折射、模糊与边缘高光。因为窗口已设 WDA_EXCLUDEFROMCAPTURE，不会拍到自己。
+func captureHUDBackdrop(hwnd uintptr) *image.RGBA {
+	if hwnd == 0 {
+		return nil
+	}
+	var r hudRect
+	if ok, _, _ := hudGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
+		return nil
+	}
+	w, h := int(r.right-r.left), int(r.bottom-r.top)
+	if w <= 0 || h <= 0 || w > 4096 || h > 2048 {
+		return nil
+	}
+	screen, _, _ := hudGetDC.Call(0)
+	if screen == 0 {
+		return nil
+	}
+	defer hudReleaseDC.Call(0, screen)
+
+	dc, _, _ := hudCreateCompatibleDC.Call(screen)
+	if dc == 0 {
+		return nil
+	}
+	defer hudDeleteDC.Call(dc)
+
+	var bi struct {
+		size                 uint32
+		width, height        int32
+		planes, bitCount     uint16
+		compression, sizeImg uint32
+		xppm, yppm           int32
+		clrUsed, clrImp      uint32
+	}
+	bi.size = uint32(unsafe.Sizeof(bi))
+	bi.width, bi.height, bi.planes, bi.bitCount = int32(w), int32(-h), 1, 32 // top-down BGRA
+	var bits unsafe.Pointer
+	bmp, _, _ := hudCreateDIBSection.Call(dc, uintptr(unsafe.Pointer(&bi)), 0, uintptr(unsafe.Pointer(&bits)), 0, 0)
+	if bmp == 0 || bits == nil {
+		return nil
+	}
+	defer hudDeleteObject.Call(bmp)
+
+	old, _, _ := hudSelectObject.Call(dc, bmp)
+	defer hudSelectObject.Call(dc, old)
+
+	const srcCopyCaptureBlt = 0x00CC0020 | 0x40000000
+	if ok, _, _ := hudBitBlt.Call(dc, 0, 0, uintptr(w), uintptr(h), screen, uintptr(r.left), uintptr(r.top), srcCopyCaptureBlt); ok == 0 {
+		return nil
+	}
+
+	src := unsafe.Slice((*byte)(bits), w*h*4)
+	out := image.NewRGBA(image.Rect(0, 0, w, h))
+	dst := out.Pix
+	for i := 0; i < len(src); i += 4 {
+		dst[i] = src[i+2]
+		dst[i+1] = src[i+1]
+		dst[i+2] = src[i]
+		dst[i+3] = 255
+	}
+	return out
 }
 
 // gameProcessID 找 AzurPromilia 的主进程；游戏没开返回 0。
@@ -101,36 +194,12 @@ func gameMonitorHandle(pid uint32) uintptr {
 }
 
 func gameWindow(pid uint32) uintptr {
-	var fallback uintptr
-	var titleMatch uintptr
-	callback := windows.NewCallback(func(hwnd uintptr, _ uintptr) uintptr {
-		var windowPID uint32
-		hudGetWindowThreadProcessID.Call(hwnd, uintptr(unsafe.Pointer(&windowPID)))
-		if windowPID != pid {
-			return 1
-		}
-		visible, _, _ := hudIsWindowVisible.Call(hwnd)
-		if visible == 0 {
-			return 1
-		}
-		var buf [256]uint16
-		hudGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-		title := windows.UTF16ToString(buf[:])
-		if title == "" {
-			return 1
-		}
-		if fallback == 0 {
-			fallback = hwnd
-		}
-		if strings.Contains(title, "AzurPromilia") {
-			titleMatch = hwnd
-			return 0
-		}
-		return 1
-	})
-	hudEnumWindows.Call(callback, 0)
-	if titleMatch != 0 {
-		return titleMatch
+	hudSearchMu.Lock()
+	defer hudSearchMu.Unlock()
+	hudSearch = hudWindowSearch{pid: pid}
+	hudEnumWindows.Call(hudEnumWindowProc, 0)
+	if hudSearch.titleMatch != 0 {
+		return hudSearch.titleMatch
 	}
-	return fallback
+	return hudSearch.fallback
 }

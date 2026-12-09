@@ -66,10 +66,12 @@ type UserSettings struct {
 	// 写入游戏目录时用的目录单独记一份，即使之后改了设置也能按原路径移除。
 	PetPluginGameDirInstalled string `json:"petPluginGameDirInstalled,omitempty"`
 
-	// 游戏 HUD：开关与显隐热键。HUD 固定贴在游戏所在屏幕右上角，
-	// 不记位置尺寸；默认开着，首次没有这个字段时也按开启处理。
+	// 游戏 HUD：开关、显隐热键与用户拖拽后的位置。默认贴在游戏所在屏幕右上角，
+	// 首次没有开关字段时默认开启；拖拽移动后会记住坐标。
 	HUDEnabled *bool  `json:"hudEnabled,omitempty"`
 	HUDHotkey  string `json:"hudHotkey,omitempty"`
+	HUDX       *int   `json:"hudX,omitempty"`
+	HUDY       *int   `json:"hudY,omitempty"`
 }
 
 type SettingsService struct{}

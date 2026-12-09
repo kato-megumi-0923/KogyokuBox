@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/plugins/glass"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -41,25 +42,65 @@ var settingsSegmentMotion = ui.Animation{
 	Ease:     ui.CubicBezier(.22, .8, .24, 1),
 }
 
-// main 的下拉弹层：240ms ease-out，opacity 0 → 1，位移 8px、
-// scale .97 → 1；向下弹从 -8px 起，向上弹从 +8px 起，原点贴住触发按钮。
+// 下拉弹层动效（参考 Cloudy 账户卡片）：
+// 外层玻璃框走带轻微弹性的物理弹簧曲线（340ms, Bounce 0.12），不挂 Blur 以免开离屏层导致
+// Liquid Glass 采样到透明黑底闪暗；Blur 只挂在玻璃内部的菜单内容层上，实现真正的「玻璃长出 + 内容渐清」。
 var popoverMotion = &ui.Transition{
-	Animation: ui.Animation{Duration: 240 * time.Millisecond, Ease: ui.EaseOut},
+	Animation:    ui.Animation{Spring: ui.SpringOptions{Duration: 340 * time.Millisecond, Bounce: 0.12}},
+	ExitDuration: 180 * time.Millisecond,
+	ExitEase:     ui.CubicBezier(.4, 0, 1, 1),
+	Flip:         true,
+}
+
+var popoverContentMotion = &ui.Transition{
+	Animation:    ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.EaseOut},
+	ExitDuration: 120 * time.Millisecond,
+	ExitEase:     ui.CubicBezier(.4, 0, 1, 1),
 }
 
 func popoverEnter(up bool) []s.Attr {
-	travel := float32(-8)
+	travel := float32(-10)
+	exitTravel := float32(-7)
 	origin := float32(0)
 	if up {
-		travel = 8
+		travel = 10
+		exitTravel = 7
 		origin = 1
 	}
 	return []s.Attr{
 		ui.Animate(popoverMotion),
 		s.Origin(0.5, origin),
-		s.Enter(s.Opacity(0), s.Translate(0, travel), s.Scale(0.97)),
-		s.Exit(s.Opacity(0), s.Translate(0, travel), s.Scale(0.97)),
+		s.Enter(s.Opacity(0), s.Translate(0, travel), s.Scale(0.90)),
+		s.Exit(s.Opacity(0), s.Translate(0, exitTravel), s.Scale(0.93)),
 	}
+}
+
+// glassPopoverCard 是下拉菜单共用的 Liquid Glass 卡片外壳：
+// 外层玻璃直接合成在主画布上实时折射背后界面，内层菜单内容独立做 Blur → Sharp 渐清。
+func (a *nativeApp) glassPopoverCard(width, gap float32, body func()) {
+	tint := s.RGBA(250, 250, 252, 0.72)
+	border := s.RGBA(0, 0, 0, 0.10)
+	shadow := s.BoxShadow{X: 0, Y: 12, Blur: 28, Spread: 0, Color: s.RGBA(0, 0, 0, 0.16)}
+	if a.dark {
+		tint = s.RGBA(22, 22, 28, 0.74)
+		border = s.RGBA(255, 255, 255, 0.14)
+		shadow = s.BoxShadow{X: 0, Y: 14, Blur: 32, Spread: 0, Color: s.RGBA(0, 0, 0, 0.36)}
+	}
+	ui.Column().Style(
+		s.Width(width), s.Padding(5), s.Margin(4, 0, 0, 0), s.Radius(16),
+		s.BorderWidth(0.5), s.BorderColor(border), s.Overflow(s.Clip), s.Shadow(shadow),
+	).Material(glass.Glass{
+		Style:   glass.Regular,
+		Tint:    tint,
+		Clarity: 0.25,
+	}).Children(func() {
+		ui.Column().Style(
+			s.Width(s.Fill), s.Gap(gap),
+			ui.Animate(popoverContentMotion),
+			s.Enter(s.Opacity(0), s.Blur(5)),
+			s.Exit(s.Opacity(0), s.Blur(4)),
+		).Children(body)
+	})
 }
 
 var (
@@ -87,11 +128,45 @@ var (
 
 func styleDialogBackdrop(backdrop ui.Element) {
 	backdrop.Style(
-		s.Background(s.RGBA(0, 0, 0, 0.42)),
+		s.Background(s.RGBA(15, 18, 28, 0.18)),
 		ui.Animate(dialogBackdropMotion),
 		s.Enter(s.Opacity(0)),
 		s.Exit(s.Opacity(0)),
 	)
+}
+
+func (a *nativeApp) styleGlassDialogBackdrop(backdrop ui.Element) {
+	bg := s.RGBA(15, 18, 28, 0.18)
+	if a.dark {
+		bg = s.RGBA(0, 0, 0, 0.36)
+	}
+	backdrop.Style(
+		s.Background(bg),
+		ui.Animate(dialogBackdropMotion),
+		s.Enter(s.Opacity(0)),
+		s.Exit(s.Opacity(0)),
+	)
+}
+
+// applyGlassDialogSurface 给弹窗主体套上与「选择小屋」一致的 Liquid Glass 外壳。
+func (a *nativeApp) applyGlassDialogSurface(el ui.Element, radius float32) ui.Element {
+	tint := s.RGBA(250, 251, 255, 0.74)
+	border := s.RGBA(255, 255, 255, 0.72)
+	shadow := s.BoxShadow{Y: 18, Blur: 48, Color: s.RGBA(0, 0, 0, 0.22)}
+	if a.dark {
+		tint = s.RGBA(22, 24, 30, 0.76)
+		border = s.RGBA(255, 255, 255, 0.16)
+		shadow = s.BoxShadow{Y: 20, Blur: 52, Color: s.RGBA(0, 0, 0, 0.48)}
+	}
+	return el.Style(
+		s.BorderWidth(1), s.BorderColor(border),
+		s.Radius(radius), s.Overflow(s.Clip),
+		s.Shadow(shadow),
+	).Material(glass.Glass{
+		Style:   glass.Regular,
+		Tint:    tint,
+		Clarity: 0.65,
+	})
 }
 
 func styleDialogPanelMotion(panel ui.Element) {

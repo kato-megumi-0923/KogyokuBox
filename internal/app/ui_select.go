@@ -121,11 +121,7 @@ func (a *nativeApp) petSelectMenu(current string, options []string, cfg petSelec
 	place := ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 5, EdgeMargin: 8}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
 		panel.Style(append([]s.Attr{s.Width(panelWidth)}, popoverEnter(false)...)...).Label("pet-select-popover")
-		ui.Column().Style(
-			s.Width(panelWidth), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14),
-			s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip),
-			s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)}),
-		).Children(func() {
+		a.glassPopoverCard(panelWidth, 1, func() {
 			ui.ScrollView().Style(s.Width(innerWidth), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
 				ui.Column().Style(s.Width(innerWidth), s.Height(panelHeight), s.Gap(1)).Children(func() {
 					for _, option := range options {

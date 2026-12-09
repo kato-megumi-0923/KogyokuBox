@@ -122,10 +122,10 @@ func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 	if !tt.Animating() {
 		t.Fatal("element menu opened without enter motion")
 	}
-	tt.Advance(300 * time.Millisecond)
+	tt.Advance(900 * time.Millisecond)
 	tt.Frame()
 	if tt.Animating() {
-		t.Fatal("element menu is still animating after 240ms")
+		t.Fatal("element menu is still animating after spring settle")
 	}
 }
 

@@ -892,7 +892,7 @@ func (a *nativeApp) petToolbarPopover(key string, width, panelWidth, height floa
 			a.petsPopoverAnimate = ""
 		}
 		panel.Style(panelAttrs...).Label("pet-toolbar-popover")
-		ui.Column().Style(s.Width(panelWidth), s.Padding(5), s.Gap(1), s.Margin(4, 0, 0, 0), s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)})).Children(func() {
+		a.glassPopoverCard(panelWidth, 1, func() {
 			ui.ScrollView().TrackScroll(a.scrollState("popover:"+key)).Style(s.Width(panelWidth-10), s.Height(viewHeight), s.MinHeight(0)).Children(func() {
 				ui.Column().Style(s.Width(panelWidth-10), s.Height(height), s.Gap(1)).Children(func() {
 					rows(panelWidth - 10)
@@ -1301,11 +1301,7 @@ func (a *nativeApp) petHouseToolbarMenu() {
 		panel.Style(panelAttrs...).Label("pet-toolbar-popover")
 		querySig := ui.NewSignal("")
 		innerW := panelWidth - 10
-		ui.Column().Style(
-			s.Width(panelWidth), s.Padding(5), s.Gap(5), s.Margin(4, 0, 0, 0),
-			s.Radius(14), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line),
-			s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 26, Spread: 0, Color: s.RGBA(0, 0, 0, 0.20)}),
-		).Children(func() {
+		a.glassPopoverCard(panelWidth, 5, func() {
 			a.searchField("搜索小屋", querySig, s.Width(innerW), s.Height(32), s.Radius(9), s.Padding(0, 6, 0, 9))
 			ui.Dynamic(func() {
 				q := strings.TrimSpace(querySig.Get())
