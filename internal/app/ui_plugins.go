@@ -16,7 +16,7 @@ import (
 
 func (a *nativeApp) settingsPluginsPage() {
 	a.settingsPageTitle("插件（实验性）")
-	a.overlaySettingsCard()
+	a.hudSettingsCard()
 	a.petGameSettingsCard()
 	digest := a.settings.PetPluginPackage
 	manifest, _, err := installedPetPlugin(configRoot(), digest)
@@ -93,41 +93,41 @@ func (a *nativeApp) settingsPluginsPage() {
 	}
 }
 
-func (a *nativeApp) overlaySettingsCard() {
+func (a *nativeApp) hudSettingsCard() {
 	a.settingsCard(func() {
 		a.settingsRow(true, func() {
 			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-				ui.Text("插件浮窗").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-				ui.Text("独立置顶的小窗，展示并控制插件与模组").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				ui.Text("游戏 HUD").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				ui.Text("贴在游戏屏幕右上角，只显示雷达状态").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 			})
-			a.pluginSwitch("overlay-enabled", a.settings.OverlayEnabled, true, func(on bool) {
-				a.setPluginOverlayEnabled(on)
+			a.pluginSwitch("hud-enabled", a.hudEnabled(), true, func(on bool) {
+				a.setHUDEnabled(on)
 			})
 		})
 		a.settingsRow(false, func() {
 			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-				ui.Text("浮窗热键").Style(s.FontSize(13), s.TextColor(a.pal.ink))
+				ui.Text("HUD 热键").Style(s.FontSize(13), s.TextColor(a.pal.ink))
 				ui.Text("游戏内也能用，默认 F8").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 			})
-			if a.overlay != nil && a.overlay.hotkeySig != nil {
-				sig := a.overlay.hotkeySig
+			if a.hud != nil && a.hud.hotkeySig != nil {
+				sig := a.hud.hotkeySig
 				rec := ui.ShortcutRecorder(sig)
-				rec.Label("浮窗热键")
+				rec.Label("HUD 热键")
 				rec.Placeholder("F8")
 				rec.Style(s.Width(132), s.Height(28))
-				rec.OnRecording(func(recording bool) { a.pauseOverlayHotkey(recording) })
+				rec.OnRecording(func(recording bool) { a.pauseHUDHotkey(recording) })
 				ui.Effect(func() {
 					key := sig.Get()
 					acc := key.Accelerator()
 					if acc == "" {
-						if old, err := ui.ParseKeyShortcut(a.overlayHotkey()); err == nil {
+						if old, err := ui.ParseKeyShortcut(a.hudHotkey()); err == nil {
 							sig.Set(old)
 						}
 						return
 					}
-					if acc != a.overlay.hotkey {
-						if !a.setOverlayHotkey(acc) {
-							if old, err := ui.ParseKeyShortcut(a.overlay.hotkey); err == nil {
+					if acc != a.hud.hotkey {
+						if !a.setHUDHotkey(acc) {
+							if old, err := ui.ParseKeyShortcut(a.hud.hotkey); err == nil {
 								sig.Set(old)
 							}
 						}
@@ -136,7 +136,7 @@ func (a *nativeApp) overlaySettingsCard() {
 			}
 		})
 	})
-	ui.Text("浮窗不依赖游戏进程：工具箱开着就能用；独占全屏时会在浮窗里提示切换无边框窗口化。").Style(
+	ui.Text("HUD 只在 AzurPromilia 运行时显示；关掉上面的开关，或按 F8 临时隐藏。插件启停与模组配置仍在下方。").Style(
 		s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Margin(6, 4, 12, 4))
 }
 
