@@ -693,6 +693,14 @@ func TestPreview(t *testing.T) {
 		app.setPage(nativePageHome)
 		app.homeState.tab = 1
 		tt.Frame()
+	case "home-trees":
+		app.setPage(nativePageHome)
+		tt.Frame()
+		if err := tt.Click("果树"); err != nil {
+			t.Fatalf("click 果树: %v", err)
+		}
+		tt.Advance(500 * time.Millisecond)
+		tt.Frame()
 	case "home-plan":
 		app.setPage(nativePageHome)
 		app.homeState.tab = 2
