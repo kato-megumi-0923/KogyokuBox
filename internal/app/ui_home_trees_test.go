@@ -47,7 +47,7 @@ func TestHomeTreesTabShowsPluginData(t *testing.T) {
 	app.setPage(nativePageHome)
 	tt.Frame()
 
-	for _, text := range []string{"已种植 1 棵果树", "1 星", "2 小时 0 分", "18 个"} {
+	for _, text := range []string{"已种植 1 棵果树", "1 星", "2 小时 0 分", "红果 ×18", "共 18 个"} {
 		if !tt.HasExactText(text) {
 			t.Fatalf("missing %q", text)
 		}

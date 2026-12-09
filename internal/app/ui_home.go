@@ -1255,7 +1255,7 @@ func (a *nativeApp) homeCrops() {
 							}
 							ui.Text(text).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
 						})
-						ui.Box().Style(s.Grow(22), s.Padding(11, 14), s.Align(s.End)).Children(func() {
+						ui.Box().Style(s.Grow(24), s.Padding(11, 14), s.Align(s.End)).Children(func() {
 							ui.Text(cookPlotHoursText(seed.Metrics.PlotHoursPerUnit)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
 						})
 					})
@@ -1326,10 +1326,10 @@ func (a *nativeApp) homeTrees() {
 		})
 		ui.Column().Style(s.Width(s.Fill), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Overflow(s.Clip)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Height(38), s.Align(s.Center), s.Background(a.pal.paper), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-				a.cropHeaderCell("果树", 34, false)
-				a.cropHeaderCell("星级", 12, false)
+				a.cropHeaderCell("果树", 32, false)
+				a.cropHeaderCell("星级", 10, false)
 				a.cropHeaderCell("剩余成熟时间", 24, true)
-				a.cropHeaderCell("收获数量", 30, true)
+				a.cropHeaderCell("收获数量", 34, true)
 			})
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				if len(rows) == 0 {
@@ -1368,28 +1368,30 @@ func (a *nativeApp) fruitTreeRow(tree nativeFruitTree, now int64, last bool) {
 		detail = append(detail, fmt.Sprintf("%s ×%d", label, item.Count))
 	}
 	harvestText := "--"
+	if len(detail) > 0 {
+		harvestText = strings.Join(detail, "、")
+	} else if tree.HarvestCount > 0 {
+		harvestText = fmt.Sprintf("共 %d 个", tree.HarvestCount)
+	}
+	sub := "--"
 	if tree.HarvestCount > 0 {
-		harvestText = fmt.Sprintf("%d 个", tree.HarvestCount)
+		sub = fmt.Sprintf("共 %d 个", tree.HarvestCount)
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, borderBottom(last), 0), s.Hover(s.Background(mixColor(a.pal.accentSoft, a.pal.paper, 0.55)))).Children(func() {
-		ui.Box().Style(s.Grow(34), s.Padding(11, 14)).Children(func() {
+		ui.Box().Style(s.Grow(32), s.Padding(11, 14)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
 				ui.Text(name).Style(s.FontSize(13), s.FontWeight(s.Bold), s.Ellipsis(name))
-				sub := "--"
-				if len(detail) > 0 {
-					sub = strings.Join(detail, " · ")
-				}
 				ui.Text(sub).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Ellipsis(sub))
 			})
 		})
-		ui.Box().Style(s.Grow(12), s.Padding(11, 14)).Children(func() {
+		ui.Box().Style(s.Grow(10), s.Padding(11, 14)).Children(func() {
 			ui.Text(fmt.Sprintf("%d 星", star)).Style(s.FontSize(13), s.NoWrap(true))
 		})
 		ui.Box().Style(s.Grow(24), s.Padding(11, 14), s.Align(s.End)).Children(func() {
 			ui.Text(fruitTreeTimeText(tree, now)).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
 		})
-		ui.Box().Style(s.Grow(30), s.Padding(11, 14), s.Align(s.End)).Children(func() {
-			ui.Text(harvestText).Style(s.FontSize(13), s.TextAlign(s.End), s.NoWrap(true))
+		ui.Box().Style(s.Grow(34), s.Padding(11, 14), s.Align(s.End)).Children(func() {
+			ui.Text(harvestText).Style(s.FontSize(12), s.TextAlign(s.End), s.Wrap(true), s.Ellipsis(harvestText))
 		})
 	})
 }
@@ -1987,3 +1989,4 @@ func (a *nativeApp) applyProduction() {
 	a.homeState.productionOpen.Set(false)
 	a.saveCookSettings()
 }
+
