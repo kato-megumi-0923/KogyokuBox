@@ -71,6 +71,9 @@ func Run() {
 			Content:           ui.View(application.view),
 		})
 		application.win = window
+		window.OnClose(func(_ *mygo.CloseEvent) {
+			application.shutdownHUDAndPlugins()
+		})
 		if err := application.applySavedIcon(); err != nil {
 			log.Printf("应用程序图标失败: %v", err)
 		}
@@ -78,6 +81,8 @@ func Run() {
 		application.initStartupUpdateCheck()
 		// 旧版按哈希分目录的安装先迁到固定目录，采集桥和游戏注入都跟着换过去。
 		application.ensurePetPluginLive()
+		// 恢复上次关闭小玉时被动停用的模组配置，再启动采集桥与 HUD。
+		application.restorePetPluginModsOnLaunch()
 		// 插件已启用时随窗口启动采集桥；停用或退出时再收掉。
 		application.syncPetBridge()
 		// 游戏侧注入只补缺口：已被 AzurLua「修复注入」接管时不抢，设置页会提示恢复。
@@ -89,8 +94,5 @@ func Run() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
-	application.stopPetBridge()
-	if application.hud != nil {
-		mygo.GlobalShortcut.Unregister(application.hud.hotkey)
-	}
+	application.shutdownHUDAndPlugins()
 }

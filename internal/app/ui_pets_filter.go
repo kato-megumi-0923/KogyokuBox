@@ -464,6 +464,11 @@ func (a *nativeApp) petFilterMenu(key string, width, height float32, summary str
 			})
 		})
 	})
+	ui.Effect(func() {
+		if !poppedSig.Get() && a.petsState.filterDraft.Open == key {
+			a.petsState.filterDraft.Open = ""
+		}
+	})
 }
 
 // petFilterOptionRow 是一整行可点的选择项：左侧方框或圆环，选中整行浅粉底 + 红字。

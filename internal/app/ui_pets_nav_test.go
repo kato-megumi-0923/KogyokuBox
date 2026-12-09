@@ -127,6 +127,18 @@ func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 	if tt.Animating() {
 		t.Fatal("element menu is still animating after spring settle")
 	}
+
+	// 点击外部关闭下拉后，再触发整页重绘（如点奇波卡片）不应把下拉重新弹出来。
+	tt.ClickAt(ui.Point{X: 20, Y: 20})
+	tt.Frame()
+	if app.petsState.filterDraft.Open != "" {
+		t.Fatalf("点击外部关闭下拉后应清空 Open，实际 = %q", app.petsState.filterDraft.Open)
+	}
+	app.invalidate()
+	tt.Frame()
+	if _, ok := tt.Find("pet-toolbar-popover"); ok {
+		t.Fatal("关闭下拉后重绘不应重新弹出下拉菜单")
+	}
 }
 
 // 展开状态下换奇波，详情卡照 main 从 y=6 / opacity .75 弹入；

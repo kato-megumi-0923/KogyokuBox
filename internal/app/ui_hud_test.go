@@ -213,3 +213,51 @@ func TestHUDResetPositionClearsSavedCoords(t *testing.T) {
 		t.Fatalf("重置后不应保留自定义坐标：HUDX=%v HUDY=%v", app.settings.HUDX, app.settings.HUDY)
 	}
 }
+
+func TestShutdownDisablesAllPluginModsAndRestoresOnNextLaunch(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("ef", 32)
+	installFakePluginWithMods(t, digest)
+	dir, _ := petPluginPackageDir(configRoot(), digest)
+	iniPath := filepath.Join(dir, "runtime", "enabled.ini")
+	original := "[mods]\r\nkogyoku.petbridge=1\r\nkibo.hudrange=0\r\n; comment\r\n"
+	if err := os.WriteFile(iniPath, []byte(original), 0600); err != nil {
+		t.Fatal(err)
+	}
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	app.hud = &pluginHUD{rev: ui.NewSignal(0), visible: true, watching: true}
+
+	// 退出时全部被动置 0，连续调用两次也不应把备份覆盖成全 0。
+	app.shutdownHUDAndPlugins()
+	app.shutdownHUDAndPlugins()
+
+	if app.hud.visible || app.hud.watching {
+		t.Fatal("退出时应停止 HUD 轮询并隐藏 HUD")
+	}
+	raw, err := os.ReadFile(iniPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	if !strings.Contains(text, "kogyoku.petbridge=0") || !strings.Contains(text, "kibo.hudrange=0") {
+		t.Fatalf("退出时应把所有模组置为 0，实际：\n%s", text)
+	}
+	if !strings.Contains(text, "; comment") {
+		t.Fatalf("应保留原有注释，实际：\n%s", text)
+	}
+
+	// 下次启动时按用户上次配置恢复（petbridge=1，hudrange=0），并清理备份文件。
+	app.restorePetPluginModsOnLaunch()
+	restored, err := os.ReadFile(iniPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restored) != original {
+		t.Fatalf("重启后未按上次用户配置恢复：\n实际：%q\n想要：%q", string(restored), original)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "runtime", petSavedEnabledModsName)); !os.IsNotExist(err) {
+		t.Fatalf("恢复后应删除临时备份文件，err=%v", err)
+	}
+}

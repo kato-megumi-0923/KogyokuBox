@@ -365,6 +365,80 @@ func (a *nativeApp) applyPetGameSide(enabled bool, digest, oldDigest string) {
 	}
 }
 
+const petSavedEnabledModsName = "enabled.saved.ini"
+
+// disableAllPetPluginMods 将当前插件运行时目录 enabled.ini 中的所有模组开关写为 0，
+// 供退出小玉工具箱时让游戏内宿主在约 0.5 秒内立即停用全部模组；
+// 写 0 前会把用户原本的配置备份到 enabled.saved.ini，供下次启动小玉时按上次用户配置恢复。
+func (a *nativeApp) disableAllPetPluginMods() {
+	digest := a.settings.PetPluginPackage
+	if digest == "" {
+		return
+	}
+	runtimeDir, err := petPluginRuntimeDir(digest)
+	if err != nil {
+		return
+	}
+	path := filepath.Join(runtimeDir, "enabled.ini")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	lines := strings.Split(string(raw), "\n")
+	changed := false
+	for i, line := range lines {
+		hasCR := strings.HasSuffix(line, "\r")
+		trimmed := strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+		eq := strings.Index(trimmed, "=")
+		if eq > 0 && !strings.HasPrefix(trimmed, "[") && !strings.HasPrefix(trimmed, ";") && !strings.HasPrefix(trimmed, "#") {
+			if strings.TrimSpace(trimmed[eq+1:]) != "0" {
+				out := strings.TrimSpace(trimmed[:eq]) + "=0"
+				if hasCR {
+					out += "\r"
+				}
+				lines[i] = out
+				changed = true
+			}
+		}
+	}
+	if !changed {
+		return
+	}
+	savedPath := filepath.Join(runtimeDir, petSavedEnabledModsName)
+	_ = os.WriteFile(savedPath, raw, 0600)
+	_ = os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0600)
+}
+
+// restorePetPluginModsOnLaunch 在小玉启动时恢复上次退出前被动关闭的模组配置，
+// 使下次打开时各模组的启停状态仍遵循用户上次自己的选择。
+func (a *nativeApp) restorePetPluginModsOnLaunch() {
+	digest := a.settings.PetPluginPackage
+	if digest == "" {
+		return
+	}
+	runtimeDir, err := petPluginRuntimeDir(digest)
+	if err != nil {
+		return
+	}
+	savedPath := filepath.Join(runtimeDir, petSavedEnabledModsName)
+	saved, err := os.ReadFile(savedPath)
+	if err != nil {
+		return
+	}
+	if a.settings.PetPluginEnabled {
+		_ = os.WriteFile(filepath.Join(runtimeDir, "enabled.ini"), saved, 0600)
+	}
+	_ = os.Remove(savedPath)
+}
+
+// shutdownHUDAndPlugins 在关闭小玉主窗口或进程退出时执行（幂等）：
+// 立刻关闭 HUD 浮窗与热键、停止采集桥，并将游戏内所有插件模组置为停用。
+func (a *nativeApp) shutdownHUDAndPlugins() {
+	a.closeHUDWindow()
+	a.stopPetBridge()
+	a.disableAllPetPluginMods()
+}
+
 // reloadPetPluginMods 触发游戏内宿主重读模组：把 enabled.ini 的开关全部关掉，
 // 等宿主同步一轮后再恢复。宿主每 0.5 秒扫一次，所以这里留两个多周期。
 func (a *nativeApp) reloadPetPluginMods() error {

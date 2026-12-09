@@ -742,6 +742,33 @@ func (a *nativeApp) hideHUDWindow() {
 	}
 }
 
+// closeHUDWindow 在退出小玉主窗口时彻底销毁 HUD 浮窗、停掉轮询与热键。
+func (a *nativeApp) closeHUDWindow() {
+	hud := a.hud
+	if hud == nil {
+		return
+	}
+	a.stopHUDWatch()
+	a.stopHUDBackdropLoop()
+	hud.visible = false
+	hud.animating = false
+	hud.animGen++
+	if hud.savePos != nil {
+		hud.savePos.Stop()
+		hud.savePos = nil
+	}
+	if hud.hotkey != "" {
+		mygo.GlobalShortcut.Unregister(hud.hotkey)
+	}
+	if hud.win != nil {
+		win := hud.win
+		hud.win = nil
+		hud.shown = false
+		win.Hide()
+		win.Close()
+	}
+}
+
 func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
 	displays := mygo.Screen.Displays()
 	areas := make([]mygo.Rectangle, 0, len(displays))

@@ -900,6 +900,11 @@ func (a *nativeApp) petToolbarPopover(key string, width, panelWidth, height floa
 			})
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 5, EdgeMargin: 8})
+	ui.Effect(func() {
+		if !poppedSig.Get() && a.petsState.filterDraft.Open == key {
+			a.petsState.filterDraft.Open = ""
+		}
+	})
 }
 
 // petSelectDot 是旧版 .pets-select-option::before 的小圆点。
@@ -1334,6 +1339,11 @@ func (a *nativeApp) petHouseToolbarMenu() {
 			})
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 5, EdgeMargin: 8})
+	ui.Effect(func() {
+		if !poppedSig.Get() && a.petsState.filterDraft.Open == "pet-house" {
+			a.petsState.filterDraft.Open = ""
+		}
+	})
 }
 
 func (a *nativeApp) petSortToolbarMenu() {
