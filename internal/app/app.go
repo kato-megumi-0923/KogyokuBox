@@ -78,8 +78,8 @@ func Run() {
 		application.initStartupUpdateCheck()
 		// 插件已启用时随窗口启动采集桥；停用或退出时再收掉。
 		application.syncPetBridge()
-		application.applyPetGameSide(application.settings.PetPluginEnabled,
-			application.settings.PetPluginPackage, application.settings.PetPluginPackage)
+		// 游戏侧注入只补缺口：已被 AzurLua「修复注入」接管时不抢，设置页会提示恢复。
+		application.ensurePetGameSide()
 	})
 
 	if err := mygo.App.Run(); err != nil {

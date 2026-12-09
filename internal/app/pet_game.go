@@ -174,6 +174,24 @@ func decodePetBootstrap(raw []byte) string {
 	return string(raw)
 }
 
+// petGameSideNeedsInstall 启动时是否要补写游戏侧：没有注入、或注入还是自己的就补一遍
+// （幂等），已经被别的加载器接管时不动，交给设置页提示用户。
+func (a *nativeApp) petGameSideNeedsInstall() bool {
+	if a.settings.PetPluginPackage == "" || !a.settings.PetPluginEnabled {
+		return false
+	}
+	return petGameSideState(a.petGameInstalledDir(), a.settings.PetPluginPackage) != petGameSideTaken
+}
+
+// ensurePetGameSide 启动时只补缺口，不跟 AzurLua 抢注入：抢回来的话用户既看不到提示，
+// AzurLua 那边还会悄悄失效。
+func (a *nativeApp) ensurePetGameSide() {
+	if !a.petGameSideNeedsInstall() {
+		return
+	}
+	a.applyPetGameSide(true, a.settings.PetPluginPackage, a.settings.PetPluginPackage)
+}
+
 // reinstallPetGameSide 一键把代理和启动配置写回小玉的运行时，覆盖被接管的注入。
 func (a *nativeApp) reinstallPetGameSide() {
 	digest := a.settings.PetPluginPackage
