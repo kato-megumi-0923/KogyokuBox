@@ -108,7 +108,10 @@ func (a *nativeApp) optSwitchAction(value bool, apply func(bool)) ui.Element {
 }
 
 // optSegmentedAction 是两段式分段控件（展开 / 收起）。
-func (a *nativeApp) optSegmentedAction(labels []string, selected int, apply func(int)) {
+func (a *nativeApp) optSegmentedAction(labels []string, selected int, apply func(int), still ...bool) {
+	// still=true 用于「展开后才第一次出现」的分段控件：没有旧位置可匹配，
+	// 共享元素过渡会让药丸从窗口原点飞进来，所以直接静态落位。
+	stillPill := len(still) > 0 && still[0]
 	group := "opt-seg:" + strings.Join(labels, "|")
 	trackBG, thumbBG := settingsSegColors(a.dark, a.pal)
 	track := ui.Row().Style(s.Height(30), s.Padding(3), s.Radius(15), s.Gap(0), s.NoShrink(true), s.Background(trackBG))
@@ -123,7 +126,11 @@ func (a *nativeApp) optSegmentedAction(labels []string, selected int, apply func
 			seg := motionButton().Style(attrs...)
 			seg.Children(func() {
 				if active {
-					a.selectionPill(group, 12, thumbBG, settingsSegmentMotion, s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.16)}))
+					if stillPill {
+						a.selectionPillStatic(12, thumbBG, s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.16)}))
+					} else {
+						a.selectionPill(group, 12, thumbBG, settingsSegmentMotion, s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.16)}))
+					}
 				}
 				labelAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(1), s.FontSize(12)}
 				if active {

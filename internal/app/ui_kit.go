@@ -121,6 +121,17 @@ func (a *nativeApp) selectionPill(key string, radius float32, color s.Color, mot
 	return ui.Box().Style(attrs...)
 }
 
+// selectionPillStatic 是首次挂载用的静态药丸：不做共享元素过渡，
+// 免得后出现的控件从窗口原点缩放「飞进来」。
+func (a *nativeApp) selectionPillStatic(radius float32, color s.Color, extra ...s.Attr) ui.Element {
+	attrs := []s.Attr{
+		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+		s.Background(color), s.Radius(radius),
+	}
+	attrs = append(attrs, extra...)
+	return ui.Box().Style(attrs...)
+}
+
 var iconSearch = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`))
 
 // searchField 是全站统一的桌面搜索框（macOS / Linear 风格）：

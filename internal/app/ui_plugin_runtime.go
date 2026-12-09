@@ -495,7 +495,7 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 					a.petPluginMessage = "写入模组配置失败：" + err.Error()
 				}
 				a.invalidate()
-			})
+			}, true)
 		case "checkbox":
 			on := raw == "1" || raw == "true"
 			// 「默认开启常驻」同时反映游戏内 F9 的实时状态：宿主
