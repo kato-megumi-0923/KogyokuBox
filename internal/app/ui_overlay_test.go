@@ -115,6 +115,34 @@ func TestOverlayViewShowsModsAndToggles(t *testing.T) {
 	}
 }
 
+func TestOverlayEscapeCollapsesInsteadOfClosing(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("ab", 32)
+	installFakePluginWithMods(t, digest)
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	app.overlay = &pluginOverlay{
+		app:       app,
+		rev:       ui.NewSignal(0),
+		expanded:  map[string]bool{digest + "|kibo.hudrange": true},
+		hotkey:    "F8",
+		hotkeySig: ui.NewSignal(ui.KeyShortcut{Key: ui.KeyF8}),
+	}
+	tester := ui.NewTester(app.overlayView, overlayDefaultW, overlayDefaultH)
+	tester.Frame()
+	tester.Key(0, ui.KeyEscape)
+	tester.Frame()
+	if len(app.overlay.expanded) != 0 || app.overlay.collapsed {
+		t.Fatal("第一次 Esc 应只收起配置")
+	}
+	tester.Key(0, ui.KeyEscape)
+	tester.Frame()
+	if !app.overlay.collapsed {
+		t.Fatal("第二次 Esc 应收成小条而不是关闭浮窗")
+	}
+}
+
 func TestOverlayCollapsedBar(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	digest := strings.Repeat("cd", 32)

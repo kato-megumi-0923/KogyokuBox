@@ -453,6 +453,26 @@ func (a *nativeApp) toggleOverlayCollapsed() {
 	a.overlayRefresh()
 }
 
+// overlayEscape 先收配置，再收小条；已经收起时什么也不做，避免像 MyGo
+// Panel 的默认行为那样一按 Esc 就把整个浮窗关掉。
+func (a *nativeApp) overlayEscape() {
+	ov := a.overlay
+	if ov == nil {
+		return
+	}
+	if len(ov.expanded) > 0 {
+		for key := range ov.expanded {
+			delete(ov.expanded, key)
+		}
+		a.fitOverlayHeight()
+		a.overlayRefresh()
+		return
+	}
+	if !ov.collapsed {
+		a.toggleOverlayCollapsed()
+	}
+}
+
 // ---- 视图 ----
 
 func (a *nativeApp) overlayPanelColor() s.Color {
@@ -506,6 +526,9 @@ func (a *nativeApp) overlayView() {
 	c.SetTheme(nativeTheme(a.pal, dark))
 	// 浮窗自己画整块表面，窗口本身保持透明，和 cloudy 的浮窗一致。
 	c.Root().Style(s.Background(s.Transparent))
+	// MyGo 的 Panel 默认把 Esc 当成关闭窗口；浮窗先自己吃掉 Esc，
+	// 有展开的配置就收起配置，否则收成小条，不让它直接消失。
+	ui.Shortcut(0, ui.KeyEscape, a.overlayEscape)
 	ov := a.overlay
 	if ov == nil {
 		ui.Box()
