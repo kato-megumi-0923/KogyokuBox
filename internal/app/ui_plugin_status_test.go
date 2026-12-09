@@ -120,6 +120,26 @@ func TestSettingsPluginSwitchFollowsRuntimeState(t *testing.T) {
 	}
 }
 
+// TestPetModPinnedState 用宿主提示判断常驻开关的实时状态。
+func TestPetModPinnedState(t *testing.T) {
+	cases := []struct {
+		msg    string
+		pinned bool
+		ok     bool
+	}{
+		{"常驻：特殊奇波 5000m", true, true},
+		{"待机：已还原 1225", false, true},
+		{"脉冲扫描中：3.0s 后还原", false, true},
+		{"等待小玉工具箱请求奇波数据", false, false},
+	}
+	for _, c := range cases {
+		pinned, ok := petModPinnedState(petModRuntime{Message: c.msg})
+		if pinned != c.pinned || ok != c.ok {
+			t.Fatalf("%q => %v,%v want %v,%v", c.msg, pinned, ok, c.pinned, c.ok)
+		}
+	}
+}
+
 // TestSettingsPluginPageShowsRuntimeDetails 覆盖展开后的模组行与配置项。
 func TestSettingsPluginPageShowsRuntimeDetails(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())

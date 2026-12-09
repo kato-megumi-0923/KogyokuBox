@@ -234,10 +234,22 @@ func modActuallyOn(state string, enabled bool) bool {
 	return enabled
 }
 
+// petModPinnedState 从宿主上报的提示判断「常驻」是否开着；提示不认识时
+// 返回 ok=false，由配置里的 always_on 兜底。
+func petModPinnedState(rt petModRuntime) (pinned bool, ok bool) {
+	switch {
+	case strings.HasPrefix(rt.Message, "常驻"):
+		return true, true
+	case strings.HasPrefix(rt.Message, "待机"), strings.HasPrefix(rt.Message, "脉冲扫描中"):
+		return false, true
+	}
+	return false, false
+}
+
 // pluginSwitch 和选项页同一套 44×26 胶囊开关。value 是游戏内的实际启停状态，
 // 圆点位置放在 App 级 Signal 里由 OnFrame 推进：宿主状态变化（含外部改
 // enabled.ini）时也会滑过去，自己点击时不重建页面，动画不会被打断。
-func (a *nativeApp) pluginSwitch(key string, value bool, apply func(bool)) ui.Element {
+func (a *nativeApp) pluginSwitch(key string, value bool, animateOnClick bool, apply func(bool)) ui.Element {
 	if a.pluginSwitchPos == nil {
 		a.pluginSwitchPos = map[string]*ui.Signal[float32]{}
 		a.pluginSwitchBusy = map[string]bool{}
@@ -304,11 +316,13 @@ func (a *nativeApp) pluginSwitch(key string, value bool, apply func(bool)) ui.El
 	})
 	track.OnClick(func() {
 		next := !value
-		target := float32(0)
-		if next {
-			target = 1
+		if animateOnClick {
+			target := float32(0)
+			if next {
+				target = 1
+			}
+			animateTo(target)
 		}
-		animateTo(target)
 		apply(next)
 	})
 	return track
@@ -400,7 +414,7 @@ func (a *nativeApp) pluginModRows(digest string) {
 				ui.Text(label.Get()).Style(s.FontSize(11.5), s.TextColor(badgeColor))
 			})
 			ui.Box().Style(s.Grow(1))
-			a.pluginSwitch(key, running, func(on bool) {
+			a.pluginSwitch(key, running, true, func(on bool) {
 				if on {
 					label.Set("启动中")
 				} else {
@@ -464,7 +478,14 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 			})
 		case "checkbox":
 			on := raw == "1" || raw == "true"
-			a.optSwitchAction(on, func(value bool) {
+			// 「默认开启常驻」同时反映游戏内 F9 的实时状态：宿主
+			// status.json 的提示以「常驻：」开头就说明现在常驻着。
+			if field.Key == "always_on" {
+				if pinned, ok := petModPinnedState(a.pluginRuntimeInfo(digest).Mods[modID]); ok {
+					on = pinned
+				}
+			}
+			a.pluginSwitch("cfg|"+digest+"|"+modID+"|"+field.Key, on, false, func(value bool) {
 				text := "0"
 				if value {
 					text = "1"
@@ -478,7 +499,7 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 	})
 	if field.Type == "checkbox" && field.Key == "always_on" {
 		a.settingsRow(false, func() {
-			ui.Text("只决定进图时的初始状态，游戏里用 F9 切换；改动后重载模组生效").Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Padding(4, 14))
+			ui.Text("开关会跟随游戏内 F9 的实时状态；这里改动只决定进图时的初始常驻，重载模组后生效").Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Padding(4, 14))
 		})
 	}
 }
