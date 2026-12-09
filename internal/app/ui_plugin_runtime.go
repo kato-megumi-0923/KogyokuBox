@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -205,6 +206,103 @@ func (a *nativeApp) pluginRuntimeInfo(digest string) petPluginRuntime {
 	return a.pluginRuntime
 }
 
+// effectiveModStateLabel 让开关状态先于宿主 status.json 更新：刚关掉时立刻显示
+// 已停用（而不是等宿主下一次上报），刚打开时显示启动中，随后由定时刷新校正。
+func effectiveModStateLabel(state string, enabled bool) string {
+	switch state {
+	case "active", "running":
+		if !enabled {
+			return "已停用"
+		}
+	case "disabled":
+		if enabled {
+			return "启动中"
+		}
+	}
+	return modStateLabel(state, enabled)
+}
+
+// pluginSwitch 和选项页同一套 44×26 胶囊开关。圆点位置存在 App 级的 Signal 里，
+// 由 OnFrame 逐帧推进：开关本身不触发整页重建，所以动画不会被打断。
+func (a *nativeApp) pluginSwitch(key string, value bool, apply func(bool)) ui.Element {
+	if a.pluginSwitchPos == nil {
+		a.pluginSwitchPos = map[string]*ui.Signal[float32]{}
+	}
+	pos := a.pluginSwitchPos[key]
+	if pos == nil {
+		initial := float32(0)
+		if value {
+			initial = 1
+		}
+		pos = ui.NewSignal(initial)
+		a.pluginSwitchPos[key] = pos
+	}
+	accent := a.pal.accentFill
+	track := ui.ButtonBase().Label("选项开关 "+key).Style(
+		s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true),
+		s.Dynamic(func() s.Attr {
+			p := pos.Get()
+			return s.Background(s.RGBA(
+				uint8(120*(1-p)+float32(accent.R)*p),
+				uint8(120*(1-p)+float32(accent.G)*p),
+				uint8(120*(1-p)+float32(accent.B)*p),
+				0.30*(1-p)+p,
+			))
+		}),
+	)
+	track.Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(2), s.Align(s.Center), s.Justify(s.Start)).Children(func() {
+			ui.Box().Style(
+				s.Width(22), s.Height(22), s.Radius(11),
+				s.Background(a.pal.paper),
+				s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
+				s.Dynamic(func() s.Attr { return s.Translate(18*pos.Get(), 0) }),
+			)
+		})
+	})
+	track.OnClick(func() {
+		next := !value
+		target := float32(0)
+		if next {
+			target = 1
+		}
+		start := pos.Peek()
+		elapsed := 0.0
+		ui.OnFrame(func(f ui.Frame) bool {
+			elapsed += f.Delta.Seconds()
+			t := elapsed / 0.18
+			if t >= 1 {
+				pos.Set(target)
+				return false
+			}
+			eased := 1 - math.Pow(1-t, 3)
+			pos.Set(start + (target-start)*float32(eased))
+			return true
+		})
+		apply(next)
+	})
+	return track
+}
+
+// refreshPluginRuntimeSoon 在开关写入后补两次刷新：宿主每 0.5 秒重读模组状态，
+// 等它把 status.json 写新，避免页面一直停在旧状态直到重开设置。
+func (a *nativeApp) refreshPluginRuntimeSoon() {
+	if a.win == nil {
+		return
+	}
+	for _, delay := range []time.Duration{700 * time.Millisecond, 1600 * time.Millisecond} {
+		time.AfterFunc(delay, func() {
+			if a.win == nil {
+				return
+			}
+			a.win.Update(func() {
+				a.pluginRuntimeAt = time.Time{}
+				a.invalidate()
+			})
+		})
+	}
+}
+
 func (a *nativeApp) pluginModRows(digest string) {
 	mods := a.loadPetPluginMods(digest)
 	info := a.pluginRuntimeInfo(digest)
@@ -217,18 +315,34 @@ func (a *nativeApp) pluginModRows(digest string) {
 	for _, mod := range mods {
 		item := mod
 		rt := info.Mods[item.ID]
+		key := digest + "|" + item.ID
+		if a.pluginModLabel == nil {
+			a.pluginModLabel = map[string]*ui.Signal[string]{}
+		}
+		label := a.pluginModLabel[key]
+		if label == nil {
+			label = ui.NewSignal(effectiveModStateLabel(rt.State, item.Enabled))
+			a.pluginModLabel[key] = label
+		}
+		badgeColor := a.pal.muted
+		if rt.State == "failed" || rt.State == "stop_failed" {
+			badgeColor = s.Hex("#c0492f")
+		}
 		a.settingsRow(false, func() {
 			ui.Text(item.Name).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.Padding(4, 0))
 			if item.Version != "" {
 				ui.Text(item.Version).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 			}
-			badge, color := modStateLabel(rt.State, item.Enabled), a.pal.muted
-			if rt.State == "failed" || rt.State == "stop_failed" {
-				color = s.Hex("#c0492f")
-			}
-			ui.Text(badge).Style(s.FontSize(11.5), s.TextColor(color))
+			ui.Dynamic(func() {
+				ui.Text(label.Get()).Style(s.FontSize(11.5), s.TextColor(badgeColor))
+			})
 			ui.Box().Style(s.Grow(1))
-			a.optSwitchAction(item.Enabled, func(on bool) {
+			a.pluginSwitch(key, item.Enabled, func(on bool) {
+				if on {
+					label.Set("启动中")
+				} else {
+					label.Set("已停用")
+				}
 				a.setPetPluginModEnabled(digest, item.ID, on)
 			})
 		})

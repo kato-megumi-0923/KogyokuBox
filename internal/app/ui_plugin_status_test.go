@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -39,6 +40,42 @@ func installFakePluginWithMods(t *testing.T, digest string) {
 		{"id":"kogyoku.petbridge","state":"active","message":"等待小玉请求"},
 		{"id":"kibo.hudrange","state":"disabled","message":""}]}`)
 	write("runtime/logs/azlua-4242.log", "hello")
+}
+
+func TestSettingsPluginSwitchAnimatesAndUpdatesStateImmediately(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("ef", 32)
+	installFakePluginWithMods(t, digest)
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	tester := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			app.settingsPluginsPage()
+		})
+	}, 900, 700)
+	tester.Frame()
+	if err := tester.Click("展开模组列表"); err != nil {
+		t.Fatalf("展开按钮不可点：%v", err)
+	}
+	tester.Frame()
+
+	key := digest + "|kogyoku.petbridge"
+	if err := tester.Click("选项开关 " + key); err != nil {
+		t.Fatalf("开关不可点：%v", err)
+	}
+	pos := app.pluginSwitchPos[key]
+	if pos == nil {
+		t.Fatal("开关没有建立位置信号")
+	}
+	tester.Advance(60 * time.Millisecond)
+	if v := pos.Get(); v <= 0.01 || v >= 0.99 {
+		t.Fatalf("开关应处于滑动过程中，pos=%v", v)
+	}
+	if !tester.HasText("已停用") {
+		t.Fatal("关闭后状态没有立即变成已停用")
+	}
 }
 
 // TestSettingsPluginPageShowsRuntimeDetails 覆盖展开后的模组行与配置项。

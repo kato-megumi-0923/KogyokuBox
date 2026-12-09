@@ -270,7 +270,9 @@ func (a *nativeApp) setPetPluginModEnabled(digest, id string, on bool) {
 	}
 	// 运行时每 0.5 秒重读 enabled.ini 并做差量启停，不用重启游戏。
 	a.petPluginMessage = id + " " + label + "，约 0.5 秒内生效。"
-	a.invalidate()
+	// 这里不整页重建：开关的滑动动画正靠组件自己的帧循环推进，重建会打断它；
+	// 状态文案由 Signal 立即更新，随后 refreshPluginRuntimeSoon 再校正一次。
+	a.refreshPluginRuntimeSoon()
 }
 
 // readEnabledMods 解析 [mods] 段，没有文件时返回 nil。
