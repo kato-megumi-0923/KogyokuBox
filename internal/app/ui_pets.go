@@ -65,7 +65,7 @@ func (a *nativeApp) filteredPets() []nativePet {
 		out = append(out, pet)
 	}
 	sortMode := a.petsState.sort
-	if a.petCardsShowEmptySlots() {
+	if a.petSlotModeActive() {
 		sortMode = "slot"
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -1866,7 +1866,7 @@ func (a *nativeApp) petsContent(pets []nativePet, detailMaxHeight float32) {
 			break
 		}
 	}
-	showEmptySlots := boxIndex >= 0 && a.petCardsShowEmptySlots()
+	showEmptySlots := boxIndex >= 0 && a.petSlotModeActive()
 
 	var slots []*nativePet
 	var unresolved int

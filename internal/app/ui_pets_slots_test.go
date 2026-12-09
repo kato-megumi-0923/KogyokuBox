@@ -110,6 +110,48 @@ func TestPetCardsOptionKeepsHousePositions(t *testing.T) {
 	}
 }
 
+func TestPetSlotGridYieldsToListWhenFiltersActive(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{}, false)
+	app.releaseConfig.ShowEmptyPetSlots = true
+	app.pets = &nativePetExport{
+		Boxes: []nativePetBox{{Name: "主力", Limit: 12, Count: 3}},
+		Pets: []nativePet{
+			{GUID: "laborer", Name: "耕者", BoxName: "主力", BoxSlot: 1, WorkBuildID: 9001, Grade: 9000, GradeRank: 5},
+			{GUID: "rancher", Name: "牧者", BoxName: "主力", BoxSlot: 2, RanchBlockID: 7, Grade: 8900, GradeRank: 5},
+			{GUID: "idler", Name: "闲者", BoxName: "主力", BoxSlot: 3, Grade: 8800, GradeRank: 5},
+		},
+	}
+
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+	grid := "pet-cards-with-empty-slots"
+	if _, ok := tt.Find(grid); !ok {
+		t.Fatal("house without filters should still show the slot grid")
+	}
+
+	// 派驻状态「劳作」只命中 1 只：有筛选条件时回普通列表，不命中卡片直接消失。
+	app.petsState.assignments = map[string]bool{"home": true}
+	app.invalidate()
+	tt.Frame()
+	if _, ok := tt.Find(grid); ok {
+		t.Fatal("active filter should fall back to the plain card list")
+	}
+	if _, ok := tt.Find("筛选结果共 1 只 · 1 种"); !ok {
+		t.Fatalf("unexpected count text, want 筛选结果共 1 只 · 1 种")
+	}
+	if len(app.filteredPets()) != 1 {
+		t.Fatalf("filtered pets = %d, want 1", len(app.filteredPets()))
+	}
+
+	app.petsState.assignments = map[string]bool{}
+	app.invalidate()
+	tt.Frame()
+	if _, ok := tt.Find(grid); !ok {
+		t.Fatal("clearing the filter should bring the slot grid back")
+	}
+}
+
 func TestPetSlotLayoutTracksUnresolvedOccupancy(t *testing.T) {
 	app := newNativeApp(buildInfo{}, false)
 	app.pets = &nativePetExport{
