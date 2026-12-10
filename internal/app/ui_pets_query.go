@@ -126,9 +126,9 @@ func (a *nativeApp) petMatchesFilter(pet nativePet) bool {
 	if !a.petMatchesAdvancedFilter(pet) {
 		return false
 	}
-	if a.petsState.release != "" {
+	if a.petReleaseActive() {
 		tier, _, _ := a.petRelease(pet)
-		if tier != a.petsState.release {
+		if !a.petsState.release[tier] {
 			return false
 		}
 	}
@@ -138,6 +138,36 @@ func (a *nativeApp) petMatchesFilter(pet nativePet) bool {
 		}
 	}
 	return true
+}
+
+func (a *nativeApp) petReleaseActive() bool {
+	return len(a.petsState.release) > 0
+}
+
+// petReleasePrimary 返回第一个选中的档位，用于小圆点/小屋计数着色。
+// 多选时按菜单顺序取第一个，保持颜色稳定。
+func (a *nativeApp) petReleasePrimary() string {
+	for _, choice := range petReleaseChoices {
+		if choice.Value != "" && a.petsState.release[choice.Value] {
+			return choice.Value
+		}
+	}
+	return ""
+}
+
+// petReleaseScope 返回小屋计数前缀：只选“放心放生”时用“可放”，
+// 其余（含多选）用“含”，避免把保护档位也说成可放。
+func (a *nativeApp) petReleaseScope() string {
+	if len(a.petsState.release) == 1 && a.petsState.release["safe_release"] {
+		return "可放"
+	}
+	return "含"
+}
+
+func (a *nativeApp) clearPetReleaseFilter() {
+	if len(a.petsState.release) > 0 {
+		a.petsState.release = map[string]bool{}
+	}
 }
 
 // petAssignmentKind 对齐 main 的 petAssignment：牧场优先，其次劳作建筑/家园。
@@ -289,7 +319,7 @@ func (a *nativeApp) petLaborScoreFor(pet nativePet, labor string) int {
 }
 
 func (a *nativeApp) petFilterIsActive() bool {
-	if strings.TrimSpace(a.petsState.query) != "" || a.petsState.release != "" || len(a.petsState.assignments) > 0 {
+	if strings.TrimSpace(a.petsState.query) != "" || a.petReleaseActive() || len(a.petsState.assignments) > 0 {
 		return true
 	}
 	return a.petsState.filter.activeCount() > 0

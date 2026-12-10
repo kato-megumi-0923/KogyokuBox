@@ -265,7 +265,7 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32, slot int, mat
 	}
 
 	verdict := a.releaseVerdicts[pet.GUID]
-	dimmed := !matches || (a.petsState.release != "" && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect"))
+	dimmed := !matches || (a.petReleaseActive() && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect"))
 	cardStyle := []s.Attr{
 		ui.Animate(cardHoverMotion),
 		s.Width(width), s.Height(height), s.Radius(14), s.Background(bg),
@@ -445,7 +445,7 @@ func (a *nativeApp) petCompactCard(pet *nativePet, width, height float32, slot i
 	}
 
 	verdict := a.releaseVerdicts[pet.GUID]
-	dimmed := !matches || (a.petsState.release != "" && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect"))
+	dimmed := !matches || (a.petReleaseActive() && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect"))
 	cardStyle := []s.Attr{
 		ui.Animate(cardHoverMotion),
 		s.Width(width), s.Height(height), s.Radius(11), s.Background(bg),

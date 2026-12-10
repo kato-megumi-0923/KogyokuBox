@@ -202,7 +202,7 @@ func (a *nativeApp) petSelectOptionRow(width float32, label, count string, selec
 	})
 }
 
-// petReleaseOptionRow 是放生评估菜单的一行：彩色圆点 + 名称 + (数量)，不带勾。
+// petReleaseOptionRow 是放生评估菜单的多选行：档位色复选框 + 名称 + (数量)。
 func (a *nativeApp) petReleaseOptionRow(width float32, tier, label string, count int, selected bool, pick func()) {
 	bg := s.RGBA(0, 0, 0, 0)
 	textColor := a.pal.ink
@@ -219,7 +219,21 @@ func (a *nativeApp) petReleaseOptionRow(width float32, tier, label string, count
 	}
 	row := ui.ButtonBase().Style(rowAttrs...).Unselectable()
 	row.Children(func() {
-		a.petReleaseDot(tier)
+		tierColor := a.petReleaseColor(tier)
+		border := a.pal.line
+		fill := s.RGBA(0, 0, 0, 0)
+		if tier != "" {
+			border = s.RGBA(tierColor.R, tierColor.G, tierColor.B, 0.55)
+		}
+		if selected {
+			border = tierColor
+			fill = tierColor
+		}
+		ui.Box().Style(s.Width(15), s.Height(15), s.Radius(4), s.NoShrink(true), s.BorderWidth(1), s.BorderColor(border), s.Background(fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			if selected {
+				ui.Text("✓").Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(a.pal.paper))
+			}
+		})
 		ui.Text(label).Style(labelAttrs...)
 		countColor := a.pal.muted
 		if selected {

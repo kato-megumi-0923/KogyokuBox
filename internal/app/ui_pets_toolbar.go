@@ -84,7 +84,7 @@ func (a *nativeApp) petsToolbar() {
 			a.petQuietButton("重置", func() {
 				a.petsState.query = ""
 				a.petsState.filter.clear()
-				a.petsState.release = ""
+				a.clearPetReleaseFilter()
 				a.petsState.assignments = map[string]bool{}
 				a.petsState.sort = "box"
 				if boxes := a.petBoxes(); len(boxes) > 0 {

@@ -137,9 +137,9 @@ func (a *nativeApp) petReleaseSection(pet *nativePet) {
 			})
 			b.OnClick(func() {
 				a.toggleSpeciesWhitelist(pet.PetID)
-				if a.petsState.release != "" {
-					if verdict, ok := a.releaseVerdicts[pet.GUID]; !ok || verdict.Tier != a.petsState.release {
-						a.petsState.release = ""
+				if a.petReleaseActive() {
+					if verdict, ok := a.releaseVerdicts[pet.GUID]; !ok || !a.petsState.release[verdict.Tier] {
+						a.clearPetReleaseFilter()
 					}
 				}
 				a.invalidate()

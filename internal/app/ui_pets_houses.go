@@ -96,11 +96,8 @@ func (a *nativeApp) petHousePickerModal() {
 func (a *nativeApp) petHousePickerDialog(panel ui.Element) {
 	infos := a.petBoxInfos()
 	releaseTotal, releaseByBox := a.petHouseReleaseCounts()
-	releaseActive := a.petsState.release != ""
-	releaseScope := "含"
-	if a.petsState.release == "safe_release" {
-		releaseScope = "可放"
-	}
+	releaseActive := a.petReleaseActive()
+	releaseScope := a.petReleaseScope()
 
 	totalPets, totalLimit := 0, 0
 	currentIndex := -1
@@ -136,74 +133,74 @@ func (a *nativeApp) petHousePickerDialog(panel ui.Element) {
 			s.Exit(s.Opacity(0)),
 		).Cache().Children(func() {
 			ui.Row().Style(s.Width(innerW), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
-			ui.Column().Style(s.Gap(2), s.MinWidth(0)).Children(func() {
-				ui.Text("选择小屋").Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-				ui.Text(summary).Style(s.FontSize(12), s.TextColor(a.pal.muted))
-			})
-			ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
-				allBG, allBorder, allFG := a.pal.surface, a.pal.line, a.pal.ink
-				if allSelected {
-					allBG, allBorder, allFG = a.pal.accentSoft, a.pal.accent, a.pal.accent
-				}
-				allBtn := motionButton().Style(
-					s.Height(32), s.Padding(0, 12), s.Radius(8),
-					s.Background(allBG), s.BorderWidth(1), s.BorderColor(allBorder),
-					s.Align(s.Center), s.Justify(s.Center),
-					s.Hover(s.Background(a.pal.hover)),
-				).Children(func() {
-					weight := s.FontWeight(500)
+				ui.Column().Style(s.Gap(2), s.MinWidth(0)).Children(func() {
+					ui.Text("选择小屋").Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+					ui.Text(summary).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+				})
+				ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+					allBG, allBorder, allFG := a.pal.surface, a.pal.line, a.pal.ink
 					if allSelected {
-						weight = s.FontWeight(s.Bold)
+						allBG, allBorder, allFG = a.pal.accentSoft, a.pal.accent, a.pal.accent
 					}
-					ui.Text("全部小屋").Style(s.FontSize(12.5), s.TextColor(allFG), weight, s.NoWrap(true))
+					allBtn := motionButton().Style(
+						s.Height(32), s.Padding(0, 12), s.Radius(8),
+						s.Background(allBG), s.BorderWidth(1), s.BorderColor(allBorder),
+						s.Align(s.Center), s.Justify(s.Center),
+						s.Hover(s.Background(a.pal.hover)),
+					).Children(func() {
+						weight := s.FontWeight(500)
+						if allSelected {
+							weight = s.FontWeight(s.Bold)
+						}
+						ui.Text("全部小屋").Style(s.FontSize(12.5), s.TextColor(allFG), weight, s.NoWrap(true))
+					})
+					allBtn.OnClick(func() {
+						a.petsState.housePickerOpen.Set(false)
+						a.switchPetHouse("", 0)
+					})
+					a.catalogCloseButton(func() { a.petsState.housePickerOpen.Set(false) })
 				})
-				allBtn.OnClick(func() {
-					a.petsState.housePickerOpen.Set(false)
-					a.switchPetHouse("", 0)
-				})
-				a.catalogCloseButton(func() { a.petsState.housePickerOpen.Set(false) })
 			})
-		})
 
-		a.searchField("搜索小屋名称或编号", querySig, s.Width(innerW), s.Height(36))
+			a.searchField("搜索小屋名称或编号", querySig, s.Width(innerW), s.Height(36))
 
-		ui.Dynamic(func() {
-			q := strings.TrimSpace(querySig.Get())
-			type pickerItem struct {
-				Index int
-				Info  petBoxInfo
-			}
-			filtered := make([]pickerItem, 0, len(infos))
-			for i, info := range infos {
-				if q == "" || petHouseMatchesQuery(i+1, info.Name, q) {
-					filtered = append(filtered, pickerItem{Index: i, Info: info})
+			ui.Dynamic(func() {
+				q := strings.TrimSpace(querySig.Get())
+				type pickerItem struct {
+					Index int
+					Info  petBoxInfo
 				}
-			}
-			if len(filtered) == 0 {
-				ui.Box().Style(s.Width(innerW), s.Height(gridViewH), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					ui.Text("没有匹配的小屋").Style(s.FontSize(13), s.TextColor(a.pal.muted))
-				})
-				return
-			}
-			rows := (len(filtered) + cols - 1) / cols
-			ui.ScrollView().TrackScroll(a.scrollState("dialog:pet-houses")).Style(s.Width(innerW), s.Height(gridViewH), s.MinHeight(0)).Children(func() {
-				ui.Column().Style(s.Width(innerW), s.Gap(cardGap), s.Padding(2, 0, 2, 0)).Children(func() {
-					for r := 0; r < rows; r++ {
-						ui.Row().Style(s.Width(innerW), s.Gap(cardGap)).Children(func() {
-							for c := 0; c < cols; c++ {
-								idx := r*cols + c
-								if idx >= len(filtered) {
-									ui.Box().Style(s.Width(cardW), s.Height(cardHeight), s.NoShrink(true))
-									continue
-								}
-								item := filtered[idx]
-								a.petHousePickerCard(item.Index, item.Info, currentIndex, cardW, cardHeight, releaseActive, releaseScope, releaseByBox[item.Info.Name])
-							}
-						})
+				filtered := make([]pickerItem, 0, len(infos))
+				for i, info := range infos {
+					if q == "" || petHouseMatchesQuery(i+1, info.Name, q) {
+						filtered = append(filtered, pickerItem{Index: i, Info: info})
 					}
+				}
+				if len(filtered) == 0 {
+					ui.Box().Style(s.Width(innerW), s.Height(gridViewH), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Text("没有匹配的小屋").Style(s.FontSize(13), s.TextColor(a.pal.muted))
+					})
+					return
+				}
+				rows := (len(filtered) + cols - 1) / cols
+				ui.ScrollView().TrackScroll(a.scrollState("dialog:pet-houses")).Style(s.Width(innerW), s.Height(gridViewH), s.MinHeight(0)).Children(func() {
+					ui.Column().Style(s.Width(innerW), s.Gap(cardGap), s.Padding(2, 0, 2, 0)).Children(func() {
+						for r := 0; r < rows; r++ {
+							ui.Row().Style(s.Width(innerW), s.Gap(cardGap)).Children(func() {
+								for c := 0; c < cols; c++ {
+									idx := r*cols + c
+									if idx >= len(filtered) {
+										ui.Box().Style(s.Width(cardW), s.Height(cardHeight), s.NoShrink(true))
+										continue
+									}
+									item := filtered[idx]
+									a.petHousePickerCard(item.Index, item.Info, currentIndex, cardW, cardHeight, releaseActive, releaseScope, releaseByBox[item.Info.Name])
+								}
+							})
+						}
+					})
 				})
 			})
-		})
 		})
 	})
 }
@@ -251,7 +248,7 @@ func (a *nativeApp) petHousePickerCard(index int, info petBoxInfo, currentIndex 
 	if releaseActive {
 		countText = fmt.Sprintf("%s %d", releaseScope, releaseCount)
 		if releaseCount > 0 {
-			countColor = a.petReleaseColor(a.petsState.release)
+			countColor = a.petReleaseColor(a.petReleasePrimary())
 			countWeight = s.FontWeight(s.Bold)
 		}
 	} else if selected {

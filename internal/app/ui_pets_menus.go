@@ -23,23 +23,38 @@ func (a *nativeApp) petReleaseTierCounts() map[string]int {
 	return counts
 }
 
-// petReleaseToolbarMenu 是主菜单：触发文字显示档位和数量，行内是彩点 + 名称 + 数量。
+// petReleaseMenuSummary 把多选档位压成工具条文案：单档保留原来的
+// “放心放生 (55)”，多档显示“放心放生 +N (合计)”。
+func petReleaseMenuSummary(selected map[string]bool, counts map[string]int) (string, int, bool) {
+	labels := []string{}
+	total := 0
+	for _, choice := range petReleaseChoices {
+		if choice.Value == "" || !selected[choice.Value] {
+			continue
+		}
+		labels = append(labels, choice.Label)
+		total += counts[choice.Value]
+	}
+	switch len(labels) {
+	case 0:
+		return "放生评估", 0, false
+	case 1:
+		return fmt.Sprintf("%s (%d)", labels[0], total), total, true
+	default:
+		return fmt.Sprintf("%s +%d (%d)", labels[0], len(labels)-1, total), total, true
+	}
+}
+
+// petReleaseToolbarMenu 是放生评估多选菜单：彩点 + 名称 + 数量，
+// 支持同时勾选多个档位；“全部”负责清空。
 func (a *nativeApp) petReleaseToolbarMenu() {
 	counts := a.petReleaseTierCounts()
 	total := 0
 	if a.pets != nil {
 		total = len(a.pets.Pets)
 	}
-	label := "放生评估"
-	if a.petsState.release != "" {
-		for _, choice := range petReleaseChoices {
-			if choice.Value == a.petsState.release {
-				label = fmt.Sprintf("%s (%d)", choice.Label, counts[a.petsState.release])
-				break
-			}
-		}
-	}
-	width := petToolbarMenuWidth(label, a.petsState.release != "", false)
+	label, _, active := petReleaseMenuSummary(a.petsState.release, counts)
+	width := petToolbarMenuWidth(label, active, false)
 	panelWidth := width
 	for _, choice := range petReleaseChoices {
 		count := total
@@ -50,14 +65,13 @@ func (a *nativeApp) petReleaseToolbarMenu() {
 		panelWidth = max32(panelWidth, rowWidth)
 	}
 	height := float32(len(petReleaseChoices)*33 + 2)
-	a.petToolbarPopover("pet-release", width, panelWidth, height, a.petsState.release != "", a.pets == nil || len(a.pets.Pets) == 0, func() {
-		a.petsState.release = ""
+	a.petToolbarPopover("pet-release", width, panelWidth, height, active, a.pets == nil || len(a.pets.Pets) == 0, func() {
+		a.clearPetReleaseFilter()
 		a.petsState.collection.lastN = -1
 	}, func() {
-		active := a.petsState.release != ""
 		ui.Row().Style(s.Align(s.Center), s.Gap(6), s.MinWidth(0)).Children(func() {
 			if active {
-				a.petReleaseDot(a.petsState.release)
+				a.petReleaseDot(a.petReleasePrimary())
 			} else {
 				a.petToolbarIcon(iconShield, false)
 			}
@@ -77,8 +91,20 @@ func (a *nativeApp) petReleaseToolbarMenu() {
 			if choice.Value != "" {
 				count = counts[choice.Value]
 			}
-			a.petReleaseOptionRow(rowWidth, choice.Value, choice.Label, count, a.petsState.release == choice.Value, func() {
-				a.petsState.release = choice.Value
+			selected := false
+			if choice.Value == "" {
+				selected = !active
+			} else {
+				selected = a.petsState.release[choice.Value]
+			}
+			a.petReleaseOptionRow(rowWidth, choice.Value, choice.Label, count, selected, func() {
+				if choice.Value == "" {
+					a.clearPetReleaseFilter()
+				} else if a.petsState.release[choice.Value] {
+					delete(a.petsState.release, choice.Value)
+				} else {
+					a.petsState.release[choice.Value] = true
+				}
 				if choice.Value != "" && !a.petCardsShowEmptySlots() {
 					a.setPetHouse("")
 				}
@@ -90,16 +116,16 @@ func (a *nativeApp) petReleaseToolbarMenu() {
 	})
 }
 
-// petHouseReleaseCounts 单次遍历统计全部与每间小屋符合当前放生档位的数量。
+// petHouseReleaseCounts 单次遍历统计全部与每间小屋符合当前多选档位的数量。
 func (a *nativeApp) petHouseReleaseCounts() (int, map[string]int) {
 	byBox := map[string]int{}
-	if a.pets == nil || a.petsState.release == "" {
+	if a.pets == nil || !a.petReleaseActive() {
 		return 0, byBox
 	}
 	total := 0
 	for _, pet := range a.pets.Pets {
 		tier, _, _ := a.petRelease(pet)
-		if tier == a.petsState.release {
+		if a.petsState.release[tier] {
 			total++
 			byBox[fallback(pet.BoxName, "未分小屋")]++
 		}
@@ -144,11 +170,8 @@ func (a *nativeApp) petHouseToolbarMenu() {
 	entries := make([]houseEntry, 0, len(infos)+1)
 	allCount := ""
 	allTrigger := "全部小屋"
-	if a.petsState.release != "" {
-		scope := "含"
-		if a.petsState.release == "safe_release" {
-			scope = "可放"
-		}
+	if a.petReleaseActive() {
+		scope := a.petReleaseScope()
 		allCount = fmt.Sprintf("%s %d 只", scope, releaseTotal)
 		allTrigger = "全部小屋 · " + allCount
 	}
@@ -158,11 +181,8 @@ func (a *nativeApp) petHouseToolbarMenu() {
 		label := info.Name
 		count := ""
 		trigger := info.Name
-		if a.petsState.release != "" {
-			scope := "含"
-			if a.petsState.release == "safe_release" {
-				scope = "可放"
-			}
+		if a.petReleaseActive() {
+			scope := a.petReleaseScope()
 			count = fmt.Sprintf("%s %d 只", scope, releaseByBox[info.Name])
 			trigger = info.Name + " · " + count
 		} else {

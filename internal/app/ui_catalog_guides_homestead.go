@@ -516,8 +516,10 @@ func (a *nativeApp) jumpToPetGUID(guid string) {
 	state.query = ""
 	state.assignments = map[string]bool{}
 	delete(state.filter.Values, "元素")
-	if tier, _, _ := a.petRelease(pet); state.release != tier {
-		state.release = ""
+	if len(state.release) > 0 {
+		if tier, _, _ := a.petRelease(pet); !state.release[tier] {
+			state.release = map[string]bool{}
+		}
 	}
 	if !a.petMatchesFilter(pet) {
 		state.filter = newFilterState()

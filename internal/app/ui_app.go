@@ -184,7 +184,7 @@ type nativePetsState struct {
 	sort              string
 	box               string
 	boxReady          bool
-	release           string
+	release           map[string]bool
 	assignments       map[string]bool
 	live              bool
 	filterOpen        *ui.Signal[bool]
@@ -434,6 +434,7 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 			filter:          newFilterState(),
 			sort:            "box",
 			assignments:     map[string]bool{},
+			release:         map[string]bool{},
 			filterOpen:      ui.NewSignal(false),
 			housePickerOpen: ui.NewSignal(false),
 			detailOpen:      true,

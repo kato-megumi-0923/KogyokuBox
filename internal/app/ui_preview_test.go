@@ -141,8 +141,8 @@ func TestPreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
-		if app.petsState.release != "safe_release" || app.petsState.box != "" {
-			t.Fatalf("release=%q box=%q, want safe_release/all", app.petsState.release, app.petsState.box)
+		if !app.petsState.release["safe_release"] || app.petsState.box != "" {
+			t.Fatalf("release=%v box=%q, want safe_release/all", app.petsState.release, app.petsState.box)
 		}
 	case "pets-element-picked":
 		tt.Frame()
@@ -181,6 +181,21 @@ func TestPreview(t *testing.T) {
 		if err := tt.Click("放生评估"); err != nil {
 			t.Fatal(err)
 		}
+		tt.Frame()
+	case "pets-release-multi":
+		app.petsState.release["safe_release"] = true
+		app.petsState.release["fodder_optional"] = true
+		app.petsState.box = ""
+		app.petsState.boxReady = true
+		app.petsState.collection.lastN = -1
+		app.invalidate()
+		tt.Frame()
+		label, _, _ := petReleaseMenuSummary(app.petsState.release, app.petReleaseTierCounts())
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Advance(350 * time.Millisecond)
 		tt.Frame()
 	case "pets-element-menu":
 		tt.Frame()
