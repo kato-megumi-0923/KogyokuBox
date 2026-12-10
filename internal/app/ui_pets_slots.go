@@ -15,17 +15,39 @@ func (a *nativeApp) petCardsShowEmptySlots() bool {
 // petSlotLayout derives occupancy from the unfiltered records. A count
 // mismatch or an invalid position leaves the unassigned slots uncertain.
 func (a *nativeApp) petSlotLayout(box petBoxInfo) ([]*nativePet, int) {
-	slots := make([]*nativePet, box.Limit)
+	limit := box.Limit
+	if limit <= 0 {
+		limit = a.petObservedLimit(box.Name)
+	}
+	slots := make([]*nativePet, limit)
 	placed := 0
+	observed := 0
 	for i := range a.pets.Pets {
 		pet := &a.pets.Pets[i]
 		if pet.BoxName != box.Name || pet.BoxSlot <= 0 || pet.BoxSlot > len(slots) {
 			continue
 		}
 		index := pet.BoxSlot - 1
+		if pet.BoxSlot > observed {
+			observed = pet.BoxSlot
+		}
 		if slots[index] == nil {
 			slots[index] = pet
 			placed++
+		}
+	}
+	// 紧凑视图按实际格数铺，不把整间小屋的尾部空槽也算进行数。
+	// count 是存档里这间小屋的记录数，observed 防住“记录数少于最后一个槽位”的异常导出。
+	if a.releaseConfig.CompactView {
+		target := box.Count
+		if box.ReportedCount > target {
+			target = box.ReportedCount
+		}
+		if observed > target {
+			target = observed
+		}
+		if target > 0 && target < len(slots) {
+			slots = slots[:target]
 		}
 	}
 	return slots, max(0, max(box.Count, box.ReportedCount)-placed)

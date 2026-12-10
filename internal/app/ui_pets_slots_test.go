@@ -221,3 +221,50 @@ func TestPetSlotGridMatchesMainColumnsAtMinWindow(t *testing.T) {
 		t.Fatalf("slot card width %v is smaller than petCardMinWidth %v", first.W, petCardMinWidth)
 	}
 }
+
+func TestPetSlotLayoutCompactUsesActualCellCount(t *testing.T) {
+	app := newNativeApp(buildInfo{}, false)
+	app.pets = &nativePetExport{
+		BoxLimit: 30,
+		Pets: []nativePet{
+			{GUID: "a", Name: "甲", BoxName: "主力", BoxSlot: 1},
+			{GUID: "b", Name: "乙", BoxName: "主力", BoxSlot: 2},
+			{GUID: "c", Name: "丙", BoxName: "主力", BoxSlot: 3},
+		},
+	}
+	box := petBoxInfo{Name: "主力", Limit: 30, Count: 20}
+
+	app.releaseConfig.CompactView = true
+	slots, _ := app.petSlotLayout(box)
+	if len(slots) != 20 {
+		t.Fatalf("compact slots = %d, want actual box count 20", len(slots))
+	}
+
+	// 最后一个实际占用位比 count 大时不能裁掉，否则会丢奇波。
+	app.pets.Pets = append(app.pets.Pets, nativePet{GUID: "last", Name: "尾", BoxName: "主力", BoxSlot: 28})
+	slots, _ = app.petSlotLayout(box)
+	if len(slots) != 28 || slots[27] == nil {
+		t.Fatalf("compact slots = %d, want 28 with occupied slot 28", len(slots))
+	}
+
+	app.releaseConfig.CompactView = false
+	slots, _ = app.petSlotLayout(box)
+	if len(slots) != 30 {
+		t.Fatalf("comfortable slots = %d, want full box limit 30", len(slots))
+	}
+}
+
+func TestPetSlotLayoutObservedLimitWithoutBoxLimit(t *testing.T) {
+	app := newNativeApp(buildInfo{}, false)
+	app.pets = &nativePetExport{
+		Pets: []nativePet{
+			{GUID: "a", Name: "甲", BoxName: "林间小屋", BoxSlot: 1},
+			{GUID: "b", Name: "乙", BoxName: "林间小屋", BoxSlot: 7},
+		},
+	}
+	box := petBoxInfo{Name: "林间小屋"}
+	slots, _ := app.petSlotLayout(box)
+	if len(slots) != 7 {
+		t.Fatalf("slots = %d, want observed limit 7", len(slots))
+	}
+}

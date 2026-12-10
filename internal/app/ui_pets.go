@@ -194,6 +194,19 @@ type petBoxInfo struct {
 	ReportedCount int
 }
 
+func (a *nativeApp) petObservedLimit(name string) int {
+	limit := 0
+	if a.pets == nil {
+		return limit
+	}
+	for _, pet := range a.pets.Pets {
+		if pet.BoxName == name && pet.BoxSlot > limit {
+			limit = pet.BoxSlot
+		}
+	}
+	return limit
+}
+
 func (a *nativeApp) petBoxInfos() []petBoxInfo {
 	out := []petBoxInfo{}
 	if a.pets != nil {
@@ -207,7 +220,7 @@ func (a *nativeApp) petBoxInfos() []petBoxInfo {
 				limit = a.pets.BoxLimit
 			}
 			if limit <= 0 {
-				limit = 30
+				limit = a.petObservedLimit(name)
 			}
 			out = append(out, petBoxInfo{Index: box.Index, Name: name, Limit: limit, ReportedCount: box.Count})
 		}
@@ -219,7 +232,11 @@ func (a *nativeApp) petBoxInfos() []petBoxInfo {
 				name := fallback(pet.BoxName, "未分小屋")
 				if !seen[name] {
 					seen[name] = true
-					out = append(out, petBoxInfo{Name: name, Limit: 30})
+					limit := a.pets.BoxLimit
+					if limit <= 0 {
+						limit = a.petObservedLimit(name)
+					}
+					out = append(out, petBoxInfo{Name: name, Limit: limit})
 				}
 			}
 		}

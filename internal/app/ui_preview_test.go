@@ -62,6 +62,11 @@ func TestPreview(t *testing.T) {
 	switch name {
 	case "pets":
 		// 列表页首帧。
+	case "pets-compact":
+		app.releaseConfig.CompactView = true
+		app.petsState.detailOpen = false
+		app.invalidate()
+		tt.Frame()
 	case "pets-all":
 		app.petsState.box = ""
 		app.petsState.boxReady = true

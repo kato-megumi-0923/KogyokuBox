@@ -185,7 +185,7 @@ func (a *nativeApp) petOptionsCardsPage(query string, first bool) bool {
 	const label = "跳过空白位"
 	const tip = "关闭后，单间小屋的卡片按原槽位排列，空格也会显示。"
 	const compactLabel = "紧凑视图"
-	const compactTip = "6×5 还原游戏小屋布局；卡片缩小并隐藏等级行，放生时一屏看完 30 只。详情仍在右侧打开。"
+	const compactTip = "6×5 还原游戏小屋布局；卡片缩小并隐藏等级行，按当前小屋实际格数一屏排完，放生时不用再滚动。详情仍在右侧打开。"
 	pageMatch := optMatch(query, title)
 	if !pageMatch && !optMatch(query, label, tip, "空格", "空位") && !optMatch(query, compactLabel, compactTip, "6×5", "放生") {
 		return false
