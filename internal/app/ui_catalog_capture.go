@@ -9,7 +9,6 @@ import (
 
 	"kogyokubox/assets"
 
-	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
 	s "github.com/egoist/mygo/style"
@@ -19,7 +18,6 @@ import (
 const (
 	captureViewWidth  = 1020
 	captureViewHeight = 650
-	captureTileSize   = 2048
 	captureThumbW     = 340
 	captureThumbH     = 217
 	captureListLimit  = 6
@@ -228,15 +226,27 @@ func hasHan(text string) bool {
 	return false
 }
 
-// captureSourceImage 解码一块地图底图。底图很大，缓存一小撮就够。
-func (a *nativeApp) captureSourceImage(path string) image.Image {
-	if a.captureImages == nil {
-		a.captureImages = map[string]image.Image{}
+// captureCropKey 生成与文件名兼容的取景框唯一键，例如 tc-101000_1200_3400_1020_650。
+func captureCropKey(crop *captureCrop) string {
+	return fmt.Sprintf("%s_%d_%d_%d_%d",
+		crop.mapID,
+		int(math.Round(crop.x)),
+		int(math.Round(crop.y)),
+		int(math.Round(crop.w)),
+		int(math.Round(crop.h)),
+	)
+}
+
+// captureBitmap 直接读取离线预裁切好的局部地图 WebP，画布只负责叠画标记。
+func (a *nativeApp) captureBitmap(crop *captureCrop) *ui.Bitmap {
+	if crop == nil {
+		return nil
 	}
-	if img, ok := a.captureImages[path]; ok {
-		return img
+	key := captureCropKey(crop)
+	if bmp, ok := a.captureCache[key]; ok {
+		return bmp
 	}
-	raw, err := assets.ReadFile(path)
+	raw, err := assets.ReadFile("data/capture-crops/" + key + ".webp")
 	if err != nil {
 		return nil
 	}
@@ -244,93 +254,11 @@ func (a *nativeApp) captureSourceImage(path string) image.Image {
 	if err != nil {
 		return nil
 	}
-	if len(a.captureImageOrder) >= 8 {
-		oldest := a.captureImageOrder[0]
-		a.captureImageOrder = a.captureImageOrder[1:]
-		delete(a.captureImages, oldest)
-	}
-	a.captureImages[path] = img
-	a.captureImageOrder = append(a.captureImageOrder, path)
-	return img
-}
-
-// captureBitmap 把取景框里的底图和瓦片拼成一张 2 倍图，画布只负责盖标记。
-func (a *nativeApp) captureBitmap(crop *captureCrop) *ui.Bitmap {
-	if crop == nil {
-		return nil
-	}
-	key := fmt.Sprintf("%s|%.0f|%.0f|%.0f|%.0f", crop.mapID, crop.x, crop.y, crop.w, crop.h)
-	if bmp, ok := a.captureCache[key]; ok {
-		return bmp
-	}
-	dstW := captureThumbW * 2
-	dstH := captureThumbH * 2
-	dst := image.NewRGBA(image.Rect(0, 0, dstW, dstH))
-	scaleX := float64(dstW) / crop.w
-	scaleY := float64(dstH) / crop.h
-	painted := false
-
-	if crop.size <= captureTileSize {
-		if src := a.captureSourceImage("data/maps/" + crop.mapID + ".webp"); src != nil {
-			bounds := src.Bounds()
-			ratio := float64(bounds.Dx()) / crop.size
-			srcRect := image.Rect(
-				int(math.Round(crop.x*ratio)), int(math.Round(crop.y*ratio)),
-				int(math.Round((crop.x+crop.w)*ratio)), int(math.Round((crop.y+crop.h)*ratio)),
-			)
-			srcRect = srcRect.Intersect(bounds)
-			if !srcRect.Empty() {
-				xdraw.CatmullRom.Scale(dst, dst.Bounds(), src, srcRect, xdraw.Src, nil)
-				painted = true
-			}
-		}
-	} else {
-		firstCol := int(math.Floor(crop.x / captureTileSize))
-		lastCol := int(math.Floor((crop.x + crop.w - 0.01) / captureTileSize))
-		firstRow := int(math.Floor(crop.y / captureTileSize))
-		lastRow := int(math.Floor((crop.y + crop.h - 0.01) / captureTileSize))
-		for row := firstRow; row <= lastRow; row++ {
-			for col := firstCol; col <= lastCol; col++ {
-				tileX := float64(col * captureTileSize)
-				tileY := float64(row * captureTileSize)
-				path := fmt.Sprintf("data/maps/detail/%s-%d-%d.webp", crop.mapID, col, row)
-				src := a.captureSourceImage(path)
-				if src == nil {
-					continue
-				}
-				bounds := src.Bounds()
-				ratio := float64(bounds.Dx()) / captureTileSize
-				left := math.Max(crop.x, tileX)
-				top := math.Max(crop.y, tileY)
-				right := math.Min(crop.x+crop.w, tileX+captureTileSize)
-				bottom := math.Min(crop.y+crop.h, tileY+captureTileSize)
-				if right <= left || bottom <= top {
-					continue
-				}
-				srcRect := image.Rect(
-					int(math.Round((left-tileX)*ratio)), int(math.Round((top-tileY)*ratio)),
-					int(math.Round((right-tileX)*ratio)), int(math.Round((bottom-tileY)*ratio)),
-				).Intersect(bounds)
-				if srcRect.Empty() {
-					continue
-				}
-				dstRect := image.Rect(
-					int(math.Round((left-crop.x)*scaleX)), int(math.Round((top-crop.y)*scaleY)),
-					int(math.Round((right-crop.x)*scaleX)), int(math.Round((bottom-crop.y)*scaleY)),
-				)
-				xdraw.CatmullRom.Scale(dst, dstRect, src, srcRect, xdraw.Over, nil)
-				painted = true
-			}
-		}
-	}
-	if !painted {
-		return nil
-	}
-	bmp := ui.NewBitmap(dst)
+	bmp := ui.NewBitmap(img)
 	if a.captureCache == nil {
 		a.captureCache = map[string]*ui.Bitmap{}
 	}
-	if len(a.captureCache) >= 16 {
+	if len(a.captureCache) >= 8 {
 		a.captureCache = map[string]*ui.Bitmap{}
 	}
 	a.captureCache[key] = bmp

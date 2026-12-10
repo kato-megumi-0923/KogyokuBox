@@ -17,3 +17,7 @@ func Exists(name string) bool {
 	_, err := fs.Stat(files, name)
 	return err == nil
 }
+
+func ReadDir(name string) ([]fs.DirEntry, error) {
+	return fs.ReadDir(files, name)
+}

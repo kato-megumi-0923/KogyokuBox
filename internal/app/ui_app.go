@@ -1,7 +1,6 @@
 package app
 
 import (
-	"image"
 	"io"
 	"log"
 	"math"
@@ -357,8 +356,6 @@ type nativeApp struct {
 	evolutions        map[string][]nativeEvolutionStep
 	capturePoints     map[string]nativeCaptureGroups
 	mapLandmarks      map[string]nativeMapLandmarkSet
-	captureImages     map[string]image.Image
-	captureImageOrder []string
 	captureCache      map[string]*ui.Bitmap
 	guides            *nativeHomesteadGuides
 	outputRates       *nativeOutputRates

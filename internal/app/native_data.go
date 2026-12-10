@@ -774,6 +774,19 @@ func loadNativeFlisData() (*nativeFlisData, error) {
 	return &out, nil
 }
 
+const flisCaptureMapID = "tc-101000"
+
+// mergeFlisCaptureGroups 用弗利斯数据替换同 ID 下旧的弗利斯分组，保留其他地图分组。
+func mergeFlisCaptureGroups(base, extra nativeCaptureGroups, flisMapID string) nativeCaptureGroups {
+	merged := make(nativeCaptureGroups, 0, len(base)+len(extra))
+	for _, group := range base {
+		if group.MapID != flisMapID {
+			merged = append(merged, group)
+		}
+	}
+	return append(merged, extra...)
+}
+
 func landmarkBaseName(name string) string {
 	name = strings.TrimSuffix(name, "·星脉节点")
 	name = strings.TrimSuffix(name, "·简易节点")
@@ -896,13 +909,12 @@ func (a *nativeApp) loadLocalData() {
 		a.mapLandmarks = landmarks
 	}
 	if flis, err := loadNativeFlisData(); err == nil {
-		const flisMapID = "tc-101000"
 		if a.mapLandmarks == nil {
 			a.mapLandmarks = map[string]nativeMapLandmarkSet{}
 		}
-		existing := a.mapLandmarks[flisMapID]
+		existing := a.mapLandmarks[flisCaptureMapID]
 		existing.Points = mergeFlisLandmarks(flis.Landmarks, existing.Points)
-		a.mapLandmarks[flisMapID] = existing
+		a.mapLandmarks[flisCaptureMapID] = existing
 		if a.capturePoints == nil {
 			a.capturePoints = map[string]nativeCaptureGroups{}
 		}
@@ -914,14 +926,7 @@ func (a *nativeApp) loadLocalData() {
 			seen[id] = true
 		}
 		for id := range seen {
-			merged := nativeCaptureGroups{}
-			for _, grp := range a.capturePoints[id] {
-				if grp.MapID != flisMapID {
-					merged = append(merged, grp)
-				}
-			}
-			merged = append(merged, flis.Captures[id]...)
-			a.capturePoints[id] = merged
+			a.capturePoints[id] = mergeFlisCaptureGroups(a.capturePoints[id], flis.Captures[id], flisCaptureMapID)
 		}
 	}
 	a.guides, _ = loadNativeHomesteadGuides()

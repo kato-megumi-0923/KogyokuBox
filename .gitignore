@@ -4,4 +4,5 @@ __pycache__/
 /up.json
 /build/
 /assets/data/version.json
+/assets/data/capture-crops/*.tmp
 /kogyokubox.exe
