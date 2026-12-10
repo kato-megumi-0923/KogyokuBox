@@ -1,6 +1,6 @@
 # 小玉工具箱发版流程
 
-每次正式发版会创建带版本号与构建日期的 GitHub Release（标签格式 `v<version>-<YYYYMMDD>`，例如 `v0.5.0-20261208`），并自动**仅保留最近 2 个正式 Release**（历史预发布不受影响）。下载入口和更新器继续使用 [GitHub 的 Latest 地址](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)。
+每次正式发版会创建带版本号与构建日期的 GitHub Release（标签格式 `v<version>-<YYYYMMDD>b<N>`，例如 `v0.5.1-20261210b1`），并自动**仅保留最近 2 个正式 Release**（历史预发布不受影响）。同一天重复打包时 `b` 后面的构建序号会递增（`b1`、`b2`……），换日期后从 `b1` 重新计数；该序号会同时写进窗口标题、`version.json` 和 `latest.json`。下载入口和更新器继续使用 [GitHub 的 Latest 地址](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)。
 
 ## 准备版本
 

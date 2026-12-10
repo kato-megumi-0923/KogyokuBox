@@ -42,17 +42,34 @@ try {
         throw "请在 CHANGELOG.md 顶部写入 $($meta.version) 的发布说明。"
     }
     $buildDate = Get-Date -Format 'yyyyMMdd'
+    # 同一天多次打包用 b1、b2 区分；换日期自动从 b1 重新计数。
+    $buildNumber = 1
+    $counterPath = Join-Path $buildPath 'build-counter.json'
+    if (Test-Path -LiteralPath $counterPath) {
+        try {
+            $counter = Get-Content -LiteralPath $counterPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($counter.date -eq $buildDate -and [int]$counter.count -ge 0) {
+                $buildNumber = [int]$counter.count + 1
+            }
+        } catch {
+            Write-Warning "读取构建计数失败，从 b1 重新开始：$($_.Exception.Message)"
+        }
+    }
+    $buildLabel = "${buildDate}b${buildNumber}"
+    $counterPayload = [ordered]@{ date = $buildDate; count = $buildNumber } | ConvertTo-Json
+    [System.IO.File]::WriteAllText($counterPath, $counterPayload, (New-Object System.Text.UTF8Encoding($false)))
     # 精确到秒的 UTC 构建时间，供静默更新比较新旧版本（本地重建的包不会被旧版覆盖）。
     $builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     $payload = [ordered]@{
-        version = $meta.version
-        build   = $buildDate
-        builtAt = $builtAt
-        display = "$($meta.version) · $buildDate"
+        version     = $meta.version
+        build       = $buildLabel
+        buildNumber = $buildNumber
+        builtAt     = $builtAt
+        display     = "$($meta.version) · $buildLabel"
     } | ConvertTo-Json
     $versionPath = Join-Path $projectPath 'assets/data/version.json'
     [System.IO.File]::WriteAllText($versionPath, $payload, (New-Object System.Text.UTF8Encoding($false)))
-    Write-Host "Version: $($meta.version) · $buildDate"
+    Write-Host "Version: $($meta.version) · $buildLabel"
 
     $arch = go env GOARCH
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -80,13 +97,14 @@ try {
     $exeInfo = Get-Item -LiteralPath $outputPath
     $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $outputPath).Hash.ToLower()
     $manifest = [ordered]@{
-        version   = $meta.version
-        build     = $buildDate
-        builtAt   = $builtAt
-        assetName = 'KogyokuBox.exe'
-        size      = $exeInfo.Length
-        sha256    = $sha
-        notes     = $notes
+        version     = $meta.version
+        build       = $buildLabel
+        buildNumber = $buildNumber
+        builtAt     = $builtAt
+        assetName   = 'KogyokuBox.exe'
+        size        = $exeInfo.Length
+        sha256      = $sha
+        notes       = $notes
     } | ConvertTo-Json -Depth 3
     $manifestPath = Join-Path $buildPath 'latest.json'
     [System.IO.File]::WriteAllText($manifestPath, $manifest, (New-Object System.Text.UTF8Encoding($false)))

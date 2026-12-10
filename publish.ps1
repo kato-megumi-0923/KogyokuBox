@@ -12,6 +12,25 @@ function Invoke-ReleaseCommand {
     }
 }
 
+# build.ps1 会在同一天递增 b1、b2；-WhatIf 不构建，这里只预测下一个编号。
+function Get-NextBuildLabel {
+    param([string]$BuildPath)
+    $date = Get-Date -Format 'yyyyMMdd'
+    $count = 1
+    $path = Join-Path $BuildPath 'build-counter.json'
+    if (Test-Path -LiteralPath $path) {
+        try {
+            $counter = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($counter.date -eq $date -and [int]$counter.count -ge 0) {
+                $count = [int]$counter.count + 1
+            }
+        } catch {
+            Write-Warning "读取构建计数失败，按 b1 预览：$($_.Exception.Message)"
+        }
+    }
+    "${date}b${count}"
+}
+
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $releases = @(Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,name,isDraft,isPrerelease,publishedAt,createdAt') |
@@ -24,13 +43,13 @@ try {
     $latestPublished = $published | Sort-Object {
         if ($_.publishedAt) { [datetimeoffset]$_.publishedAt } else { [datetimeoffset]$_.createdAt }
     } -Descending | Select-Object -First 1
-    if ($latestPublished -and $latestPublished.name -match '^小玉工具箱 (\d+\.\d+\.\d+)(?: · \d{8})?$' -and
+    if ($latestPublished -and $latestPublished.name -match '^小玉工具箱 (\d+\.\d+\.\d+)(?: · \d{8}(?:b\d+)?)?$' -and
         [version]$version -lt [version]$Matches[1]) {
         throw "本地版本 $version 低于当前已发布版本 $($Matches[1])。"
     }
 
-    $buildDate = Get-Date -Format 'yyyyMMdd'
-    $tagName = "v$version-$buildDate"
+    $previewBuild = Get-NextBuildLabel (Join-Path $PSScriptRoot 'build')
+    $tagName = "v$version-$previewBuild"
     $tagRef = "refs/tags/$tagName"
     if ($releases | Where-Object { $_.tagName -eq $tagName -and ($_.isDraft -or $_.isPrerelease) }) {
         throw "$tagName 已被草稿或预发布占用。"
@@ -51,6 +70,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw '发布构建失败。' }
     $manifest = Get-Content -LiteralPath 'build/latest.json' -Raw -Encoding UTF8 | ConvertFrom-Json
     $title = "小玉工具箱 $($manifest.version) · $($manifest.build)"
+    $tagName = "v$($manifest.version)-$($manifest.build)"
+    $tagRef = "refs/tags/$tagName"
+    $existing = $published | Where-Object { $_.tagName -eq $tagName } | Select-Object -First 1
+    if ($existing) {
+        $current = Invoke-ReleaseCommand gh @('release', 'view', $tagName, '--json', 'isImmutable') | ConvertFrom-Json
+        if ($current.isImmutable) { throw "Release $tagName 不可修改。" }
+    }
     $exePath = 'build/KogyokuBox.exe'
     $manifestPath = 'build/latest.json'
     $notesPath = 'build/release-notes.md'
