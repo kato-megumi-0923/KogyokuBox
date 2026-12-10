@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/plugins/glass"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	hudwin "kogyokubox/internal/hud"
 )
 
 // hudSpring 是一个轻量的二阶欠阻尼弹簧积分器，用于驱动灵动岛胶囊的
@@ -59,22 +60,22 @@ type pluginHUD struct {
 	hotkey    string
 	hotkeySig *ui.Signal[ui.KeyShortcut]
 
-	visible       bool // 用户想要的显隐（F8 只改这个，不改设置里的总开关）
-	shown         bool // 窗口当前是否真的显示
-	placing       bool // 程序主动定位中，忽略本次 OnMove 避免误保存
-	watching      bool
-	watchGen      uint64
+	visible         bool // 用户想要的显隐（F8 只改这个，不改设置里的总开关）
+	shown           bool // 窗口当前是否真的显示
+	placing         bool // 程序主动定位中，忽略本次 OnMove 避免误保存
+	watching        bool
+	watchGen        uint64
 	cachedPID       uint32
 	pidCheckedAt    time.Time
 	followCheckedAt time.Time
 	backdropGen     uint64
-	backdropTimer *time.Timer
-	backdrop      *ui.Bitmap
-	capturing     bool
-	winW, winH    int // 当前窗口实际尺寸
-	lastX, lastY  int // 上次由程序放置的窗口坐标，用于检测游戏窗口是否移动
-	savePos       *time.Timer
-	model         hudModel
+	backdropTimer   *time.Timer
+	backdrop        *ui.Bitmap
+	capturing       bool
+	winW, winH      int // 当前窗口实际尺寸
+	lastX, lastY    int // 上次由程序放置的窗口坐标，用于检测游戏窗口是否移动
+	savePos         *time.Timer
+	model           hudModel
 
 	// 灵动岛三轴欠阻尼弹簧：宽略快于高，产生果冻拉伸/挤压肉感。
 	springInit bool
@@ -375,7 +376,7 @@ func (a *nativeApp) stopHUDBackdropLoop() {
 		a.hud.backdropTimer = nil
 	}
 	if a.hud.win != nil {
-		setHUDCaptureExcluded(a.hud.win.NativeHandle(), false)
+		hudwin.SetCaptureExcluded(a.hud.win.NativeHandle(), false)
 	}
 	a.hud.capturing = false
 	a.hud.backdrop = nil
@@ -393,15 +394,15 @@ func (a *nativeApp) refreshHUDBackdrop() {
 	gen := hud.backdropGen
 	hud.capturing = true
 	// 仅在抓背景这一帧短暂排除 HUD 自身，抓完立即恢复 WDA_NONE，兼顾真液态玻璃折射与截图可见。
-	setHUDCaptureExcluded(hwnd, true)
+	hudwin.SetCaptureExcluded(hwnd, true)
 	go func() {
-		hudWaitDWMFrame()
-		img := captureHUDBackdrop(hwnd)
+		hudwin.WaitDWMFrame()
+		img := hudwin.CaptureBackdrop(hwnd)
 		if a.win == nil {
 			return
 		}
 		a.win.Update(func() {
-			setHUDCaptureExcluded(hwnd, false)
+			hudwin.SetCaptureExcluded(hwnd, false)
 			if a.hud == nil {
 				return
 			}
@@ -448,12 +449,12 @@ func (a *nativeApp) hudIsDark() bool {
 func (a *nativeApp) hudGamePID() uint32 {
 	hud := a.hud
 	if hud == nil {
-		return gameProcessID()
+		return hudwin.GameProcessID()
 	}
 	if time.Since(hud.pidCheckedAt) < hudPIDEvery && !hud.pidCheckedAt.IsZero() {
 		return hud.cachedPID
 	}
-	hud.cachedPID = gameProcessID()
+	hud.cachedPID = hudwin.GameProcessID()
 	hud.pidCheckedAt = time.Now()
 	return hud.cachedPID
 }
@@ -484,7 +485,7 @@ func (a *nativeApp) pollHUD() bool {
 	}
 	if !hud.shown {
 		// 等游戏主窗口真正创建并具备画面区域后再显示 HUD，避免抢在游戏窗口前面显示随后被盖住。
-		if _, _, _, cw, ch, hasClient := gameWindowMetrics(pid); !hasClient || cw <= 0 || ch <= 0 {
+		if _, _, _, cw, ch, hasClient := hudwin.GameWindowMetrics(pid); !hasClient || cw <= 0 || ch <= 0 {
 			hud.model = next
 			return true
 		}
@@ -497,7 +498,7 @@ func (a *nativeApp) pollHUD() bool {
 	if time.Since(hud.followCheckedAt) >= hudFollowEvery {
 		hud.followCheckedAt = time.Now()
 		if hud.win != nil {
-			raiseHUDWindow(hud.win.NativeHandle())
+			hudwin.RaiseWindow(hud.win.NativeHandle())
 		}
 		if a.settings.HUDX == nil && a.settings.HUDY == nil {
 			x, y := a.hudPosition(pid, hudCanvasW, hudCanvasH)
@@ -756,7 +757,7 @@ func (a *nativeApp) showHUDWindow(pid uint32) {
 	a.placeHUDWindow(pid)
 	if !a.hud.shown {
 		win.ShowInactive()
-		styleHUDWindow(win.NativeHandle())
+		hudwin.StyleWindow(win.NativeHandle())
 		a.hud.shown = true
 		a.startHUDBackdropLoop()
 	}
@@ -827,7 +828,7 @@ func (a *nativeApp) hudPosition(pid uint32, width, height int) (int, int) {
 	var targetArea mygo.Rectangle
 	var targetBounds mygo.Rectangle
 	foundTarget := false
-	monitor, relX, relY, clientW, clientH, hasClient := gameWindowMetrics(pid)
+	monitor, relX, relY, clientW, clientH, hasClient := hudwin.GameWindowMetrics(pid)
 	for _, d := range displays {
 		if d.WorkArea.Width > 0 && d.WorkArea.Height > 0 {
 			areas = append(areas, d.WorkArea)

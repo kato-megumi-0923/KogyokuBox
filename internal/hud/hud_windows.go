@@ -1,6 +1,6 @@
 //go:build windows
 
-package app
+package hud
 
 import (
 	"image"
@@ -84,27 +84,27 @@ type hudRect struct {
 	left, top, right, bottom int32
 }
 
-// styleHUDWindow 清理无边框窗口可能残留的 WS_DLGFRAME / WS_EX_WINDOWEDGE 与
+// StyleWindow 清理无边框窗口可能残留的 WS_DLGFRAME / WS_EX_WINDOWEDGE 与
 // Windows 11 系统灰边、保留圆角，并将 HUD 标记为 WDA_EXCLUDEFROMCAPTURE，
 // 使 BitBlt 截取背后游戏画面时自动排除 HUD 自身。
-func styleHUDWindow(hwnd uintptr) {
+func StyleWindow(hwnd uintptr) {
 	if hwnd == 0 {
 		return
 	}
 	const (
-		gwlStyle              = 0xFFFFFFF0
-		gwlExStyle            = 0xFFFFFFEC
-		wsBorder              = 0x00800000
-		wsDlgFrame            = 0x00400000
-		wsCaption             = 0x00C00000
-		wsThickFrame          = 0x00040000
-		wsExWindowEdge        = 0x00000100
-		wsExClientEdge        = 0x00000200
-		swpNoSize             = 0x0001
-		swpNoMove             = 0x0002
-		swpNoZOrder           = 0x0004
-		swpNoActivate         = 0x0010
-		swpFrameChanged       = 0x0020
+		gwlStyle               = 0xFFFFFFF0
+		gwlExStyle             = 0xFFFFFFEC
+		wsBorder               = 0x00800000
+		wsDlgFrame             = 0x00400000
+		wsCaption              = 0x00C00000
+		wsThickFrame           = 0x00040000
+		wsExWindowEdge         = 0x00000100
+		wsExClientEdge         = 0x00000200
+		swpNoSize              = 0x0001
+		swpNoMove              = 0x0002
+		swpNoZOrder            = 0x0004
+		swpNoActivate          = 0x0010
+		swpFrameChanged        = 0x0020
 		dwmwaNCRenderingPolicy = 2
 		dwmNCRPDisabled        = 1 // DWMNCRP_DISABLED=1（2 是 DWMNCRP_ENABLED，会强行画出一块系统透明框）
 		dwmwaBorderColor       = 34
@@ -128,12 +128,12 @@ func styleHUDWindow(hwnd uintptr) {
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaNCRenderingPolicy, uintptr(unsafe.Pointer(&policy)), unsafe.Sizeof(policy))
 	color := uint32(dwmwaColorNone)
 	_, _, _ = hudDwmSetWindowAttribute.Call(hwnd, dwmwaBorderColor, uintptr(unsafe.Pointer(&color)), unsafe.Sizeof(color))
-	raiseHUDWindow(hwnd)
+	RaiseWindow(hwnd)
 }
 
-// setHUDCaptureExcluded 临时切换 WDA_EXCLUDEFROMCAPTURE：
+// SetCaptureExcluded 临时切换 WDA_EXCLUDEFROMCAPTURE：
 // 平时保持 WDA_NONE（截图工具可正常拍到 HUD），仅在截取背后液态玻璃画面的一帧内排除自身。
-func setHUDCaptureExcluded(hwnd uintptr, excluded bool) {
+func SetCaptureExcluded(hwnd uintptr, excluded bool) {
 	if hwnd == 0 {
 		return
 	}
@@ -148,13 +148,13 @@ func setHUDCaptureExcluded(hwnd uintptr, excluded bool) {
 	_, _, _ = hudSetWindowDisplayAffinity.Call(hwnd, affinity)
 }
 
-func hudWaitDWMFrame() {
+func WaitDWMFrame() {
 	_, _, _ = hudDwmFlush.Call()
 }
 
-// raiseHUDWindow 将 HUD 保持在 HWND_TOPMOST 最顶层且不抢焦点，
+// RaiseWindow 将 HUD 保持在 HWND_TOPMOST 最顶层且不抢焦点，
 // 防止先开小玉、后开游戏或游戏切全屏/切屏时把 HUD 压到游戏窗口底下。
-func raiseHUDWindow(hwnd uintptr) {
+func RaiseWindow(hwnd uintptr) {
 	if hwnd == 0 {
 		return
 	}
@@ -167,9 +167,9 @@ func raiseHUDWindow(hwnd uintptr) {
 	_, _, _ = hudSetWindowPos.Call(hwnd, hwndTopmost, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoActivate)
 }
 
-// captureHUDBackdrop 截取 HUD 窗口正背后的屏幕像素，供 Liquid Glass 着色器
+// CaptureBackdrop 截取 HUD 窗口正背后的屏幕像素，供 Liquid Glass 着色器
 // 做实时折射、模糊与边缘高光。因为窗口已设 WDA_EXCLUDEFROMCAPTURE，不会拍到自己。
-func captureHUDBackdrop(hwnd uintptr) *image.RGBA {
+func CaptureBackdrop(hwnd uintptr) *image.RGBA {
 	if hwnd == 0 {
 		return nil
 	}
@@ -230,8 +230,8 @@ func captureHUDBackdrop(hwnd uintptr) *image.RGBA {
 	return out
 }
 
-// gameProcessID 找 AzurPromilia 的主进程；游戏没开返回 0。
-func gameProcessID() uint32 {
+// GameProcessID 找 AzurPromilia 的主进程；游戏没开返回 0。
+func GameProcessID() uint32 {
 	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return 0
@@ -259,9 +259,9 @@ type hudMonitorInfo struct {
 	flags   uint32
 }
 
-// gameWindowMetrics 通过单次窗口查找同时返回游戏主窗口所在显示器的 HMONITOR
+// GameWindowMetrics 通过单次窗口查找同时返回游戏主窗口所在显示器的 HMONITOR
 // 与纯画面客户区相对该显示器物理原点的 DIP 偏移与尺寸，兼容多屏异构 DPI。
-func gameWindowMetrics(pid uint32) (monitor uintptr, relX, relY, w, h int, hasClient bool) {
+func GameWindowMetrics(pid uint32) (monitor uintptr, relX, relY, w, h int, hasClient bool) {
 	if pid == 0 {
 		return 0, 0, 0, 0, 0, false
 	}
