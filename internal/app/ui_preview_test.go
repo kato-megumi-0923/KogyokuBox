@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"kogyokubox/internal/data"
 )
 
 // 无窗口预览：把 nativeApp.view 画进离屏画布并落成 PNG，用于改动后的截图验收。
@@ -59,7 +61,50 @@ func TestPreview(t *testing.T) {
 		tt.Frame()
 	}
 
+	// loadHeroSnapshot 用真实采集快照渲染「我的角色」，确认「已有」标记走的是真数据。
+	loadHeroSnapshot := func() {
+		path := os.Getenv("PREVIEW_SNAPSHOT")
+		if path == "" {
+			t.Skip("set PREVIEW_SNAPSHOT=<snapshot.json>")
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read snapshot: %v", err)
+		}
+		inv, err := data.ParseNativeInventoryRaw(raw)
+		if err != nil {
+			t.Fatalf("parse snapshot: %v", err)
+		}
+		app.inventory = inv
+	}
+
 	switch name {
+	case "heroes":
+		app.page.Set(nativePageHeroes)
+		app.invalidate()
+		tt.Frame()
+		tt.Advance(420 * time.Millisecond)
+		tt.Frame()
+	case "heroes-bag":
+		loadHeroSnapshot()
+		app.heroesState.selected = "101010"
+		app.page.Set(nativePageHeroes)
+		app.invalidate()
+		tt.Frame()
+		tt.Advance(420 * time.Millisecond)
+		tt.Frame()
+	case "heroes-tip":
+		// 打开一件未拥有装备的品质说明，确认弹层位置与文案。
+		loadHeroSnapshot()
+		app.heroesState.selected = "101008"
+		app.heroesState.tip = "piece:1462611"
+		app.page.Set(nativePageHeroes)
+		app.invalidate()
+		tt.Frame()
+		tt.Advance(420 * time.Millisecond)
+		tt.Frame()
+		tt.Advance(260 * time.Millisecond)
+		tt.Frame()
 	case "pets":
 		// 列表页首帧。
 	case "pets-compact":

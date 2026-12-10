@@ -39,14 +39,26 @@ type thumbCache struct {
 	entries  map[thumbKey]*thumbEntry
 	lru      *list.List
 	failed   map[thumbKey]bool
+
+	fullMu      sync.Mutex
+	fullMax     int
+	fullEntries []fullBitmapEntry
+	fullFailed  map[string]bool
+}
+
+type fullBitmapEntry struct {
+	path   string
+	bitmap *ui.Bitmap
 }
 
 func newThumbCache(maxBytes int64) *thumbCache {
 	return &thumbCache{
-		maxBytes: maxBytes,
-		entries:  map[thumbKey]*thumbEntry{},
-		lru:      list.New(),
-		failed:   map[thumbKey]bool{},
+		maxBytes:   maxBytes,
+		entries:    map[thumbKey]*thumbEntry{},
+		lru:        list.New(),
+		failed:     map[thumbKey]bool{},
+		fullMax:    2,
+		fullFailed: map[string]bool{},
 	}
 }
 
@@ -94,6 +106,66 @@ func (t *thumbCache) bitmap(path string, size int) *ui.Bitmap {
 		return nil
 	}
 	return t.store(key, bitmap, size)
+}
+
+// fullBitmap 按原图尺寸解码大图（不经过 768px 缩放上限），
+// 仅在独立小槽位中保留最近使用的数张，避免挤占共享缩略图缓存。
+func (t *thumbCache) fullBitmap(path string) *ui.Bitmap {
+	if path == "" {
+		return nil
+	}
+	t.fullMu.Lock()
+	for i, entry := range t.fullEntries {
+		if entry.path == path {
+			if i > 0 {
+				copy(t.fullEntries[1:i+1], t.fullEntries[:i])
+				t.fullEntries[0] = entry
+			}
+			t.fullMu.Unlock()
+			return entry.bitmap
+		}
+	}
+	if t.fullFailed[path] {
+		t.fullMu.Unlock()
+		return nil
+	}
+	t.fullMu.Unlock()
+
+	raw, err := assets.ReadFile(path)
+	if err != nil {
+		t.fullMu.Lock()
+		t.fullFailed[path] = true
+		t.fullMu.Unlock()
+		return nil
+	}
+	bitmap, err := ui.DecodeBitmap(raw)
+	if err != nil {
+		t.fullMu.Lock()
+		t.fullFailed[path] = true
+		t.fullMu.Unlock()
+		return nil
+	}
+
+	t.fullMu.Lock()
+	defer t.fullMu.Unlock()
+	for i, entry := range t.fullEntries {
+		if entry.path == path {
+			if i > 0 {
+				copy(t.fullEntries[1:i+1], t.fullEntries[:i])
+				t.fullEntries[0] = entry
+			}
+			return entry.bitmap
+		}
+	}
+	limit := t.fullMax
+	if limit < 1 {
+		limit = 2
+	}
+	t.fullEntries = append([]fullBitmapEntry{{path: path, bitmap: bitmap}}, t.fullEntries...)
+	if len(t.fullEntries) > limit {
+		t.fullEntries = t.fullEntries[:limit]
+	}
+	return bitmap
 }
 
 // pixelBitmap keeps pixel art crisp: it decodes the sprite once and samples

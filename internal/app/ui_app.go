@@ -18,6 +18,7 @@ const (
 	nativePageHome
 	nativePageCraft
 	nativePageStorage
+	nativePageHeroes
 )
 
 // 一级页切换照 main 的 WAAPI 参数：新页 360ms 从导航方向整幅盖入，
@@ -384,6 +385,7 @@ type nativeApp struct {
 	petsState     nativePetsState
 	petsOptions   nativePetsOptionsState
 	starState     nativeStarState
+	heroesState   nativeHeroesState
 	// dark 记录当前是否暗色主题，卡片这类按元素取色的组件要用。
 	dark      bool
 	homeState nativeHomeState
@@ -653,6 +655,8 @@ func (a *nativeApp) pageSurface(page nativePage) {
 				a.craftPage()
 			case nativePageStorage:
 				a.storagePage()
+			case nativePageHeroes:
+				a.heroesPage()
 			}
 		})
 	})

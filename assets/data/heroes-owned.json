@@ -1,0 +1,102 @@
+{
+  "updated": "2026-12-11",
+  "source": "heroStore 采集",
+  "heroes": [
+    {
+      "star": 1,
+      "rank": 7,
+      "level": 80,
+      "id": "101008"
+    },
+    {
+      "star": 0,
+      "rank": 7,
+      "level": 80,
+      "id": "101010"
+    },
+    {
+      "star": 0,
+      "rank": 6,
+      "level": 70,
+      "id": "107002"
+    },
+    {
+      "star": 2,
+      "rank": 6,
+      "level": 70,
+      "id": "199008"
+    },
+    {
+      "star": 0,
+      "rank": 4,
+      "level": 50,
+      "id": "112001"
+    },
+    {
+      "star": 6,
+      "rank": 4,
+      "level": 29,
+      "id": "112002"
+    },
+    {
+      "star": 4,
+      "rank": 2,
+      "level": 21,
+      "id": "108001"
+    },
+    {
+      "star": 5,
+      "rank": 4,
+      "level": 20,
+      "id": "199001"
+    },
+    {
+      "star": 1,
+      "rank": 4,
+      "level": 1,
+      "id": "101014"
+    },
+    {
+      "star": 2,
+      "rank": 1,
+      "level": 1,
+      "id": "101007"
+    },
+    {
+      "star": 1,
+      "rank": 1,
+      "level": 1,
+      "id": "108005"
+    },
+    {
+      "star": 0,
+      "rank": 1,
+      "level": 1,
+      "id": "199003"
+    },
+    {
+      "star": 5,
+      "rank": 3,
+      "level": 1,
+      "id": "101003"
+    },
+    {
+      "star": 1,
+      "rank": 1,
+      "level": 1,
+      "id": "108003"
+    },
+    {
+      "star": 2,
+      "rank": 1,
+      "level": 1,
+      "id": "102001"
+    },
+    {
+      "star": 1,
+      "rank": 4,
+      "level": 1,
+      "id": "107001"
+    }
+  ]
+}

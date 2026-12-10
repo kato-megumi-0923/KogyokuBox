@@ -1,6 +1,7 @@
 package data
 
 type NativeInventory = nativeInventory
+type NativeAccessory = nativeAccessory
 type NativeFruitTree = nativeFruitTree
 type NativeFruitItem = nativeFruitItem
 type NativeFarmlands = nativeFarmlands

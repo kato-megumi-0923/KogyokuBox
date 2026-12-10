@@ -18,6 +18,20 @@ type nativeInventory struct {
 	ItemDetails        map[string]nativeItemDetail `json:"item_details"`
 	Farmlands          *nativeFarmlands            `json:"farmlands"`
 	Trees              []nativeFruitTree           `json:"trees"`
+	AccessoryCount     int                         `json:"accessory_count"`
+	Accessories        []nativeAccessory           `json:"accessories"`
+}
+
+// nativeAccessory 是装备仓库里的一件实例：同 id 可以有多件，品质随机。
+type nativeAccessory struct {
+	GUID      int64  `json:"guid"`
+	ID        int    `json:"id"`
+	Quality   int    `json:"quality"`
+	Level     int    `json:"level"`
+	Grade     int    `json:"grade"`
+	Rarity    int    `json:"rarity"`
+	Locked    int    `json:"locked"`
+	EquipHero string `json:"equip_hero"`
 }
 
 // nativeFruitTree 是插件采到的已种植果树；旧快照没有这个字段时为空。
