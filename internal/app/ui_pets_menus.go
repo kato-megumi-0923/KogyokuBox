@@ -197,6 +197,7 @@ func (a *nativeApp) petHouseToolbarMenu() {
 		}
 	}
 	width := petToolbarMenuWidth(selectedLabel, false, true)
+	widthSig := a.petToolbarWidthSignal("pet-house", width)
 	panelWidth := max32(width, 224)
 	for _, entry := range entries {
 		panelWidth = max32(panelWidth, nativeCatalogMeasureText(entry.Label, 13)+nativeCatalogMeasureText(entry.Count, 12)+48)
@@ -208,7 +209,7 @@ func (a *nativeApp) petHouseToolbarMenu() {
 		bg = a.pal.hover
 	}
 	trigger := motionButton().Style(
-		s.Width(width), s.Height(38), s.Padding(0, 11), s.Radius(8),
+		s.Width(widthSig), s.Height(38), s.Padding(0, 11), s.Radius(8),
 		s.Background(bg), s.BorderWidth(1), s.BorderColor(a.pal.line),
 		s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(9),
 		s.Hover(s.Background(a.pal.hover)),
