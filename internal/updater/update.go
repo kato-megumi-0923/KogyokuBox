@@ -1,4 +1,4 @@
-package app
+package updater
 
 import (
 	"context"
@@ -36,7 +36,7 @@ const (
 )
 
 var (
-	currentBuild       buildInfo
+	currentBuild       BuildInfo
 	errAlreadyUpdated  = errors.New("当前已经是最新版本，无需更新")
 	errRestartRequired = errors.New("新版本已就位，请手动关闭并重新打开小玉工具箱")
 	errPendingCorrupt  = errors.New("pending update corrupt")
@@ -309,10 +309,10 @@ func argFlagValue(flag string) string {
 	return ""
 }
 
-// waitForParentExit waits up to 10s for the process that triggered the
+// WaitForParentExit waits up to 10s for the process that triggered the
 // restart, so the new build does not fight over the WebView2 directory or the
 // .old executable.
-func waitForParentExit() {
+func WaitForParentExit() {
 	pidStr := argFlagValue(waitPIDFlag)
 	if pidStr == "" {
 		return
@@ -340,10 +340,10 @@ func isDevExecutable(exePath string) bool {
 	return strings.Contains(cleanExe, string(os.PathSeparator)+"go-build")
 }
 
-// cleanupOldExecutable removes the .old left by the previous swap. It runs
+// CleanupOldExecutable removes the .old left by the previous swap. It runs
 // only after the window is up, so a build that crashes on start still has the
 // previous executable available for a manual rollback.
-func cleanupOldExecutable() {
+func CleanupOldExecutable() {
 	exePath, err := os.Executable()
 	if err != nil {
 		return
@@ -362,17 +362,17 @@ func cleanupOldExecutable() {
 	}()
 }
 
-// cleanupStalePartFile drops a half-downloaded package left by a previous run.
-func cleanupStalePartFile() {
+// CleanupStalePartFile drops a half-downloaded package left by a previous run.
+func CleanupStalePartFile() {
 	if p, err := stagedExePath(); err == nil {
 		_ = os.Remove(p + ".part")
 	}
 }
 
-// applyPendingUpdate runs before the window is created. On a successful swap
+// ApplyPendingUpdate runs before the window is created. On a successful swap
 // it exits inside swapExecutableAndRestart; on failure it records why so the
 // 检查更新 dialog can show it instead of failing silently.
-func applyPendingUpdate() {
+func ApplyPendingUpdate() {
 	if hasArgFlag(updateFlag) {
 		return
 	}

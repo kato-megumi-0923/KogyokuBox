@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"kogyokubox/internal/netproxy"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -403,7 +405,7 @@ func (a *nativeApp) installPetPlugin() {
 	// 先停采集桥：它正占用 KogyokuPetPlugin.exe，不停掉新包写不进去。
 	a.stopPetBridge()
 	go func() {
-		next, err := downloadPetPlugin(updateHTTPClient(time.Minute), petPluginReleaseURL, root)
+		next, err := downloadPetPlugin(netproxy.HTTPClient(time.Minute), petPluginReleaseURL, root)
 		a.win.Update(func() {
 			a.petPluginBusy = false
 			if err != nil {

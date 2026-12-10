@@ -6,18 +6,14 @@ import (
 	"time"
 
 	"kogyokubox/assets"
+	"kogyokubox/internal/updater"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
 // buildInfo 由 build.ps1 在编译前写入 assets/data/version.json，包含版本号、构建日期与 UTC 构建时间。
-type buildInfo struct {
-	Version string `json:"version"`
-	Build   string `json:"build"`
-	BuiltAt string `json:"builtAt"`
-	Display string `json:"display"`
-}
+type buildInfo = updater.BuildInfo
 
 func loadBuildInfo() buildInfo {
 	fallback := buildInfo{Version: "0.5.1", Display: "0.5.1"}
@@ -35,10 +31,10 @@ func loadBuildInfo() buildInfo {
 // Run starts the native desktop application.
 func Run() {
 	build := loadBuildInfo()
-	currentBuild = build
-	waitForParentExit()
-	cleanupStalePartFile()
-	applyPendingUpdate()
+	updater.SetBuildInfo(build)
+	updater.WaitForParentExit()
+	updater.CleanupStalePartFile()
+	updater.ApplyPendingUpdate()
 
 	mygo.App.SetName("小玉工具箱")
 	// 启动时先找一次游戏数据：找到就静默写进设置，找不到保持离线模式，不阻塞窗口。
@@ -55,7 +51,7 @@ func Run() {
 
 	mygo.App.WhenReady(func() {
 		// 新版本能正常跑满 30 秒才删旧 exe，启动即崩时还留有回退余地。
-		time.AfterFunc(30*time.Second, cleanupOldExecutable)
+		time.AfterFunc(30*time.Second, updater.CleanupOldExecutable)
 		window := mygo.NewWindow(mygo.WindowOptions{
 			Title:             "小玉工具箱 " + build.Display,
 			Width:             1260,
