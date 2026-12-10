@@ -1,4 +1,4 @@
-package app
+package config
 
 import (
 	"encoding/json"
@@ -76,10 +76,10 @@ type UserSettings struct {
 
 type SettingsService struct{}
 
-// configRoot 是小玉工具箱自己的数据目录。
+// ConfigRoot 是小玉工具箱自己的数据目录。
 // 首个版本还没发，目录名先按产品走；读取时依次回退到计算器和更早的目录，
 // 让老用户的田数、科技、库存导入路径不用重填。
-func configRoot() string {
+func ConfigRoot() string {
 	local := os.Getenv("LOCALAPPDATA")
 	if local == "" {
 		return ""
@@ -88,7 +88,7 @@ func configRoot() string {
 }
 
 func settingsPath() (string, error) {
-	root := configRoot()
+	root := ConfigRoot()
 	if root == "" {
 		return "", fmt.Errorf("无法定位本机数据目录")
 	}
@@ -202,19 +202,19 @@ var externalSourceDomains = []string{
 	"github.com",
 }
 
-// appDataFile 指向小玉工具箱自己的数据文件。
-func appDataFile(name string) (string, error) {
-	root := configRoot()
+// AppDataFile 指向小玉工具箱自己的数据文件。
+func AppDataFile(name string) (string, error) {
+	root := ConfigRoot()
 	if root == "" {
 		return "", fmt.Errorf("无法找到本机数据目录")
 	}
 	return filepath.Join(root, name), nil
 }
 
-// readAppData 先读新目录，再依次回退到 KiboBox / KiboSelector 的同名文件，
+// ReadAppData 先读新目录，再依次回退到 KiboBox / KiboSelector 的同名文件，
 // 让改名前的宠物来源、窗口位置和筛选布局原样接过来。
-func readAppData(name string) ([]byte, error) {
-	path, err := appDataFile(name)
+func ReadAppData(name string) ([]byte, error) {
+	path, err := AppDataFile(name)
 	if err != nil {
 		return nil, err
 	}
