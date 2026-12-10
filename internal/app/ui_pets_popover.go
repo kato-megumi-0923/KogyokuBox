@@ -25,11 +25,12 @@ func (a *nativeApp) petToolbarPopover(key string, width, panelWidth, height floa
 	if showClear {
 		width += 24
 	}
+	widthSig := a.petToolbarWidthSignal(key, width)
 	var anchor ui.Element
 	var trigger ui.Element
 	if showClear {
 		anchor = ui.Row().Style(
-			s.Width(width), s.Height(38), s.Padding(0, 6, 0, 11), s.Radius(8),
+			s.Width(widthSig), s.Height(38), s.Padding(0, 6, 0, 11), s.Radius(8),
 			s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
 			s.Align(s.Center), s.Gap(4), s.Opacity(opacity),
 		).Children(func() {
@@ -52,7 +53,7 @@ func (a *nativeApp) petToolbarPopover(key string, width, panelWidth, height floa
 		})
 	} else {
 		triggerAttrs := []s.Attr{
-			s.Width(width), s.Height(38), s.Padding(0, 11), s.Radius(8),
+			s.Width(widthSig), s.Height(38), s.Padding(0, 11), s.Radius(8),
 			s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
 			s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(9), s.Opacity(opacity),
 		}

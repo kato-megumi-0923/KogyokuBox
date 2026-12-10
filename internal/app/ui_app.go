@@ -186,6 +186,7 @@ type nativePetsState struct {
 	boxReady          bool
 	release           map[string]bool
 	assignments       map[string]bool
+	toolbarWidths     map[string]*petToolbarWidthAnim
 	live              bool
 	filterOpen        *ui.Signal[bool]
 	housePickerOpen   *ui.Signal[bool]
