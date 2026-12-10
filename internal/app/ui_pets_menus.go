@@ -55,13 +55,16 @@ func (a *nativeApp) petReleaseToolbarMenu() {
 	}
 	label, _, active := petReleaseMenuSummary(a.petsState.release, counts)
 	width := petToolbarMenuWidth(label, active, false)
-	panelWidth := width
+	panelWidth := max32(width, 176)
 	for _, choice := range petReleaseChoices {
 		count := total
 		if choice.Value != "" {
 			count = counts[choice.Value]
 		}
-		rowWidth := nativeCatalogMeasureText(choice.Label, 13) + nativeCatalogMeasureText(fmt.Sprintf("(%d)", count), 12) + 48
+		// 15px 复选框 + 两段 8px 间距 + 左右 18px 内边距 + 数字，
+		// 再留 24px 余量；否则默认短触发文案下中文档位会折成两行，
+		// 把最后一行“硬保护”挤到滚动区外。
+		rowWidth := nativeCatalogMeasureText(choice.Label, 13) + nativeCatalogMeasureText(fmt.Sprintf("(%d)", count), 12) + 72
 		panelWidth = max32(panelWidth, rowWidth)
 	}
 	height := float32(len(petReleaseChoices)*33 + 2)
@@ -108,7 +111,6 @@ func (a *nativeApp) petReleaseToolbarMenu() {
 				if choice.Value != "" && !a.petCardsShowEmptySlots() {
 					a.setPetHouse("")
 				}
-				a.petsState.filterDraft.Open = ""
 				a.petsState.collection.lastN = -1
 				a.invalidate()
 			})

@@ -182,6 +182,8 @@ func TestPreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
+		tt.Advance(350 * time.Millisecond)
+		tt.Frame()
 	case "pets-release-multi":
 		app.petsState.release["safe_release"] = true
 		app.petsState.release["fodder_optional"] = true

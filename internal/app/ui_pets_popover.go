@@ -211,7 +211,7 @@ func (a *nativeApp) petReleaseOptionRow(width float32, tier, label string, count
 		textColor = a.pal.accent
 	}
 	rowAttrs := []s.Attr{s.Width(width), s.MinHeight(32), s.Padding(7, 9), s.Radius(9), s.Gap(8), s.Align(s.Center), s.Background(bg), s.Cursor(s.CursorPointer)}
-	labelAttrs := []s.Attr{s.FontSize(13), s.TextColor(textColor), s.Grow(1), s.MinWidth(0)}
+	labelAttrs := []s.Attr{s.FontSize(13), s.TextColor(textColor), s.Grow(1), s.MinWidth(0), s.NoWrap(true), s.Ellipsis(label)}
 	if selected {
 		labelAttrs = append(labelAttrs, s.FontWeight(s.Bold))
 	} else {

@@ -1,6 +1,54 @@
 package app
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func TestPetReleaseMenuStaysOpenWhileToggling(t *testing.T) {
+	app := newNativeApp(buildInfo{}, false)
+	app.pets = &nativePetExport{Pets: []nativePet{
+		{GUID: "safe", Name: "可放", BoxName: "主力", BoxSlot: 1},
+		{GUID: "fodder", Name: "狗粮", BoxName: "主力", BoxSlot: 2},
+	}}
+	app.releaseVerdicts = map[string]releaseVerdict{
+		"safe":   {Tier: "safe_release"},
+		"fodder": {Tier: "fodder_optional"},
+	}
+	app.petsState.box = "主力"
+
+	tt := ui.NewTester(app.view, 1260, 900)
+	tt.Frame()
+	if err := tt.Click("放生评估"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(350 * time.Millisecond)
+	tt.Frame()
+
+	if err := tt.Click("放心放生"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !app.petsState.release["safe_release"] {
+		t.Fatal("放心放生 was not selected")
+	}
+	if app.petsState.filterDraft.Open != "pet-release" {
+		t.Fatalf("popover closed after first pick: %q", app.petsState.filterDraft.Open)
+	}
+
+	if err := tt.Click("狗粮备选"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !app.petsState.release["safe_release"] || !app.petsState.release["fodder_optional"] {
+		t.Fatalf("release selection = %v, want both tiers", app.petsState.release)
+	}
+	if app.petsState.filterDraft.Open != "pet-release" {
+		t.Fatalf("popover closed after second pick: %q", app.petsState.filterDraft.Open)
+	}
+}
 
 func TestPetReleaseMenuSummaryMulti(t *testing.T) {
 	counts := map[string]int{
