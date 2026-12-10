@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parent
+PROJECT = Path(__file__).resolve().parent.parent
 DATA_FILE = PROJECT / "assets" / "data" / "catalog.json"
 SOURCE = "https://promilia.wiki/pet"
 

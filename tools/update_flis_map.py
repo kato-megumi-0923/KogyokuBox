@@ -10,7 +10,7 @@ from urllib.parse import quote
 from urllib.request import urlopen
 
 
-DATA = Path(__file__).resolve().parent / "assets" / "data"
+DATA = Path(__file__).resolve().parent.parent / "assets" / "data"
 MAP_ID = "tc-101000"
 WIKI = "https://wiki.biligame.com/ap/"
 
