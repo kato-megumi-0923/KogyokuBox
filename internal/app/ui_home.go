@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"kogyokubox/internal/ocr"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -1686,7 +1688,7 @@ func (a *nativeApp) syncMarket() {
 	a.homeState.marketSyncing = true
 	a.homeState.noticeText = "正在从星原档案室同步今日实时行情…"
 	a.invalidate()
-	applyResult := func(result OnlineMarketResult, err error) {
+	applyResult := func(result ocr.OnlineMarketResult, err error) {
 		a.homeState.marketSyncing = false
 		if err != nil {
 			a.homeState.noticeText = "行情同步失败：" + err.Error()
@@ -1722,12 +1724,12 @@ func (a *nativeApp) syncMarket() {
 		a.invalidate()
 	}
 	if a.win == nil {
-		result, err := (InventoryService{}).SyncOnlineMarket()
+		result, err := (ocr.InventoryService{}).SyncOnlineMarket()
 		applyResult(result, err)
 		return
 	}
 	go func() {
-		result, err := (InventoryService{}).SyncOnlineMarket()
+		result, err := (ocr.InventoryService{}).SyncOnlineMarket()
 		if a.win == nil {
 			return
 		}
@@ -2011,5 +2013,3 @@ func (a *nativeApp) applyProduction() {
 	a.homeState.productionOpen.Set(false)
 	a.saveCookSettings()
 }
-
-

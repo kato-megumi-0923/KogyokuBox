@@ -1,4 +1,4 @@
-package app
+package ocr
 
 import (
 	"encoding/base64"
@@ -12,6 +12,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"kogyokubox/internal/netproxy"
 )
 
 type MarketRecognizeResult struct {
@@ -164,7 +166,7 @@ func splitEventTags(s string) []string {
 func (InventoryService) SyncOnlineMarket() (OnlineMarketResult, error) {
 	// promilia.wiki 在部分网络下只能通过 Windows 系统代理访问（Clash/v2rayN
 	// 默认只改系统代理，不设置环境变量），所以复用更新器那套代理选择。
-	client := updateHTTPClient(12 * time.Second)
+	client := netproxy.HTTPClient(12 * time.Second)
 	req, err := http.NewRequest("GET", "https://promilia.wiki/api/home/v1/market", nil)
 	if err != nil {
 		return OnlineMarketResult{}, err
