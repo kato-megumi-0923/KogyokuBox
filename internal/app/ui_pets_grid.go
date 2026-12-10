@@ -265,7 +265,7 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32, slot int, mat
 	}
 
 	verdict := a.releaseVerdicts[pet.GUID]
-	dimmed := !matches || (a.petReleaseActive() && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect"))
+	protected := a.petReleaseActive() && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect")
 	cardStyle := []s.Attr{
 		ui.Animate(cardHoverMotion),
 		s.Width(width), s.Height(height), s.Radius(14), s.Background(bg),
@@ -273,7 +273,7 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32, slot int, mat
 		s.Align(s.Stretch), s.Justify(s.Start),
 		s.Hover(s.BorderColor(a.pal.muted), s.Translate(0, -2), s.Shadow(s.BoxShadow{Y: 8, Blur: 22, Color: s.RGBA(22, 22, 31, 0.082)})),
 	}
-	if dimmed {
+	if protected {
 		cardStyle = append(cardStyle, s.Opacity(0.55))
 	}
 
@@ -302,7 +302,7 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32, slot int, mat
 		ui.Column().Style(s.Width(s.Fill), s.Gap(5)).Children(func() {
 			ui.Box().Style(s.Width(s.Fill), s.Height(82), s.Radius(9), s.Overflow(s.Clip), s.Position(s.Relative), ui.GradientFill(portraitGlow)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Height(82), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					a.petArtElement(pet, 74, selected)
+					a.petArtElementFiltered(pet, 74, selected, !matches)
 				})
 				if houseLabel != "" {
 					ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Padding(1, 5), s.Radius(5), s.Background(a.pal.surface)).Children(func() {
@@ -445,7 +445,7 @@ func (a *nativeApp) petCompactCard(pet *nativePet, width, height float32, slot i
 	}
 
 	verdict := a.releaseVerdicts[pet.GUID]
-	dimmed := !matches || (a.petReleaseActive() && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect"))
+	protected := a.petReleaseActive() && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect")
 	cardStyle := []s.Attr{
 		ui.Animate(cardHoverMotion),
 		s.Width(width), s.Height(height), s.Radius(11), s.Background(bg),
@@ -453,7 +453,7 @@ func (a *nativeApp) petCompactCard(pet *nativePet, width, height float32, slot i
 		s.Align(s.Stretch), s.Justify(s.Start),
 		s.Hover(s.BorderColor(a.pal.muted), s.Translate(0, -1), s.Shadow(s.BoxShadow{Y: 5, Blur: 14, Color: s.RGBA(22, 22, 31, 0.07)})),
 	}
-	if dimmed {
+	if protected {
 		cardStyle = append(cardStyle, s.Opacity(0.55))
 	}
 
@@ -482,7 +482,7 @@ func (a *nativeApp) petCompactCard(pet *nativePet, width, height float32, slot i
 		ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
 			ui.Box().Style(s.Width(s.Fill), s.Height(54), s.Radius(7), s.Overflow(s.Clip), s.Position(s.Relative), ui.GradientFill(portraitGlow)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Height(54), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					a.petArtElement(pet, 48, selected)
+					a.petArtElementFiltered(pet, 48, selected, !matches)
 				})
 				if houseLabel != "" {
 					ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Padding(1, 4), s.Radius(4), s.Background(a.pal.surface)).Children(func() {

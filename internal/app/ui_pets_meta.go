@@ -162,6 +162,16 @@ func (a *nativeApp) petArt(pet *nativePet, frame int) string {
 // at 100ms each through the painter, so a frame repaints only the sprite
 // instead of rebuilding the whole 458-card page.
 func (a *nativeApp) petArtElement(pet *nativePet, size float32, animate bool) {
+	a.petArtElementFiltered(pet, size, animate, false)
+}
+
+// petArtElementFiltered 在需要时把精灵图渲染成黑白。灰度图不参与 8 帧动画，
+// 直接画第一帧；被筛掉的卡片本来就只是留在原位做参照。
+func (a *nativeApp) petArtElementFiltered(pet *nativePet, size float32, animate, gray bool) {
+	if gray {
+		a.imageFiltered(a.petArt(pet, 0), size, size, nativeInitial(pet.Name), true)
+		return
+	}
 	if a.settings.PetArtStyle == "hd" {
 		a.image(a.petArt(pet, 0), size, size, nativeInitial(pet.Name))
 		return

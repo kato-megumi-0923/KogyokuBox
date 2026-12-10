@@ -80,8 +80,18 @@ func (a *nativeApp) iconButton(icon *ui.SVG, label string, active bool, action f
 }
 
 func (a *nativeApp) image(path string, w, h float32, fallback string) {
+	a.imageFiltered(path, w, h, fallback, false)
+}
+
+// imageFiltered 在普通图片基础上支持灰度。筛选不匹配的奇波只留黑白图标，
+// 比整张卡片降透明度更容易一眼分辨。
+func (a *nativeApp) imageFiltered(path string, w, h float32, fallback string, gray bool) {
 	if bmp := a.assets.pixelBitmap(path, int(max32(w, h))); bmp != nil {
-		ui.Image(bmp).Fit(ui.Contain).Style(s.Width(w), s.Height(h))
+		img := ui.Image(bmp).Fit(ui.Contain)
+		if gray {
+			img.Grayscale(true)
+		}
+		img.Style(s.Width(w), s.Height(h))
 		return
 	}
 	ui.Box().Style(s.Width(w), s.Height(h), s.Background(a.pal.surface), s.Radius(10), s.Align(s.Center), s.Justify(s.Center)).Children(func() {

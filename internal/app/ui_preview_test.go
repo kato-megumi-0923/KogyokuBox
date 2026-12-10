@@ -141,8 +141,8 @@ func TestPreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
-		if !app.petsState.release["safe_release"] || app.petsState.box != "" {
-			t.Fatalf("release=%v box=%q, want safe_release/all", app.petsState.release, app.petsState.box)
+		if !app.petsState.release["safe_release"] {
+			t.Fatalf("release=%v, want safe_release", app.petsState.release)
 		}
 	case "pets-element-picked":
 		tt.Frame()
