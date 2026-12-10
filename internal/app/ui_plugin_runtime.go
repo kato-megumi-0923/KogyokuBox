@@ -451,20 +451,22 @@ func (a *nativeApp) pluginModRows(digest string) {
 				a.setPetPluginModEnabled(digest, item.ID, on)
 			})
 		})
-		if item.Desc != "" {
+		if item.Enabled {
+			if item.Desc != "" {
+				a.settingsRow(false, func() {
+					ui.Text(item.Desc).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Padding(4, 14))
+				})
+			}
+			cfg, ok := readPetModConfig(digest, item.ID)
+			if !ok {
+				continue
+			}
 			a.settingsRow(false, func() {
-				ui.Text(item.Desc).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Padding(4, 14))
+				ui.Text("配置").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(4, 14))
 			})
-		}
-		cfg, ok := readPetModConfig(digest, item.ID)
-		if !ok {
-			continue
-		}
-		a.settingsRow(false, func() {
-			ui.Text("配置").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(4, 14))
-		})
-		for _, field := range cfg.Fields {
-			a.pluginConfigRow(digest, item.ID, field, cfg.Values)
+			for _, field := range cfg.Fields {
+				a.pluginConfigRow(digest, item.ID, field, cfg.Values)
+			}
 		}
 	}
 }

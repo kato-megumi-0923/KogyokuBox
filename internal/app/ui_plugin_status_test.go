@@ -145,6 +145,19 @@ func TestSettingsPluginPageShowsRuntimeDetails(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	digest := strings.Repeat("cd", 32)
 	installFakePluginWithMods(t, digest)
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "runtime", "enabled.ini"), []byte("[mods]\r\nkogyoku.petbridge=1\r\nkibo.hudrange=1\r\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	status := `{"schema":1,"pid":4242,"runtime":"ready","mods":[
+		{"id":"kogyoku.petbridge","state":"active","message":"等待小玉请求"},
+		{"id":"kibo.hudrange","state":"active","message":""}]}`
+	if err := os.WriteFile(filepath.Join(dir, "runtime", "status.json"), []byte(status), 0600); err != nil {
+		t.Fatal(err)
+	}
 	app := newNativeApp(buildInfo{}, false)
 	app.settings.PetPluginPackage = digest
 	app.settings.PetPluginEnabled = true
@@ -179,15 +192,50 @@ func TestSettingsPluginPageShowsRuntimeDetails(t *testing.T) {
 	if err := tester.Click("5k"); err != nil {
 		t.Fatalf("范围分段不可点：%v", err)
 	}
-	dir, err := petPluginPackageDir(configRoot(), digest)
-	if err != nil {
-		t.Fatal(err)
-	}
 	options := readModOptions(filepath.Join(dir, "runtime", "config", "kibo.hudrange.ini"))
 	if options["range_m"] != "5000" {
 		t.Fatalf("范围未写入：%v", options)
 	}
 	if options["pulse_sec"] != "3" {
 		t.Fatalf("其它键被破坏：%v", options)
+	}
+}
+
+// TestSettingsPluginPageCollapsesDisabledMod 停用的模组只保留标题行，
+// 不再展示描述和配置项，避免停用项继续占满整页。
+func TestSettingsPluginPageCollapsesDisabledMod(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("ef", 32)
+	installFakePluginWithMods(t, digest)
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	tester := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			app.settingsPluginsPage()
+		})
+	}, 900, 700)
+	tester.Frame()
+	if err := tester.Click("展开模组列表"); err != nil {
+		t.Fatalf("展开按钮不可点：%v", err)
+	}
+	tester.Frame()
+
+	if !tester.HasText("特殊奇波超视距雷达（安全脉冲优化版）") {
+		t.Fatal("停用模组的标题行不应消失")
+	}
+	if !tester.HasText("已停用") {
+		t.Fatal("停用模组应显示已停用")
+	}
+	for _, unwanted := range []string{
+		"平时保持原值，按 V 脉冲扫描。",
+		"探测范围（米）",
+		"脉冲时长（秒）",
+		"初始常驻",
+	} {
+		if tester.HasText(unwanted) {
+			t.Fatalf("停用模组不应展示：%s", unwanted)
+		}
 	}
 }
