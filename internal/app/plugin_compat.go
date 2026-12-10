@@ -1,12 +1,27 @@
 package app
 
-import "kogyokubox/internal/plugin"
+import (
+	"net/http"
+	"time"
+
+	"kogyokubox/internal/plugin"
+)
 
 type PetLibrary = plugin.PetLibrary
 type PetSnapshot = plugin.PetSnapshot
 type PetSourceStat = plugin.PetSourceStat
 type DataSourceService = plugin.DataSourceService
 type DataSourceStatus = plugin.DataSourceStatus
+
+type petPluginManifest = plugin.PetPluginManifest
+type petPluginRelease = plugin.PetPluginRelease
+type petPluginSnapshot = plugin.PetPluginSnapshot
+type petPluginOutput = plugin.PetPluginOutput
+
+const petPluginReleaseURL = plugin.PetPluginReleaseURL
+const petPluginEntry = plugin.PetPluginEntry
+
+var errPetPluginWaitingRuntime = plugin.ErrPetPluginWaitingRuntime
 
 func readPetConfig() (string, error) {
 	return plugin.ReadPetConfig()
@@ -22,4 +37,40 @@ func savePetCacheAsync(path string, modified, size int64, raw []byte) {
 
 func probeDataSource(apply bool) (DataSourceStatus, error) {
 	return plugin.ProbeDataSource(apply)
+}
+
+func petPluginPackageDir(root, digest string) (string, error) {
+	return plugin.PetPluginPackageDir(root, digest)
+}
+
+func petPluginLegacyDir(root, digest string) (string, error) {
+	return plugin.PetPluginLegacyDir(root, digest)
+}
+
+func installedPetPlugin(root, digest string) (petPluginManifest, string, error) {
+	return plugin.InstalledPetPlugin(root, digest)
+}
+
+func downloadPetPlugin(client *http.Client, releaseURL, root string) (string, error) {
+	return plugin.DownloadPetPlugin(client, releaseURL, root)
+}
+
+func installPetPluginZip(raw []byte, dest string) error {
+	return plugin.InstallPetPluginZip(raw, dest)
+}
+
+func mergePetPluginTree(stage, dest string) error {
+	return plugin.MergePetPluginTree(stage, dest)
+}
+
+func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
+	return plugin.ReadPetPluginSnapshot(entry)
+}
+
+func writePetPluginCache(snapshot *petPluginSnapshot, savedAt time.Time) error {
+	return plugin.WritePetPluginCache(snapshot, savedAt)
+}
+
+func readPetPluginCache() (*petPluginSnapshot, time.Time, bool) {
+	return plugin.ReadPetPluginCache()
 }

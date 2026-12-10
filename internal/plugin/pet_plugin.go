@@ -1,4 +1,4 @@
-package app
+package plugin
 
 import (
 	"archive/zip"
@@ -21,16 +21,19 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"kogyokubox/internal/config"
+	"kogyokubox/internal/data"
 )
 
 // release.json 走 releases/latest/download，302 到 CDN，不占 api.github.com 的配额。
-const petPluginReleaseURL = "https://github.com/kato-megumi-0923/KogyokuBox-Plugin/releases/latest/download/release.json"
+const PetPluginReleaseURL = "https://github.com/kato-megumi-0923/KogyokuBox-Plugin/releases/latest/download/release.json"
 
-var errPetPluginWaitingRuntime = errors.New("等待游戏采集组件连接")
+var ErrPetPluginWaitingRuntime = errors.New("等待游戏采集组件连接")
 
 const (
 	petPluginProtocol = 1
-	petPluginEntry    = "KogyokuPetPlugin.exe"
+	PetPluginEntry    = "KogyokuPetPlugin.exe"
 	petPluginMaxZip   = 48 << 20
 	petPluginMaxExe   = 96 << 20
 	petPluginMaxTree  = 32 << 20
@@ -62,28 +65,28 @@ var petPluginRuntimeFiles = map[string]int64{
 
 var petPluginRequiredFiles = []string{
 	"manifest.json",
-	petPluginEntry,
+	PetPluginEntry,
 	"runtime/AzurLuaHost.dll",
 	"runtime/xinput1_4.dll",
 	"runtime/runtime/bootstrap.lua",
 	"runtime/mods/kogyoku.petbridge/mod.lua",
 }
 
-type petPluginManifest struct {
+type PetPluginManifest struct {
 	ID       string `json:"id"`
 	Version  string `json:"version"`
 	Protocol int    `json:"protocol_version"`
 	Entry    string `json:"entry"`
 }
 
-type petPluginRelease struct {
+type PetPluginRelease struct {
 	URL    string `json:"url"`
 	SHA256 string `json:"sha256"`
 }
 
-// petPluginPackageDir 是插件唯一的“在役”目录：固定路径，游戏侧注入与采集桥都指向它。
+// PetPluginPackageDir 是插件唯一的“在役”目录：固定路径，游戏侧注入与采集桥都指向它。
 // 包仍按 sha256 校验，但不再按哈希分目录，这样更新模组后游戏里停用/启用一次就能重载。
-func petPluginPackageDir(root, digest string) (string, error) {
+func PetPluginPackageDir(root, digest string) (string, error) {
 	data, err := hex.DecodeString(digest)
 	if root == "" || err != nil || len(data) != sha256.Size {
 		return "", fmt.Errorf("插件安装位置无效")
@@ -91,8 +94,8 @@ func petPluginPackageDir(root, digest string) (string, error) {
 	return filepath.Join(root, "plugins", "pets", "live"), nil
 }
 
-// petPluginLegacyDir 是旧版按哈希分目录的安装位置，只用于迁移。
-func petPluginLegacyDir(root, digest string) (string, error) {
+// PetPluginLegacyDir 是旧版按哈希分目录的安装位置，只用于迁移。
+func PetPluginLegacyDir(root, digest string) (string, error) {
 	data, err := hex.DecodeString(digest)
 	if root == "" || err != nil || len(data) != sha256.Size {
 		return "", fmt.Errorf("插件安装位置无效")
@@ -100,26 +103,26 @@ func petPluginLegacyDir(root, digest string) (string, error) {
 	return filepath.Join(root, "plugins", "pets", strings.ToLower(digest)), nil
 }
 
-func parsePetPluginManifest(raw []byte) (petPluginManifest, error) {
-	var manifest petPluginManifest
+func parsePetPluginManifest(raw []byte) (PetPluginManifest, error) {
+	var manifest PetPluginManifest
 	if err := json.Unmarshal(raw, &manifest); err != nil {
 		return manifest, fmt.Errorf("插件清单无效：%w", err)
 	}
 	if manifest.ID != "kogyoku.pets" || manifest.Protocol != petPluginProtocol ||
-		manifest.Entry != petPluginEntry || strings.TrimSpace(manifest.Version) == "" {
+		manifest.Entry != PetPluginEntry || strings.TrimSpace(manifest.Version) == "" {
 		return manifest, fmt.Errorf("插件清单或协议版本不兼容")
 	}
 	return manifest, nil
 }
 
-func installedPetPlugin(root, digest string) (petPluginManifest, string, error) {
-	dir, err := petPluginPackageDir(root, digest)
+func InstalledPetPlugin(root, digest string) (PetPluginManifest, string, error) {
+	dir, err := PetPluginPackageDir(root, digest)
 	if err != nil {
-		return petPluginManifest{}, "", err
+		return PetPluginManifest{}, "", err
 	}
 	raw, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
-		return petPluginManifest{}, "", err
+		return PetPluginManifest{}, "", err
 	}
 	manifest, err := parsePetPluginManifest(raw)
 	if err != nil {
@@ -171,17 +174,17 @@ func withCacheBust(raw string) string {
 	return parsed.String()
 }
 
-func downloadPetPlugin(client *http.Client, releaseURL, root string) (string, error) {
+func DownloadPetPlugin(client *http.Client, releaseURL, root string) (string, error) {
 	// releases/latest/download 走 CDN，刚发完版会短暂命旧缓存；带一个时间戳绕开。
 	raw, err := fetchPetPluginBytes(client, withCacheBust(releaseURL), 32<<10)
 	if err != nil {
 		return "", err
 	}
-	var release petPluginRelease
+	var release PetPluginRelease
 	if err := json.Unmarshal(raw, &release); err != nil {
 		return "", fmt.Errorf("插件发布清单无效：%w", err)
 	}
-	dest, err := petPluginPackageDir(root, release.SHA256)
+	dest, err := PetPluginPackageDir(root, release.SHA256)
 	if err != nil {
 		return "", err
 	}
@@ -194,14 +197,14 @@ func downloadPetPlugin(client *http.Client, releaseURL, root string) (string, er
 	if !strings.EqualFold(digest, release.SHA256) {
 		return "", fmt.Errorf("插件包校验失败")
 	}
-	if _, _, err := installedPetPlugin(root, digest); err == nil {
+	if _, _, err := InstalledPetPlugin(root, digest); err == nil {
 		// 固定目录不区分哈希，用包内记录的摘要判断这一版是否已经装过。
 		if raw, readErr := os.ReadFile(filepath.Join(dest, ".digest")); readErr == nil &&
 			strings.EqualFold(strings.TrimSpace(string(raw)), digest) {
 			return digest, nil
 		}
 	}
-	if err := installPetPluginZip(raw, dest); err != nil {
+	if err := InstallPetPluginZip(raw, dest); err != nil {
 		return "", err
 	}
 	if err := os.WriteFile(filepath.Join(dest, ".digest"), []byte(digest), 0600); err != nil {
@@ -210,12 +213,12 @@ func downloadPetPlugin(client *http.Client, releaseURL, root string) (string, er
 	return digest, nil
 }
 
-func installPetPluginZip(raw []byte, dest string) error {
+func InstallPetPluginZip(raw []byte, dest string) error {
 	bundle, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
 		return fmt.Errorf("插件压缩包无效：%w", err)
 	}
-	limits := map[string]int64{"manifest.json": 16 << 10, petPluginEntry: petPluginMaxExe}
+	limits := map[string]int64{"manifest.json": 16 << 10, PetPluginEntry: petPluginMaxExe}
 	for name, limit := range petPluginRuntimeFiles {
 		limits[name] = limit
 	}
@@ -280,12 +283,12 @@ func installPetPluginZip(raw []byte, dest string) error {
 			return fmt.Errorf("插件包缺少 %s", name)
 		}
 	}
-	return mergePetPluginTree(stage, dest)
+	return MergePetPluginTree(stage, dest)
 }
 
-// mergePetPluginTree 把新包合并进在役目录，保留 enabled.ini 这类用户配置。
+// MergePetPluginTree 把新包合并进在役目录，保留 enabled.ini 这类用户配置。
 // 只覆盖有变化的文件；被游戏占用的运行时文件给出可读错误，模组脚本仍能更新。
-func mergePetPluginTree(stage, dest string) error {
+func MergePetPluginTree(stage, dest string) error {
 	if _, err := os.Stat(dest); os.IsNotExist(err) {
 		return os.Rename(stage, dest)
 	}
@@ -390,16 +393,16 @@ func checkPluginBinary(payload []byte) error {
 	return nil
 }
 
-// petPluginSnapshot 是插件一次刷新带回的全部数据：奇波与家园/道具。
-type petPluginSnapshot struct {
-	Pets      *nativePetExport
-	Inventory *nativeInventory
+// PetPluginSnapshot 是插件一次刷新带回的全部数据：奇波与家园/道具。
+type PetPluginSnapshot struct {
+	Pets      *data.NativePetExport
+	Inventory *data.NativeInventory
 	// 原始载荷保留下来，写缓存时原样落盘，重启后按同一套解析读回。
 	PetsRaw      json.RawMessage
 	InventoryRaw json.RawMessage
 }
 
-func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
+func ReadPetPluginSnapshot(entry string) (*PetPluginSnapshot, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, entry)
@@ -407,7 +410,7 @@ func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	cmd.Stdin = strings.NewReader("{\"protocol_version\":1,\"command\":\"read_pets\"}\n")
 	cmd.WaitDelay = time.Second
-	var out petPluginOutput
+	var out PetPluginOutput
 	cmd.Stdout = &out
 	waitErr := cmd.Run()
 	if ctx.Err() == context.DeadlineExceeded {
@@ -427,7 +430,7 @@ func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
 		return nil, fmt.Errorf("插件响应无效或协议版本不兼容")
 	}
 	if response.State == "waiting_runtime" {
-		return nil, errPetPluginWaitingRuntime
+		return nil, ErrPetPluginWaitingRuntime
 	}
 	if response.Error != "" {
 		return nil, fmt.Errorf("插件读取失败：%s", response.Error)
@@ -435,14 +438,14 @@ func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
 	if len(response.Pets) == 0 || response.Pets[0] != '{' {
 		return nil, fmt.Errorf("插件没有返回奇波快照")
 	}
-	pets, err := parseNativePetsRaw(response.Pets)
+	pets, err := data.ParseNativePetsRaw(response.Pets)
 	if err != nil {
 		return nil, err
 	}
-	snapshot := &petPluginSnapshot{Pets: pets, PetsRaw: response.Pets}
+	snapshot := &PetPluginSnapshot{Pets: pets, PetsRaw: response.Pets}
 	// 家园/道具是附带载荷：解析失败不影响奇波刷新。
 	if len(response.Inventory) > 0 && response.Inventory[0] == '{' {
-		if inventory, invErr := parseNativeInventoryRaw(response.Inventory); invErr == nil {
+		if inventory, invErr := data.ParseNativeInventoryRaw(response.Inventory); invErr == nil {
 			snapshot.Inventory = inventory
 			snapshot.InventoryRaw = response.Inventory
 		}
@@ -452,7 +455,7 @@ func readPetPluginSnapshot(entry string) (*petPluginSnapshot, error) {
 
 // petPluginCachePath 是上次成功采集的快照，小玉重启后先用它，避免退回更旧的本地 JSON。
 func petPluginCachePath() (string, error) {
-	root := configRoot()
+	root := config.ConfigRoot()
 	if root == "" {
 		return "", errors.New("无法定位本机数据目录")
 	}
@@ -465,7 +468,7 @@ type petPluginCacheFile struct {
 	Inventory json.RawMessage `json:"inventory,omitempty"`
 }
 
-func writePetPluginCache(snapshot *petPluginSnapshot, savedAt time.Time) error {
+func WritePetPluginCache(snapshot *PetPluginSnapshot, savedAt time.Time) error {
 	path, err := petPluginCachePath()
 	if err != nil {
 		return err
@@ -487,8 +490,8 @@ func writePetPluginCache(snapshot *petPluginSnapshot, savedAt time.Time) error {
 	return os.WriteFile(path, payload, 0600)
 }
 
-// readPetPluginCache 读取上次的插件快照；文件不存在或内容失效时返回 false。
-func readPetPluginCache() (*petPluginSnapshot, time.Time, bool) {
+// ReadPetPluginCache 读取上次的插件快照；文件不存在或内容失效时返回 false。
+func ReadPetPluginCache() (*PetPluginSnapshot, time.Time, bool) {
 	path, err := petPluginCachePath()
 	if err != nil {
 		return nil, time.Time{}, false
@@ -501,13 +504,13 @@ func readPetPluginCache() (*petPluginSnapshot, time.Time, bool) {
 	if json.Unmarshal(raw, &file) != nil || len(file.Pets) == 0 || file.Pets[0] != '{' {
 		return nil, time.Time{}, false
 	}
-	pets, err := parseNativePetsRaw(file.Pets)
+	pets, err := data.ParseNativePetsRaw(file.Pets)
 	if err != nil {
 		return nil, time.Time{}, false
 	}
-	snapshot := &petPluginSnapshot{Pets: pets, PetsRaw: file.Pets}
+	snapshot := &PetPluginSnapshot{Pets: pets, PetsRaw: file.Pets}
 	if len(file.Inventory) > 0 && file.Inventory[0] == '{' {
-		if inventory, invErr := parseNativeInventoryRaw(file.Inventory); invErr == nil {
+		if inventory, invErr := data.ParseNativeInventoryRaw(file.Inventory); invErr == nil {
 			snapshot.Inventory = inventory
 			snapshot.InventoryRaw = file.Inventory
 		}
@@ -516,9 +519,9 @@ func readPetPluginCache() (*petPluginSnapshot, time.Time, bool) {
 	return snapshot, savedAt, true
 }
 
-type petPluginOutput struct{ bytes.Buffer }
+type PetPluginOutput struct{ bytes.Buffer }
 
-func (out *petPluginOutput) Write(data []byte) (int, error) {
+func (out *PetPluginOutput) Write(data []byte) (int, error) {
 	if len(data) > (16<<20)-out.Len() {
 		return 0, fmt.Errorf("插件响应超过大小限制")
 	}
