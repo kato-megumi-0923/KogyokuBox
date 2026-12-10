@@ -1,4 +1,4 @@
-package app
+package plugin
 
 import (
 	"encoding/binary"
@@ -14,6 +14,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"kogyokubox/internal/config"
 )
 
 // 数据源自动发现：先看玩家上次选过的文件，再找本机 AzurLua 安装目录。
@@ -412,8 +414,8 @@ func emptyStatus(state, message string) DataSourceStatus {
 	return DataSourceStatus{State: state, Message: message}
 }
 
-func probeDataSource(apply bool) (DataSourceStatus, error) {
-	savedPath, _ := readPetConfig()
+func ProbeDataSource(apply bool) (DataSourceStatus, error) {
+	savedPath, _ := ReadPetConfig()
 	status, hasFile := probeRoots(loaderRoots(), savedPath)
 	if hasFile && apply {
 		persistDataSourcePath(status.Path)
@@ -506,21 +508,21 @@ func persistDataSourcePath(path string) {
 	if path == "" {
 		return
 	}
-	if cfg, err := (SettingsService{}).Load(); err == nil && cfg.InventoryJSON != path {
+	if cfg, err := (config.SettingsService{}).Load(); err == nil && cfg.InventoryJSON != path {
 		cfg.InventoryJSON = path
-		_ = (SettingsService{}).Save(cfg)
+		_ = (config.SettingsService{}).Save(cfg)
 	}
-	_ = writePetConfig(path)
+	_ = WritePetConfig(path)
 }
 
 // Probe 是设置页「重新检测」和启动时共用的入口：会重新扫描，并把可用路径写回设置。
 func (DataSourceService) Probe() (DataSourceStatus, error) {
-	return probeDataSource(true)
+	return ProbeDataSource(true)
 }
 
 // OpenModFolder 打开检测到的 home.inventory 目录；没装 mod 时退到 mods 目录。
 func (DataSourceService) OpenModFolder() error {
-	status, _ := probeDataSource(false)
+	status, _ := ProbeDataSource(false)
 	target := status.ModRoot
 	if target == "" && status.LoaderRoot != "" {
 		target = filepath.Join(status.LoaderRoot, "mods")

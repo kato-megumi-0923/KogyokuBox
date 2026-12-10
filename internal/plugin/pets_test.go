@@ -1,4 +1,4 @@
-package app
+package plugin
 
 import (
 	"os"
@@ -66,20 +66,20 @@ func TestPetConfigUsesBoxDirAndFallsBack(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(legacy, "pets-source.json"), []byte(`{"path":"D:/old.json"}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := readPetConfig()
+	got, err := ReadPetConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got != "D:/old.json" {
 		t.Fatalf("legacy config = %q", got)
 	}
-	if err := writePetConfig("D:/new.json"); err != nil {
+	if err := WritePetConfig("D:/new.json"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(local, "KogyokuBox", "pets-source.json")); err != nil {
 		t.Fatalf("new config not written: %v", err)
 	}
-	got, err = readPetConfig()
+	got, err = ReadPetConfig()
 	if err != nil || got != "D:/new.json" {
 		t.Fatalf("box config = %q, %v", got, err)
 	}

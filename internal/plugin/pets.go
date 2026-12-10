@@ -1,4 +1,4 @@
-package app
+package plugin
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+
+	"kogyokubox/internal/config"
 )
 
 const petFileLimit = 48 << 20
@@ -44,7 +46,7 @@ type PetSnapshot struct {
 }
 
 func petSourceFile() (string, error) {
-	return appDataFile("pets-source.json")
+	return config.AppDataFile("pets-source.json")
 }
 
 // petCacheFile 保存最近一次成功读取的快照，文件丢失时用它兜底。
@@ -59,10 +61,10 @@ type petCachePayload struct {
 }
 
 func petCacheFile() (string, error) {
-	return appDataFile("pets-cache.json")
+	return config.AppDataFile("pets-cache.json")
 }
 
-func savePetCacheAsync(path string, modified, size int64, raw []byte) {
+func SavePetCacheAsync(path string, modified, size int64, raw []byte) {
 	copied := make([]byte, len(raw))
 	copy(copied, raw)
 	go func() {
@@ -141,8 +143,8 @@ func parsePetSnapshot(path string, modified, size int64, raw []byte) (PetSnapsho
 	}, nil
 }
 
-func readPetConfig() (string, error) {
-	raw, err := readAppData("pets-source.json")
+func ReadPetConfig() (string, error) {
+	raw, err := config.ReadAppData("pets-source.json")
 	if os.IsNotExist(err) {
 		return "", nil
 	}
@@ -156,7 +158,7 @@ func readPetConfig() (string, error) {
 	return strings.TrimSpace(config.Path), nil
 }
 
-func writePetConfig(path string) error {
+func WritePetConfig(path string) error {
 	file, err := petSourceFile()
 	if err != nil {
 		return err
@@ -191,7 +193,7 @@ func statPetFile(path string) (PetSourceStat, error) {
 
 // Current reports the remembered export path and whether it still exists.
 func (PetLibrary) Current() (PetSourceStat, error) {
-	path, err := readPetConfig()
+	path, err := ReadPetConfig()
 	if err != nil {
 		return PetSourceStat{}, err
 	}
@@ -201,7 +203,7 @@ func (PetLibrary) Current() (PetSourceStat, error) {
 // Choose asks for the export file and remembers the answer. It returns ""
 // when the dialog is dismissed.
 func (PetLibrary) Choose(ctx context.Context) (string, error) {
-	current, err := readPetConfig()
+	current, err := ReadPetConfig()
 	if err != nil {
 		return "", err
 	}
@@ -220,7 +222,7 @@ func (PetLibrary) Choose(ctx context.Context) (string, error) {
 		return "", nil
 	}
 	chosen := paths[0]
-	if err := writePetConfig(chosen); err != nil {
+	if err := WritePetConfig(chosen); err != nil {
 		return chosen, fmt.Errorf("已选择，但无法保存路径：%w", err)
 	}
 	// 新模组只导出一个 data.json：奇波、背包、田地都在这份文件里，
@@ -231,7 +233,7 @@ func (PetLibrary) Choose(ctx context.Context) (string, error) {
 
 // rememberDataPath 把统一数据文件的路径同时写进设置里的库存路径。
 func rememberDataPath(path string) error {
-	settings, err := (SettingsService{}).Load()
+	settings, err := (config.SettingsService{}).Load()
 	if err != nil {
 		return err
 	}
@@ -239,7 +241,7 @@ func rememberDataPath(path string) error {
 		return nil
 	}
 	settings.InventoryJSON = path
-	return (SettingsService{}).Save(settings)
+	return (config.SettingsService{}).Save(settings)
 }
 
 // UsePath 由仓库页直接指定数据文件，同时更新奇波数据源与库存路径。
@@ -258,7 +260,7 @@ func (PetLibrary) UsePath(path string) (string, error) {
 	if info.IsDir() {
 		return "", fmt.Errorf("路径是文件夹")
 	}
-	if err := writePetConfig(chosen); err != nil {
+	if err := WritePetConfig(chosen); err != nil {
 		return "", fmt.Errorf("无法保存路径：%w", err)
 	}
 	if err := rememberDataPath(chosen); err != nil {
@@ -271,7 +273,7 @@ func (PetLibrary) UsePath(path string) (string, error) {
 // remembered one.
 func (PetLibrary) Load(path string) (PetSnapshot, error) {
 	if strings.TrimSpace(path) == "" {
-		saved, err := readPetConfig()
+		saved, err := ReadPetConfig()
 		if err != nil {
 			return PetSnapshot{}, err
 		}
@@ -300,7 +302,7 @@ func (PetLibrary) Load(path string) (PetSnapshot, error) {
 	if err != nil {
 		return PetSnapshot{}, err
 	}
-	savePetCacheAsync(path, modified, size, raw)
+	SavePetCacheAsync(path, modified, size, raw)
 	return snapshot, nil
 }
 
@@ -308,7 +310,7 @@ func (PetLibrary) Load(path string) (PetSnapshot, error) {
 // empty snapshot when nothing usable has been cached yet.
 func (PetLibrary) LoadCache() (PetSnapshot, error) {
 	petCacheMu.Lock()
-	raw, err := readAppData("pets-cache.json")
+	raw, err := config.ReadAppData("pets-cache.json")
 	petCacheMu.Unlock()
 	if err != nil {
 		return PetSnapshot{}, nil
@@ -325,7 +327,7 @@ func (PetLibrary) LoadCache() (PetSnapshot, error) {
 }
 
 // Forget drops the remembered path from both the current app data directory
-// and the legacy KiboBox / KiboSelector directories. readPetConfig falls back
+// and the legacy KiboBox / KiboSelector directories. ReadPetConfig falls back
 // to those old directories, so removing only the new file would resurrect them.
 func (PetLibrary) Forget() error {
 	files := make([]string, 0, 3)

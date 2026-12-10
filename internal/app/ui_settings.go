@@ -91,7 +91,7 @@ func (a *nativeApp) openSettings() {
 			go func() {
 				status, err := (DataSourceService{}).Probe()
 				if err != nil {
-					status = emptyStatus("unreadable", "检测数据源失败："+err.Error())
+					status = DataSourceStatus{State: "unreadable", Message: "检测数据源失败：" + err.Error()}
 				}
 				loaded, loadErr := (SettingsService{}).Load()
 				a.win.Update(func() {
@@ -124,7 +124,7 @@ func (a *nativeApp) openSettings() {
 func (a *nativeApp) refreshSettingsStatus() {
 	status, err := (DataSourceService{}).Probe()
 	if err != nil {
-		status = emptyStatus("unreadable", "检测数据源失败："+err.Error())
+		status = DataSourceStatus{State: "unreadable", Message: "检测数据源失败：" + err.Error()}
 	}
 	a.settingsStatus = status
 	a.settingsStatusReady = true
