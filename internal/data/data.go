@@ -1,4 +1,4 @@
-package app
+package data
 
 import (
 	"bytes"
@@ -701,24 +701,7 @@ func loadNativePets(path string) (*nativePetExport, error) {
 	if err != nil {
 		return nil, err
 	}
-	if info, statErr := os.Stat(path); statErr == nil {
-		savePetCacheAsync(path, info.ModTime().UnixMilli(), info.Size(), raw)
-	}
 	return out, nil
-}
-
-// loadNativePetsWithCache 在源文件不可用时回退上次缓存的奇波快照，对齐 main 的 LoadCache 兜底。
-func loadNativePetsWithCache(path string) (*nativePetExport, error) {
-	out, err := loadNativePets(path)
-	if err == nil {
-		return out, nil
-	}
-	if cached, cacheErr := (PetLibrary{}).LoadCache(); cacheErr == nil && len(cached.Data) > 0 {
-		if parsed, parseErr := parseNativePetsRaw(cached.Data); parseErr == nil {
-			return parsed, nil
-		}
-	}
-	return nil, err
 }
 
 func loadNativeHomestead() (*nativeHomestead, error) {
