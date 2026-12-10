@@ -32,6 +32,9 @@ type ReleaseConfig struct {
 	DetailCollapsed   bool            `json:"detailCollapsed"`
 	DetailSections    map[string]bool `json:"detailSections"`
 	ShowEmptyPetSlots bool            `json:"showEmptyPetSlots"`
+	// CompactView 是「我的奇波」的 6×5 紧凑布局：卡片减半、隐藏等级行，
+	// 放生时一屏看完一间小屋的 30 只。
+	CompactView bool `json:"compactView"`
 
 	// LiveSync 是「实时」开关的持久化状态，和旧版的 localStorage 同位。
 	LiveSync bool `json:"liveSync"`

@@ -184,13 +184,27 @@ func (a *nativeApp) petOptionsCardsPage(query string, first bool) bool {
 	const title = "卡片显示"
 	const label = "跳过空白位"
 	const tip = "关闭后，单间小屋的卡片按原槽位排列，空格也会显示。"
+	const compactLabel = "紧凑视图"
+	const compactTip = "6×5 还原游戏小屋布局；卡片缩小并隐藏等级行，放生时一屏看完 30 只。详情仍在右侧打开。"
 	pageMatch := optMatch(query, title)
-	if !pageMatch && !optMatch(query, label, tip, "空格", "空位") {
+	if !pageMatch && !optMatch(query, label, tip, "空格", "空位") && !optMatch(query, compactLabel, compactTip, "6×5", "放生") {
 		return false
 	}
 
 	a.optPageHeader(title, first)
 	a.optCard([]petOptRow{{
+		label: compactLabel,
+		tip:   compactTip,
+		build: func(first bool) {
+			a.optRowFrame(first, compactLabel, func() {
+				a.optSwitchAction(a.releaseConfig.CompactView, func(on bool) {
+					cfg := a.releaseConfig
+					cfg.CompactView = on
+					a.savePetDisplaySettings(cfg)
+				}).Label("切换紧凑视图")
+			})
+		},
+	}, {
 		label: label,
 		tip:   tip,
 		build: func(first bool) {
@@ -203,6 +217,7 @@ func (a *nativeApp) petOptionsCardsPage(query string, first bool) bool {
 			})
 		},
 	}}, "", true, 0)
+	ui.Text(compactTip).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Margin(8, 0, 0, 0))
 	ui.Text(tip).Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Margin(8, 0, 0, 0))
 	return true
 }

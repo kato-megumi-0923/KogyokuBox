@@ -163,6 +163,18 @@ func petGridLayout(available float32) (int, float32) {
 	return cols, cardWidth
 }
 
+// petGridMetrics 返回当前密度下的列数、卡片宽高。紧凑视图固定 6 列，
+// 和游戏小屋 6×5 的摆法一致；普通视图继续按可用宽度自动排。
+func (a *nativeApp) petGridMetrics(available float32) (int, float32, float32) {
+	if a.releaseConfig.CompactView {
+		const cols = 6
+		width := (available - float32(cols-1)*petCardGap) / float32(cols)
+		return cols, width, petCardCompactHeight
+	}
+	cols, width := petGridLayout(available)
+	return cols, width, petCardHeight
+}
+
 func (a *nativeApp) petsGrid(pets []nativePet, available float32) {
 	if len(pets) == 0 {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(24, 0), s.Gap(6)).Children(func() {
@@ -171,13 +183,13 @@ func (a *nativeApp) petsGrid(pets []nativePet, available float32) {
 		})
 		return
 	}
-	cols, cardWidth := petGridLayout(available)
+	cols, cardWidth, cardHeight := a.petGridMetrics(available)
 	a.petsState.collection.topInset = 12
 	reveal := slices.IndexFunc(pets, func(pet nativePet) bool {
 		return a.petsState.revealGUID != "" && pet.GUID == a.petsState.revealGUID
 	})
-	list := a.petsState.collection.render(len(pets), petCardGap, petCardMinWidth, cardWidth, petCardHeight, available, cols, func(i int) {
-		a.petCard(&pets[i], cardWidth, petCardHeight, 0, true)
+	list := a.petsState.collection.render(len(pets), petCardGap, petCardMinWidth, cardWidth, cardHeight, available, cols, func(i int) {
+		a.petCard(&pets[i], cardWidth, cardHeight, 0, true)
 	})
 	if reveal >= 0 {
 		list.Keep(func() []int { return []int{reveal / cols} })
@@ -205,9 +217,10 @@ func (a *nativeApp) petsSidePane(selected *nativePet, width, maxHeight float32) 
 }
 
 const (
-	petCardMinWidth float32 = 146
-	petCardGap      float32 = 10
-	petCardHeight   float32 = 196
+	petCardMinWidth      float32 = 146
+	petCardGap           float32 = 10
+	petCardHeight        float32 = 196
+	petCardCompactHeight float32 = 104
 )
 
 func petHouseShortLabel(pet *nativePet) string {
@@ -226,6 +239,10 @@ func petHouseShortLabel(pet *nativePet) string {
 }
 
 func (a *nativeApp) petCard(pet *nativePet, width, height float32, slot int, matches bool) {
+	if a.releaseConfig.CompactView {
+		a.petCompactCard(pet, width, height, slot, matches)
+		return
+	}
 	selected := a.petsState.selected == pet.GUID
 	border := a.pal.line
 	bg := a.pal.paper
@@ -387,6 +404,154 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32, slot int, mat
 				for _, flag := range petFlags(pet) {
 					a.petFlagBadge(flag, flag == "星彩")
 				}
+			})
+		})
+	})
+	if slot > 0 {
+		label := fmt.Sprintf("%02d 号位 · %s", slot, pet.Name)
+		if !matches {
+			label += " · 未匹配"
+		}
+		b.Label(label)
+	}
+	if pet.GUID != "" {
+		b.OnClick(func() { a.pickPet(pet.GUID) })
+		a.revealPetCard(pet.GUID, b)
+	}
+}
+
+// petCompactCard 是 6×5 紧凑布局的横向密度卡：图标、名字、资质和评分保留，
+// 去掉普通卡里的「Lv. / No.」等级行，整卡高度约为普通卡的一半。
+func (a *nativeApp) petCompactCard(pet *nativePet, width, height float32, slot int, matches bool) {
+	selected := a.petsState.selected == pet.GUID
+	border := a.pal.line
+	bg := a.pal.paper
+	if selected {
+		border = a.pal.accent
+		bg = a.pal.accentSoft
+	}
+	item := a.catalogItemByID(fmt.Sprint(pet.PetID))
+	firstElement := ""
+	if item != nil && len(item.Facets["元素"]) > 0 {
+		firstElement = item.Facets["元素"][0]
+	}
+	tones := elementPalette(firstElement, a.dark)
+	portraitGlow := ui.RadialGradient{
+		Stops: []ui.GradientStop{
+			{Color: tones.tint, At: 0},
+			{Color: s.RGBA(tones.tint.R, tones.tint.G, tones.tint.B, 0), At: 0.78},
+		},
+		Center: ui.Point{X: 0.5, Y: 0.5},
+	}
+
+	verdict := a.releaseVerdicts[pet.GUID]
+	dimmed := !matches || (a.petsState.release != "" && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect"))
+	cardStyle := []s.Attr{
+		ui.Animate(cardHoverMotion),
+		s.Width(width), s.Height(height), s.Radius(11), s.Background(bg),
+		s.BorderWidth(1), s.BorderColor(border), s.Padding(6),
+		s.Align(s.Stretch), s.Justify(s.Start),
+		s.Hover(s.BorderColor(a.pal.muted), s.Translate(0, -1), s.Shadow(s.BoxShadow{Y: 5, Blur: 14, Color: s.RGBA(22, 22, 31, 0.07)})),
+	}
+	if dimmed {
+		cardStyle = append(cardStyle, s.Opacity(0.55))
+	}
+
+	assignLabel := ""
+	switch a.petAssignmentKind(*pet) {
+	case "ranch":
+		switch pet.RanchRole {
+		case "harvest":
+			assignLabel = "牧场采集"
+		case "product":
+			assignLabel = "牧场产出"
+		default:
+			assignLabel = "牧场"
+		}
+	case "home":
+		assignLabel = "劳作"
+	}
+	houseLabel := ""
+	if slot > 0 {
+		houseLabel = fmt.Sprintf("%02d", slot)
+	} else if a.petsState.box == "" {
+		houseLabel = petHouseShortLabel(pet)
+	}
+
+	b := ui.ButtonBase().Style(cardStyle...).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+			ui.Box().Style(s.Width(s.Fill), s.Height(54), s.Radius(7), s.Overflow(s.Clip), s.Position(s.Relative), ui.GradientFill(portraitGlow)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Height(54), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+					a.petArtElement(pet, 48, selected)
+				})
+				if houseLabel != "" {
+					ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Padding(1, 4), s.Radius(4), s.Background(a.pal.surface)).Children(func() {
+						ui.Text(houseLabel).Style(s.FontSize(9), s.TextColor(a.pal.muted), s.NoWrap(true))
+					})
+				}
+				if assignLabel != "" {
+					ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Right(0), s.Padding(1, 4), s.Radius(4), s.Background(s.Hex("#a8323c"))).Children(func() {
+						ui.Text(assignLabel).Style(s.FontSize(9), s.TextColor(s.Hex("#ffffff")), s.NoWrap(true))
+					})
+				}
+				if verdict.Tier == "safe_release" || verdict.Tier == "fodder_optional" {
+					badgeText := "可放生"
+					badgeBg := s.Hex("#e8f6ec")
+					badgeColor := s.Hex("#2c7a4b")
+					if a.dark {
+						badgeBg = s.Hex("#1e3327")
+						badgeColor = s.Hex("#8fd6aa")
+					}
+					if verdict.Tier == "fodder_optional" {
+						badgeText = "可选放"
+						badgeBg = s.Hex("#fdf1da")
+						badgeColor = s.Hex("#8a5a14")
+						if a.dark {
+							badgeBg = s.Hex("#3a2f1c")
+							badgeColor = s.Hex("#e9c07a")
+						}
+					}
+					posAttr := s.Top(0)
+					if houseLabel != "" {
+						posAttr = s.Bottom(0)
+					}
+					ui.Box().Style(s.Position(s.Absolute), posAttr, s.Left(0), s.Padding(1, 4), s.Radius(4), s.Background(badgeBg)).Children(func() {
+						ui.Text(badgeText).Style(s.FontSize(9), s.FontWeight(s.Bold), s.TextColor(badgeColor), s.NoWrap(true))
+					})
+				}
+			})
+			ui.Row().Style(s.Width(s.Fill), s.Gap(3), s.Align(s.Center)).Children(func() {
+				nameWidth := width - 18
+				if pet.IsLock {
+					nameWidth -= 13
+				}
+				ui.Text(pet.Name).Style(s.FontSize(12), s.FontWeight(s.Bold), s.MaxLines(1), s.MaxWidth(nameWidth), s.Ellipsis("…"))
+				if pet.IsLock {
+					ui.Icon(iconLock).Style(s.Width(10), s.Height(10), s.NoShrink(true), s.TextColor(a.pal.muted))
+				}
+			})
+			ui.Row().Style(s.Width(s.Fill), s.Gap(4), s.Align(s.Center)).Children(func() {
+				grade := petGradeLetter(pet.GradeRank)
+				if grade != "" {
+					letterBG := s.Hex("#e8efe4")
+					letterFG := s.Hex("#3c6a4f")
+					if a.dark {
+						letterBG = s.Hex("#28362c")
+						letterFG = s.Hex("#9cd0ad")
+					}
+					if grade == "S" || grade == "SS" || grade == "SSS" {
+						letterBG = s.Hex("#f8ecd0")
+						letterFG = s.Hex("#815414")
+						if a.dark {
+							letterBG = s.Hex("#3d311c")
+							letterFG = s.Hex("#f0c476")
+						}
+					}
+					ui.Box().Style(s.Padding(0, 3), s.Radius(3), s.Background(letterBG)).Children(func() {
+						ui.Text(grade).Style(s.FontSize(9), s.FontWeight(s.Bold), s.TextColor(letterFG), s.NoWrap(true))
+					})
+				}
+				ui.Text(a.fmtCount(pet.Grade)).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
 			})
 		})
 	})

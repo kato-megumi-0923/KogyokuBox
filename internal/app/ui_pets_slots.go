@@ -32,7 +32,7 @@ func (a *nativeApp) petSlotLayout(box petBoxInfo) ([]*nativePet, int) {
 }
 
 func (a *nativeApp) petSlotsGrid(slots []*nativePet, unresolved int, matches []nativePet, available float32) {
-	cols, width := petGridLayout(available)
+	cols, width, cardHeight := a.petGridMetrics(available)
 	matching := make(map[string]bool, len(matches))
 	for _, pet := range matches {
 		matching[pet.GUID] = true
@@ -46,13 +46,13 @@ func (a *nativeApp) petSlotsGrid(slots []*nativePet, unresolved int, matches []n
 		reveal := slices.IndexFunc(slots, func(pet *nativePet) bool {
 			return pet != nil && a.petsState.revealGUID != "" && pet.GUID == a.petsState.revealGUID
 		})
-		list := a.petsState.collection.render(len(slots), petCardGap, petCardMinWidth, width, petCardHeight, available, cols, func(index int) {
+		list := a.petsState.collection.render(len(slots), petCardGap, petCardMinWidth, width, cardHeight, available, cols, func(index int) {
 			pet := slots[index]
 			if pet == nil {
-				a.petVacantSlot(index+1, unresolved > 0, width, petCardHeight)
+				a.petVacantSlot(index+1, unresolved > 0, width, cardHeight)
 				return
 			}
-			a.petCard(pet, width, petCardHeight, index+1, matching[pet.GUID])
+			a.petCard(pet, width, cardHeight, index+1, matching[pet.GUID])
 		})
 		if reveal >= 0 {
 			list.Keep(func() []int { return []int{reveal / cols} })

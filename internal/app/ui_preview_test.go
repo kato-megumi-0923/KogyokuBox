@@ -67,6 +67,9 @@ func TestPreview(t *testing.T) {
 		app.petsState.boxReady = true
 		tt.Frame()
 	case "pets-cards-with-empty", "pets-cards-with-empty-compact":
+		if name == "pets-cards-with-empty-compact" {
+			app.releaseConfig.CompactView = true
+		}
 		boxes := app.petBoxInfos()
 		if len(boxes) == 0 {
 			t.Fatal("need a house to preview")
