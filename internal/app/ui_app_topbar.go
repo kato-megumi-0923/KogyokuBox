@@ -1,0 +1,259 @@
+package app
+
+import (
+	"math"
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+func (a *nativeApp) topBar() {
+	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 26), s.Gap(18), s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
+		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+			if bmp := a.iconBitmap(a.currentIconVariant(), 64); bmp != nil {
+				ui.Image(bmp).Fit(ui.Contain).Style(s.Width(28), s.Height(28), s.Radius(7), s.NoShrink(true))
+			}
+			ui.Text("小玉工具箱").Style(s.FontSize(14), s.FontWeight(s.Bold))
+			ui.Text(a.build.Display).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+		})
+		ui.Row().Style(s.Background(a.pal.surface), s.Radius(14), s.Padding(3), s.Gap(3), s.Align(s.Center)).Children(func() {
+			a.topTab("我的奇波", nativePagePets)
+			a.topTab("图鉴", nativePageCatalog)
+			a.topTab("烹饪", nativePageHome)
+			a.topTab("加工", nativePageCraft)
+			a.topTab("仓库", nativePageStorage)
+		})
+		ui.Box().Style(s.Grow(1))
+		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
+			a.refreshButton()
+			a.pinButton()
+			a.settingsAnchor = a.settingsButton()
+			ui.Box().Style(s.Width(1), s.Height(22), s.Background(a.pal.line), s.Margin(6, 8, 6, 4))
+			a.iconButton(iconMinimize, "最小化", false, func() {
+				if a.win != nil {
+					a.win.Minimize()
+				}
+			})
+			maxIcon, maxLabel := iconMaximize, "最大化"
+			if a.win != nil && a.win.IsMaximized() {
+				maxIcon, maxLabel = iconRestore, "还原"
+			}
+			a.iconButton(maxIcon, maxLabel, false, func() {
+				if a.win != nil {
+					a.win.ToggleMaximize()
+					a.invalidate()
+				}
+			})
+			a.iconButton(iconClose, "关闭", false, func() {
+				if a.win != nil {
+					a.win.Close()
+				}
+			})
+		})
+	})
+}
+
+func (a *nativeApp) topTab(label string, page nativePage) {
+	selected := a.page.Get() == page
+	text := a.pal.muted
+	textAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(2), s.FontSize(13)}
+	if selected {
+		text = a.pal.accent
+		textAttrs = append(textAttrs, s.FontWeight(s.Bold))
+	}
+	textAttrs = append(textAttrs, s.TextColor(text))
+	style := []s.Attr{s.Position(s.Relative), s.Padding(7, 13), s.Radius(9), s.Background(s.Transparent)}
+	if selected {
+		style = append(style, s.ZIndex(1))
+	} else {
+		style = append(style, s.Hover(s.Background(s.RGBA(128, 128, 128, 0.08)), s.TextColor(a.pal.ink)))
+	}
+	// 分段导航按钮本身不做按压缩放（对齐 Apple 分段控件），避免按压瞬间带着药丸一起缩放抖动。
+	b := ui.ButtonBase().Style(style...).Children(func() {
+		if selected {
+			a.selectionPill("top-nav", 9, a.pal.paper, selectionPillMotion, s.ZIndex(0), s.Shadow(pillIndicatorShadow))
+		}
+		ui.Text(label).Style(textAttrs...)
+	})
+	b.OnClick(func() {
+		a.setPage(page)
+	})
+}
+
+func nativePageKey(page nativePage) string {
+	switch page {
+	case nativePagePets:
+		return "pets"
+	case nativePageCatalog:
+		return "catalog"
+	case nativePageHome:
+		return "home"
+	case nativePageCraft:
+		return "craft"
+	case nativePageStorage:
+		return "storage"
+	}
+	return ""
+}
+
+func parseNativePageKey(name string) (nativePage, bool) {
+	switch name {
+	case "pets":
+		return nativePagePets, true
+	case "catalog":
+		return nativePageCatalog, true
+	case "home":
+		return nativePageHome, true
+	case "craft":
+		return nativePageCraft, true
+	case "storage":
+		return nativePageStorage, true
+	}
+	return nativePagePets, false
+}
+
+const (
+	// 涟漪一圈 1.4s；加载至少转满一圈。
+	refreshRippleCycle = 1.4
+	refreshSpinMinimum = 1400 * time.Millisecond
+	// 结束后定格停留时间，再淡回箭头。
+	refreshHoldSuccess = 1000 * time.Millisecond
+	refreshHoldError   = 1400 * time.Millisecond
+	refreshRingSize    = 22.0
+	refreshRingStroke  = 2.5
+)
+
+// refreshButton 是右上角的通用刷新：空闲箭头，加载涟漪，结束定格对勾或叉。
+func (a *nativeApp) refreshButton() {
+	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
+		ui.Box().Style(s.Width(36), s.Height(36), s.Position(s.Relative)).Children(func() {
+			fade := a.refreshFade
+			if fade < 1 {
+				ui.Icon(iconRefresh).Style(
+					s.Position(s.Absolute), s.Left(9.5), s.Top(9.5),
+					s.Width(17), s.Height(17), s.TextColor(a.pal.muted), s.Opacity(1-fade))
+			}
+			if fade > 0 {
+				a.refreshIndicator(fade)
+			}
+		})
+	})
+	b.Label("刷新数据")
+	b.OnClick(a.refreshData)
+}
+
+// refreshIndicator 按状态画涟漪、定格圆环与对勾/叉。
+func (a *nativeApp) refreshIndicator(fade float32) {
+	rose := s.Hex("#f43f5e")
+	red := s.Hex("#ef4444")
+	const center = 18.0
+	t := a.refreshT
+	switch a.refreshPhase {
+	case "loading":
+		for i := 0; i < 2; i++ {
+			p := math.Mod(float64(t)/refreshRippleCycle+float64(i)*0.5, 1)
+			scale := 0.12 + 0.88*float64(cubicY(float32(p), 0, 0.2, 0.8, 1))
+			size := refreshRingSize * scale
+			ui.Box().Style(
+				s.Position(s.Absolute),
+				s.Left(float32(center-size/2)), s.Top(float32(center-size/2)),
+				s.Width(float32(size)), s.Height(float32(size)), s.Radius(999),
+				s.BorderWidth(refreshRingStroke), s.BorderColor(rose),
+				s.Opacity(fade*float32(1-p)),
+			)
+		}
+	case "success", "error":
+		color := rose
+		if a.refreshPhase == "error" {
+			color = red
+		}
+		// 圆环弹性放大：0.65 → 1，0.5s，带回弹。
+		ringScale := 0.65 + 0.35*cubicY(minF32(t/0.5, 1), 0.34, 1, 0.56, 1)
+		size := refreshRingSize * float64(ringScale)
+		dx := float32(0)
+		if a.refreshPhase == "error" {
+			dx = refreshShake(t)
+		}
+		ui.Box().Style(
+			s.Position(s.Absolute),
+			s.Left(float32(center-size/2)+dx), s.Top(float32(center-size/2)),
+			s.Width(float32(size)), s.Height(float32(size)), s.Radius(999),
+			s.BorderWidth(refreshRingStroke), s.BorderColor(color), s.Opacity(fade),
+		)
+		// 对勾/叉弹入：0.12s 后开始，0.3s 到 1。
+		glyph := iconCheck
+		if a.refreshPhase == "error" {
+			glyph = iconCross
+		}
+		if pop := cubicY(minF32((t-0.12)/0.3, 1), 0.34, 1.2, 0.64, 1); t > 0.12 && pop > 0 {
+			ui.Icon(glyph).Style(
+				s.Position(s.Absolute), s.Left(center-7+dx), s.Top(center-7),
+				s.Width(14), s.Height(14), s.TextColor(color),
+				s.Opacity(fade*pop), s.Scale(0.6+0.4*pop))
+		}
+	}
+}
+
+// refreshShake 复刻 0.42s 的横向抖动，0.1s 后开始。
+func refreshShake(t float32) float32 {
+	u := (t - 0.1) / 0.42
+	if u < 0 || u > 1 {
+		return 0
+	}
+	switch {
+	case u < 0.2:
+		return -4 * (u / 0.2)
+	case u < 0.4:
+		return -4 + 8*((u-0.2)/0.2)
+	case u < 0.6:
+		return 4 - 7*((u-0.4)/0.2)
+	case u < 0.8:
+		return -3 + 5*((u-0.6)/0.2)
+	}
+	return 2 - 2*((u-0.8)/0.2)
+}
+
+func minF32(v, limit float32) float32 {
+	if v < 0 {
+		return 0
+	}
+	if v > limit {
+		return limit
+	}
+	return v
+}
+
+// cubicY 求 cubic-bezier(x1,y1,x2,y2) 在 x 处的 y；y 可超过 1（回弹用）。
+func cubicY(x, x1, y1, x2, y2 float32) float32 {
+	curve := func(t, c1, c2 float32) float32 {
+		u := 1 - t
+		return 3*u*u*t*c1 + 3*u*t*t*c2 + t*t*t
+	}
+	slope := func(t, c1, c2 float32) float32 {
+		u := 1 - t
+		return 3*u*u*c1 + 6*u*t*(c2-c1) + 3*t*t*(1-c2)
+	}
+	t := x
+	for i := 0; i < 8; i++ {
+		d := slope(t, x1, x2)
+		if d == 0 {
+			break
+		}
+		t -= (curve(t, x1, x2) - x) / d
+		t = clampSpinner(t)
+	}
+	return curve(t, y1, y2)
+}
+
+func clampSpinner(v float32) float32 {
+	if v < 0 {
+		return 0
+	}
+	if v > 1 {
+		return 1
+	}
+	return v
+}
+
+// refreshData 按当前数据源刷新：插件启用时走游戏采集，否则重读本地 JSON。
