@@ -238,6 +238,24 @@ func petHouseShortLabel(pet *nativePet) string {
 	return name
 }
 
+// petPortraitGlow 用元素色做头像底光；被筛选掉的卡片连底光一起去色，
+// 不然黑白图标压在一圈暖色光晕上，看上去还是彩色的。
+func (a *nativeApp) petPortraitGlow(tint s.Color, matches bool) ui.RadialGradient {
+	if !matches {
+		tint = s.Hex("#e6e6e6")
+		if a.dark {
+			tint = s.Hex("#2d2d2d")
+		}
+	}
+	return ui.RadialGradient{
+		Stops: []ui.GradientStop{
+			{Color: tint, At: 0},
+			{Color: s.RGBA(tint.R, tint.G, tint.B, 0), At: 0.78},
+		},
+		Center: ui.Point{X: 0.5, Y: 0.5},
+	}
+}
+
 func (a *nativeApp) petCard(pet *nativePet, width, height float32, slot int, matches bool) {
 	if a.releaseConfig.CompactView {
 		a.petCompactCard(pet, width, height, slot, matches)
@@ -256,13 +274,7 @@ func (a *nativeApp) petCard(pet *nativePet, width, height float32, slot int, mat
 		firstElement = item.Facets["元素"][0]
 	}
 	tones := elementPalette(firstElement, a.dark)
-	portraitGlow := ui.RadialGradient{
-		Stops: []ui.GradientStop{
-			{Color: tones.tint, At: 0},
-			{Color: s.RGBA(tones.tint.R, tones.tint.G, tones.tint.B, 0), At: 0.78},
-		},
-		Center: ui.Point{X: 0.5, Y: 0.5},
-	}
+	portraitGlow := a.petPortraitGlow(tones.tint, matches)
 
 	verdict := a.releaseVerdicts[pet.GUID]
 	protected := a.petReleaseActive() && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect")
@@ -436,13 +448,7 @@ func (a *nativeApp) petCompactCard(pet *nativePet, width, height float32, slot i
 		firstElement = item.Facets["元素"][0]
 	}
 	tones := elementPalette(firstElement, a.dark)
-	portraitGlow := ui.RadialGradient{
-		Stops: []ui.GradientStop{
-			{Color: tones.tint, At: 0},
-			{Color: s.RGBA(tones.tint.R, tones.tint.G, tones.tint.B, 0), At: 0.78},
-		},
-		Center: ui.Point{X: 0.5, Y: 0.5},
-	}
+	portraitGlow := a.petPortraitGlow(tones.tint, matches)
 
 	verdict := a.releaseVerdicts[pet.GUID]
 	protected := a.petReleaseActive() && (verdict.Tier == "hard_protect" || verdict.Tier == "value_protect")
