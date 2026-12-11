@@ -1,111 +1,108 @@
-# KogyokuBox (小玉工具箱)
+# 小玉工具箱（KogyokuBox）
 
-**English** | [简体中文](README.zh-CN.md)
+《蓝色星原：旅谣》Windows 轻量桌面工具箱：把**我的奇波**、**我的角色**、**全量图鉴**、**烹饪收益**、**加工配方**与**物品仓库**整合在一个界面里，开箱即用。
 
-A lightweight Windows desktop companion for *Azur Promilia* (*蓝色星原：旅谣*) that brings **My Kibos**, **My Characters**, **Full Codex**, **Cooking Profit**, **Crafting Recipes**, and **Inventory** together in one native app.
-
-- **Download**: [GitHub Releases](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)
-- **Companion Plugin**: [KogyokuBox-Plugin](https://github.com/kato-megumi-0923/KogyokuBox-Plugin)
-- **Platform**: Windows 10 / 11 (64-bit)
+- **下载页面**：[GitHub Releases](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)
+- **运行环境**：Windows 10 / 11（64 位）
 
 ---
 
-## Download & Launch
+## 下载与启动
 
-1. Download the latest `KogyokuBox.exe` from [GitHub Releases](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest).
-2. Double-click to run — no WebView2 or external browser runtime required.
-3. On first launch, your settings and local cache are stored under `%LOCALAPPDATA%\KogyokuBox` without modifying any original game save files.
+1. 前往 [GitHub Releases](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest) 下载最新版 `KogyokuBox.exe`。
+2. 双击即可运行，无需安装浏览器运行库或额外依赖。
+3. 首次启动会在 `%LOCALAPPDATA%\KogyokuBox` 下保存你的设置与本地缓存，不会修改原有游戏存档。
 
 ---
 
-## Key Features
+## 核心功能
 
-| Page | What You Can Do |
+| 页面 | 你能用它做什么 |
 | --- | --- |
-| **My Kibos (我的奇波)** | Browse Kibos by cabin with **Cabin Overview & Switching**; inspect 6-stat IVs, skills, traits, talents, and evolution paths; search by **Species / Name / ID / Trait** with multi-filter support; includes **Release Helper** (protection rules, exempt cabins, species whitelist) and **Star-Link Missing Tracker**. |
-| **My Characters (我的角色)** | Browse All / Owned / Unowned characters (auto-synced when the plugin is enabled), with full character splash backgrounds, 4-piece gear recommendations, gold-tier drop rates, and drop pool details. |
-| **Codex (图鉴)** | Includes **Kibo List**, **Elemental Counters**, and **Homestead Setup**. Supports card/list views and multi-criteria filters; open any entry for evolution lines, tier ratings, team comps, external links, and full-size capture location maps. |
-| **Cooking (烹饪)** | Calculates dish profits using your field count, Kibo tech, market trends, and current inventory; lists recipes, crafting value-add, missing materials (with one-click jump to craft/source), and recommended production plans. |
-| **Crafting (加工)** | Browse craftable items by facility, automatically split into "Craftable Now" and "Missing Materials", with quick jumps between upstream and downstream recipes. |
-| **Inventory (仓库)** | Summarizes bag items, total counts, usage categories, and Star-Link cards in both card and list views. |
+| **我的奇波** | 按小屋浏览奇波个体，支持**小屋总览与切换**；查看六维资质、技能、词条、天赋与进化路线；支持按**种族 / 名称 / 编号 / 词条**搜索与多维筛选；内置**放生助手**（自定义保护规则、免检小屋、物种白名单）和**星结补漏**统计。 |
+| **我的角色** | 按「全部 / 我的角色 / 未拥有」浏览角色（接入插件后自动同步已拥有角色），展示角色立绘背景，并在右侧给出四件套配装推荐、金色品质概率与掉落池说明。 |
+| **图鉴** | 包含**奇波一览**、**属性克制**与**家园配置**三个子页。支持卡片 / 列表双视图与多条件筛选；点开详情可查看进化路线、强度评级、适配队伍、资料外链以及带大图预览的捕捉点位。 |
+| **烹饪** | 结合田地数量、奇波科技、行情与当前库存自动计算料理收益，列出配方、加工增值与缺料清单（支持一键跳转对应材料或加工项），并生成推荐排产。 |
+| **加工** | 按设施分类浏览加工产物，自动区分「现在能搓」与「缺料」，支持上下游配方快速跳转。 |
+| **仓库** | 汇总背包物品、总件数、用途分类与星结卡，支持卡片 / 列表视图查看库存明细。 |
 
 ---
 
-## Two Ways to Sync Game Data
+## 获取游戏数据的两种方式
 
-### Option 1: In-Game Plugin Live Sync (Recommended)
+### 方式一：游戏内插件实时同步（推荐）
 
-With the companion plugin enabled, KogyokuBox syncs your **Kibos, owned characters, inventory, equipment, and fruit trees** in real time once you enter the game world, along with optional utility mods such as the long-range radar:
+开启插件后，可在进入游戏大世界时实时同步**奇波、已拥有角色、背包物品、装备、果树**等完整数据，同时还提供超视距雷达等可选辅助模组：
 
-1. Click the **Gear icon (Settings) → Plugins (Experimental)** in the top-right corner.
-2. Click to download and install the plugin (or use **Local Import** with a `.zip` package if GitHub is slow).
-3. Select your game installation folder, turn on the plugin master switch, and toggle the mods you want.
-4. Launch the game and enter the open world; KogyokuBox connects automatically. Click Refresh in the top bar or wait for auto-sync.
+1. 点击小玉右上角 **齿轮（设置） → 插件（实验性）**。
+2. 点击下载并安装插件（国内网络直连较慢时，也可手动下载插件 `.zip` 包后在同页面选择**本地导入**）。
+3. 选择你的游戏安装目录，开启插件总开关并按需勾选模组。
+4. 启动游戏并进入大世界，小玉会自动连接采集桥；之后在游戏内点顶栏刷新按钮或等待自动同步即可。
 
 > [!TIP]
-> Both **CN** and **JP** clients are supported. KogyokuBox automatically detects the client directory and installs the matching loader file without manual DLL renaming, and maps JP skill/item descriptions into Chinese.
+> 支持**国服**与**日服**客户端，插件安装时会自动识别目录并适配对应文件，无需手动改名 DLL；日服的技能与物品说明也会自动映射为中文显示。
 
-### Option 2: Offline `data.json` Import
+### 方式二：离线导入 `data.json`
 
-If you prefer offline usage without the plugin:
+如果你只想离线查看或暂时不启用插件：
 
-1. Open **Settings → Data & Sync**.
-2. Click **Re-detect** to locate `data.json` exported by `home.inventory`, or click **Choose File…** manually.
-3. Enable **Live Sync** to auto-refresh whenever the file updates.
+1. 打开 **设置 → 数据与同步**。
+2. 点击 **重新检测** 自动识别本机 `home.inventory` 导出的 `data.json`，或点击 **选择文件…** 手动指定。
+3. 开启 **实时同步** 后，文件更新时工具箱会自动刷新。
 
-> Even without any imported data, **Codex**, **Cooking**, and **Crafting** calculators remain fully usable offline.
-
----
-
-## Customization & Settings
-
-Click the top-right gear icon to open Settings (supports instant cross-category search):
-
-- **Appearance**: Switch between **System / Light / Dark** themes, **HD / Pixel** Kibo icons, and three fox app icons.
-- **My Kibos / Release Helper**: Toggle empty slot display, customize detail card fields, and configure release protection rules.
-- **Always on Top**: Click the pin icon in the top bar to keep KogyokuBox above your game window.
-- **Mirrors & Updates**: Built-in GitHub mirror acceleration (configurable in **Settings → About & Updates**) with local SHA-256 verification and automatic replacement on next launch.
+> 不导入任何数据时，**图鉴**、**烹饪**、**加工**等基础计算与查询功能依然可以正常离线使用。
 
 ---
 
-## FAQ
+## 个性化与实用设置
+
+点击右上角齿轮进入设置面板，支持直接搜索设置项：
+
+- **外观**：切换**跟随系统 / 浅色 / 深色**主题，支持**高清 / 像素**风格奇波图标，以及三套狐狸程序图标（青华幼狐 / 绮华灵狐 / 梦华九尾）。
+- **我的奇波 / 放生助手**：可切换是否显示空槽位，自定义详情展示项，配置放生保护规则避免误放生。
+- **窗口置顶**：点击顶栏图钉图标可将工具箱固定在游戏窗口上方，方便边玩边查。
+- **网络镜像与更新**：内置 GitHub 镜像加速，可在 **设置 → 关于与更新** 中切换线路并一键检查更新；安装包下载完成后会在本地校验哈希并在下次启动时自动完成替换。
+
+---
+
+## 常见问题
 
 <details>
-<summary>1. What if GitHub downloads or updates are slow or fail?</summary>
+<summary>1. 国内下载更新或插件很慢、失败怎么办？</summary>
 
-- Go to **Settings → About & Updates** and enable or switch the built-in GitHub mirror.
-- For the plugin, you can also download the `.zip` archive separately and use **Local Import** under **Settings → Plugins (Experimental)**.
+- 前往 **设置 → 关于与更新**，切换或启用内置的 GitHub 镜像加速后再试。
+- 插件安装包也可以直接通过浏览器或网盘获取 `.zip` 文件后，在 **设置 → 插件（实验性）** 中使用本地导入安装，效果与在线安装完全一致。
 
 </details>
 
 <details>
-<summary>2. "My Characters" still shows Unowned, or plugin connection fails?</summary>
+<summary>2. 启动游戏后「我的角色」仍显示未拥有，或提示连接失败？</summary>
 
-- Character ownership is synced in real time via the in-game plugin (all characters default to Unowned when the plugin is off).
-- Please check: **1)** The plugin master switch and `kogyoku.petbridge` are enabled; **2)** The game folder in plugin settings matches the client you are running; **3)** Your character has entered the open world (data cannot be collected on the login screen or during loading transitions).
-
-</details>
-
-<details>
-<summary>3. How do I cleanly uninstall the plugin?</summary>
-
-- Disable or uninstall it directly from **Settings → Plugins (Experimental)**. KogyokuBox automatically restores your game directory and removes any injected loader files.
+- 「我的角色」的拥有状态依赖游戏内插件实时采集（不启用插件时默认显示未拥有）。
+- 请确认：**① 插件总开关与 `kogyoku.petbridge` 模组已开启**；**② 插件设置里的游戏目录指向当前正在运行的客户端**；**③ 游戏角色已正式进入大世界**（停留在登录界面或切场景加载中时无法采集）。
 
 </details>
 
 <details>
-<summary>4. Is it safe? Does it upload my save or account data?</summary>
+<summary>3. 不想要插件了，怎么干净卸载？</summary>
 
-- Yes, it is completely local. No login is required and no save or character data is ever uploaded; all settings, caches, and snapshots stay on your PC under `%LOCALAPPDATA%\KogyokuBox`.
+- 在 **设置 → 插件（实验性）** 中直接停用或卸载插件，工具箱会自动清理并还原写入游戏目录的文件，不会破坏原有客户端。
+
+</details>
+
+<details>
+<summary>4. 软件安全吗？会上传我的存档或账号信息吗？</summary>
+
+- 不会。工具箱不需要登录，也不会上传任何本地存档或角色数据；所有配置、缓存与快照均只保存在你的电脑本地（`%LOCALAPPDATA%\KogyokuBox`）。
 
 </details>
 
 ---
 
-## Data Sources & Credits
+## 数据来源与致谢
 
-- **Codex, Illustrations & Market Data**: [Promilia Wiki](https://promilia.wiki/pet)
-- **Evolution Paths & Map Locations**: [BWiki Azur Promilia](https://wiki.biligame.com/ap/)
-- **Desktop UI Framework**: [MyGo](https://github.com/egoist/mygo)
+- **奇波图鉴、插画与行情参考**：[星原档案室](https://promilia.wiki/pet)
+- **进化路线与点位资料**：[BWiki 蓝色星原](https://wiki.biligame.com/ap/)
+- **桌面界面框架**：[MyGo](https://github.com/egoist/mygo)
 
-> All in-game assets and data belong to the respective rights holders of *Azur Promilia*.
+> 游戏内素材与数据版权均归《蓝色星原：旅谣》权利方所有。
