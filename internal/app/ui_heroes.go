@@ -35,6 +35,15 @@ func (a *nativeApp) heroSelectedSignal() *ui.Signal[string] {
 	return a.heroesState.selectedSig
 }
 
+func (a *nativeApp) selectHero(id string) {
+	if a.heroesState.selected == id {
+		return
+	}
+	a.heroesState.selected = id
+	a.heroesState.tip = ""
+	a.heroSelectedSignal().Set(id)
+}
+
 type heroRow struct {
 	hero        data.HeroEquip
 	owned       bool
@@ -209,39 +218,34 @@ func (a *nativeApp) heroBackdrop(host *ui.Context, rows []heroRow) {
 		s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
 		s.Width(s.Fill), s.Overflow(s.Clip),
 	).Children(func() {
-		ui.Box().Style(
-			s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
-			s.Overflow(s.Clip),
-		).Children(func() {
-			ui.DynamicOn(selectedSig.Get, func(sel string) {
-				id := rowIDs[sel]
-				if id == 0 {
-					return
-				}
-				bmp := a.assets.fullBitmap(fmt.Sprintf("portraits/%d.webp", id))
-				if bmp == nil {
-					return
-				}
-				imgW, imgH := bmp.Size()
-				ui.Box().Style(
-					s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
-					s.Overflow(s.Clip),
-					ui.Animate(heroBackdropMotion),
-					s.Enter(s.Opacity(0), s.TranslatePercent(3.5, 0), s.Scale(1.04)),
-					s.Exit(s.Opacity(0), s.TranslatePercent(-2.5, 0)),
-				).Children(func() {
-					ui.Image(bmp).Fit(ui.Cover).Style(
-						s.Position(s.Absolute),
-						s.Dynamic(func() s.Attr {
-							sz := host.Size().Get()
-							if sz.Width <= 0 || sz.Height <= 0 {
-								return s.Of(s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
-							}
-							left, top, dw, dh := heroBackdropRect(sz.Width, sz.Height, imgW, imgH)
-							return s.Of(s.Left(left), s.Top(top), s.Width(dw), s.Height(dh))
-						}),
-					)
-				})
+		ui.DynamicOn(selectedSig.Get, func(sel string) {
+			id := rowIDs[sel]
+			if id == 0 {
+				return
+			}
+			bmp := a.assets.fullBitmap(fmt.Sprintf("portraits/%d.webp", id))
+			if bmp == nil {
+				return
+			}
+			imgW, imgH := bmp.Size()
+			ui.Box().Style(
+				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+				s.Overflow(s.Clip),
+				ui.Animate(heroBackdropMotion),
+				s.Enter(s.Opacity(0), s.TranslatePercent(3.5, 0), s.Scale(1.04)),
+				s.Exit(s.Opacity(0), s.TranslatePercent(-2.5, 0)),
+			).Children(func() {
+				ui.Image(bmp).Style(
+					s.Position(s.Absolute),
+					s.Dynamic(func() s.Attr {
+						sz := host.Size().Get()
+						if sz.Width <= 0 || sz.Height <= 0 {
+							return s.Of(s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
+						}
+						left, top, dw, dh := heroBackdropRect(sz.Width, sz.Height, imgW, imgH)
+						return s.Of(s.Left(left), s.Top(top), s.Width(dw), s.Height(dh))
+					}),
+				)
 			})
 		})
 		// 一层薄纱把画面压柔，上面的半透明卡片才压得住字。
@@ -362,11 +366,7 @@ func (a *nativeApp) heroCard(r heroRow) {
 		})
 	})
 	motion.OnClick(func() {
-		if a.heroesState.selected != heroID {
-			a.heroesState.selected = heroID
-			a.heroesState.tip = ""
-			selectedSig.Set(heroID)
-		}
+		a.selectHero(heroID)
 	})
 }
 
