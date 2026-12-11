@@ -6,9 +6,14 @@ $keepReleases = 2
 
 function Invoke-ReleaseCommand {
     param([string]$Command, [string[]]$CommandArguments)
+    # git 会把进度写到 stderr；在 Stop 模式下会被当成异常，这里临时放宽，只认退出码。
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     & $Command @CommandArguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "$Command $($CommandArguments -join ' ') 失败（退出码 $LASTEXITCODE）。"
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $previous
+    if ($code -ne 0) {
+        throw "$Command $($CommandArguments -join ' ') 失败（退出码 $code）。"
     }
 }
 
