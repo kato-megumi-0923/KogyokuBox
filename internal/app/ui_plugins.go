@@ -395,17 +395,71 @@ func (a *nativeApp) setPetPluginModEnabled(digest, id string, on bool) {
 		return
 	}
 	path := filepath.Join(dir, "runtime", "enabled.ini")
+	wasFailed := on && a.pluginRuntimeInfo(digest).Mods[id].State == "failed"
+
 	states := readEnabledMods(path)
 	if states == nil {
 		states = map[string]bool{}
 	}
-	states[id] = on
+	// 若宿主中该模组处于 failed 状态，必须先写 0 再写 1 才能触发宿主重新加载。
+	states[id] = on && !wasFailed
 	// 未出现过的模组保持默认开，显式写全，避免宿主回落到 mod.ini。
 	for _, mod := range a.pluginModsCache {
 		if _, ok := states[mod.ID]; !ok {
 			states[mod.ID] = mod.Enabled
 		}
 	}
+	if err := writeEnabledMods(path, states); err != nil {
+		a.petPluginMessage = "写入模组开关失败：" + err.Error()
+		a.invalidate()
+		return
+	}
+	a.pluginModsReady = false
+	a.loadPetPluginMods(digest)
+	if a.pluginModPending == nil {
+		a.pluginModPending = map[string]pluginModIntent{}
+	}
+	hold := 900 * time.Millisecond
+	if wasFailed {
+		hold = 1800 * time.Millisecond
+		a.petPluginMessage = id + " 正在从失败状态重启，约 1.2 秒内生效。"
+		go func() {
+			time.Sleep(650 * time.Millisecond)
+			next := readEnabledMods(path)
+			if next == nil {
+				next = map[string]bool{}
+			}
+			next[id] = true
+			writeErr := writeEnabledMods(path, next)
+			if a.win == nil {
+				return
+			}
+			a.win.Update(func() {
+				if writeErr != nil {
+					a.petPluginMessage = "重启模组失败：" + writeErr.Error()
+				} else {
+					a.pluginModsReady = false
+					a.pluginRuntimeAt = time.Time{}
+					a.loadPetPluginMods(digest)
+				}
+				a.invalidate()
+			})
+		}()
+	} else {
+		label := "已关闭"
+		if on {
+			label = "已启用"
+		}
+		// 运行时每 0.5 秒重读 enabled.ini 并做差量启停，不用重启游戏。
+		a.petPluginMessage = id + " " + label + "，约 0.5 秒内生效。"
+	}
+	a.pluginModPending[digest+"|"+id] = pluginModIntent{on: on, until: time.Now().Add(hold)}
+	// 这里不整页重建：开关的滑动动画正靠组件自己的帧循环推进，重建会打断它；
+	// 状态文案由 Signal 立即更新，随后 refreshPluginRuntimeSoon 再校正一次。
+	a.refreshPluginRuntimeSoon()
+}
+
+func writeEnabledMods(path string, states map[string]bool) error {
 	var ids []string
 	for key := range states {
 		ids = append(ids, key)
@@ -420,26 +474,7 @@ func (a *nativeApp) setPetPluginModEnabled(digest, id string, on bool) {
 		}
 		b.WriteString(key + "=" + value + "\r\n")
 	}
-	if err := os.WriteFile(path, []byte(b.String()), 0600); err != nil {
-		a.petPluginMessage = "写入模组开关失败：" + err.Error()
-		a.invalidate()
-		return
-	}
-	a.pluginModsReady = false
-	a.loadPetPluginMods(digest)
-	if a.pluginModPending == nil {
-		a.pluginModPending = map[string]pluginModIntent{}
-	}
-	a.pluginModPending[digest+"|"+id] = pluginModIntent{on: on, until: time.Now().Add(900 * time.Millisecond)}
-	label := "已关闭"
-	if on {
-		label = "已启用"
-	}
-	// 运行时每 0.5 秒重读 enabled.ini 并做差量启停，不用重启游戏。
-	a.petPluginMessage = id + " " + label + "，约 0.5 秒内生效。"
-	// 这里不整页重建：开关的滑动动画正靠组件自己的帧循环推进，重建会打断它；
-	// 状态文案由 Signal 立即更新，随后 refreshPluginRuntimeSoon 再校正一次。
-	a.refreshPluginRuntimeSoon()
+	return os.WriteFile(path, []byte(b.String()), 0600)
 }
 
 // readEnabledMods 解析 [mods] 段，没有文件时返回 nil。
