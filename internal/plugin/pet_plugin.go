@@ -25,6 +25,7 @@ import (
 
 	"kogyokubox/internal/config"
 	"kogyokubox/internal/data"
+	"kogyokubox/internal/netproxy"
 )
 
 // release.json 走 releases/latest/download，302 到 CDN，不占 api.github.com 的配额。
@@ -194,19 +195,35 @@ func readPetPluginBytes(r io.Reader, limit int64) ([]byte, error) {
 }
 
 func fetchPetPluginBytes(client *http.Client, location string, limit int64) ([]byte, error) {
+	return fetchPetPluginBytesWithValidate(client, location, limit, nil)
+}
+
+func fetchPetPluginBytesWithValidate(client *http.Client, location string, limit int64, validate func([]byte) error) ([]byte, error) {
 	addr, err := url.Parse(location)
 	if err != nil || addr.Scheme != "https" || addr.Host == "" || addr.User != nil {
 		return nil, fmt.Errorf("插件下载地址无效")
 	}
-	response, err := client.Get(location)
+	var result []byte
+	err = netproxy.FetchWithMirror(client, location, nil, func(response *http.Response, _ string) error {
+		if response.StatusCode != http.StatusOK || response.Request.URL.Scheme != "https" {
+			return fmt.Errorf("无法下载插件（HTTP %d）", response.StatusCode)
+		}
+		raw, readErr := readPetPluginBytes(response.Body, limit)
+		if readErr != nil {
+			return fmt.Errorf("下载失败：%w", readErr)
+		}
+		if validate != nil {
+			if valErr := validate(raw); valErr != nil {
+				return valErr
+			}
+		}
+		result = raw
+		return nil
+	})
 	if err != nil {
-		return nil, fmt.Errorf("下载失败：%w", err)
+		return nil, err
 	}
-	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK || response.Request.URL.Scheme != "https" {
-		return nil, fmt.Errorf("无法下载插件（HTTP %d）", response.StatusCode)
-	}
-	return readPetPluginBytes(response.Body, limit)
+	return result, nil
 }
 
 func withCacheBust(raw string) string {
@@ -221,27 +238,33 @@ func withCacheBust(raw string) string {
 }
 
 func DownloadPetPlugin(client *http.Client, releaseURL, root string) (string, error) {
-	// releases/latest/download 走 CDN，刚发完版会短暂命旧缓存；带一个时间戳绕开。
-	raw, err := fetchPetPluginBytes(client, withCacheBust(releaseURL), 32<<10)
+	// releases/latest/download 走 CDN，刚发完版会短暂命中旧缓存；带一个时间戳绕开。
+	var release PetPluginRelease
+	_, err := fetchPetPluginBytesWithValidate(client, withCacheBust(releaseURL), 32<<10, func(raw []byte) error {
+		if err := json.Unmarshal(raw, &release); err != nil {
+			return fmt.Errorf("插件发布清单无效：%w", err)
+		}
+		return nil
+	})
 	if err != nil {
 		return "", err
-	}
-	var release PetPluginRelease
-	if err := json.Unmarshal(raw, &release); err != nil {
-		return "", fmt.Errorf("插件发布清单无效：%w", err)
 	}
 	dest, err := PetPluginPackageDir(root, release.SHA256)
 	if err != nil {
 		return "", err
 	}
-	raw, err = fetchPetPluginBytes(client, release.URL, petPluginMaxZip)
+	var digest string
+	raw, err := fetchPetPluginBytesWithValidate(client, release.URL, petPluginMaxZip, func(raw []byte) error {
+		sum := sha256.Sum256(raw)
+		d := hex.EncodeToString(sum[:])
+		if !strings.EqualFold(d, release.SHA256) {
+			return fmt.Errorf("插件包校验失败")
+		}
+		digest = d
+		return nil
+	})
 	if err != nil {
 		return "", err
-	}
-	sum := sha256.Sum256(raw)
-	digest := hex.EncodeToString(sum[:])
-	if !strings.EqualFold(digest, release.SHA256) {
-		return "", fmt.Errorf("插件包校验失败")
 	}
 	if _, _, err := InstalledPetPlugin(root, digest); err == nil {
 		// 固定目录不区分哈希，用包内记录的摘要判断这一版是否已经装过。

@@ -216,28 +216,31 @@ type releaseInfo struct {
 
 func fetchManifest() (releaseInfo, error) {
 	client := updateHTTPClient(10 * time.Second)
-	req, err := http.NewRequest(http.MethodGet, latestManifestURL(), nil)
+	var manifest latestManifest
+	err := netproxy.FetchWithMirror(client, latestManifestURL(), func(targetURL string) (*http.Request, error) {
+		req, err := http.NewRequest(http.MethodGet, targetURL, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", "KogyokuBox/"+currentBuild.Version)
+		req.Header.Set("Cache-Control", "no-cache")
+		return req, nil
+	}, func(resp *http.Response, _ string) error {
+		if resp.StatusCode != http.StatusOK {
+			return fmt.Errorf("latest.json 不可用（HTTP %d）", resp.StatusCode)
+		}
+		var m latestManifest
+		if err := json.NewDecoder(resp.Body).Decode(&m); err != nil {
+			return fmt.Errorf("解析 latest.json 失败")
+		}
+		if strings.TrimSpace(m.Version) == "" {
+			return fmt.Errorf("latest.json 缺少版本号")
+		}
+		manifest = m
+		return nil
+	})
 	if err != nil {
 		return releaseInfo{}, err
-	}
-	req.Header.Set("User-Agent", "KogyokuBox/"+currentBuild.Version)
-	req.Header.Set("Cache-Control", "no-cache")
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return releaseInfo{}, fmt.Errorf("连接 GitHub 失败，请检查网络或代理")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return releaseInfo{}, fmt.Errorf("latest.json 不可用（HTTP %d）", resp.StatusCode)
-	}
-
-	var manifest latestManifest
-	if err := json.NewDecoder(resp.Body).Decode(&manifest); err != nil {
-		return releaseInfo{}, fmt.Errorf("解析 latest.json 失败")
-	}
-	if strings.TrimSpace(manifest.Version) == "" {
-		return releaseInfo{}, fmt.Errorf("latest.json 缺少版本号")
 	}
 	assetName := strings.TrimSpace(manifest.AssetName)
 	if assetName == "" {

@@ -308,6 +308,7 @@ type nativeApp struct {
 	pluginSwitchTargets map[string]float32
 	pluginModPending    map[string]pluginModIntent
 	pluginHotkeySigs    map[string]*ui.Signal[ui.KeyShortcut]
+	mirrorCustomSig     *ui.Signal[string]
 	pluginPollScheduled bool
 	pluginStatusSig     string
 	hud                 *pluginHUD

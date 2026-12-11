@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"kogyokubox/assets"
+	"kogyokubox/internal/netproxy"
 
 	"github.com/egoist/mygo"
 )
@@ -38,6 +39,10 @@ func (a *nativeApp) loadLocalData() {
 	keepInventory, keepInventoryErr := a.inventory, a.inventoryErr
 	a.petPluginSnapshot = false
 	a.settings, _ = (SettingsService{}).Load()
+	netproxy.SetGitHubMirror(a.settings.GitHubMirrorMode, a.settings.GitHubMirrorCustom)
+	if a.mirrorCustomSig != nil {
+		a.mirrorCustomSig.Set(a.settings.GitHubMirrorCustom)
+	}
 	// 插件启用时优先用上次成功的采集快照：游戏没开或刚重启，也不该退回更旧的本地 JSON。
 	var pluginCache *petPluginSnapshot
 	var pluginCacheAt time.Time

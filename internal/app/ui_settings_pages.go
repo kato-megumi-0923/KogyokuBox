@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"kogyokubox/assets"
+	"kogyokubox/internal/netproxy"
 
 	"github.com/egoist/mygo"
 	mygostyle "github.com/egoist/mygo/style"
@@ -343,8 +344,9 @@ func (a *nativeApp) settingsAboutPage(title, query string) bool {
 	currentShown := query == "" || category || versionTitle || settingsQueryHit(query, "当前版本", a.build.Display)
 	gameShown := query == "" || category || versionTitle || settingsQueryHit(query, "游戏版本", "蓝色星原", gameVersion)
 	updateShown := query == "" || category || versionTitle || settingsQueryHit(query, "软件更新", "检查更新")
+	mirrorShown := query == "" || category || versionTitle || settingsQueryHit(query, "下载加速", "镜像", "GitHub 加速", "自动加速", "仅直连", "自定义")
 	ghShown := query == "" || category || versionTitle || settingsQueryHit(query, "GitHub Releases", "打开 ↗")
-	versionShown := currentShown || gameShown || updateShown || ghShown
+	versionShown := currentShown || gameShown || updateShown || mirrorShown || ghShown
 
 	sourceTitle := settingsQueryHit(query, "数据与素材来源")
 	sourceAll := query == "" || category || sourceTitle
@@ -373,6 +375,10 @@ func (a *nativeApp) settingsAboutPage(title, query string) bool {
 			}
 			if updateShown {
 				a.settingsUpdateRow(first)
+				first = false
+			}
+			if mirrorShown {
+				a.settingsMirrorRows(first)
 				first = false
 			}
 			if ghShown {
@@ -411,6 +417,86 @@ func (a *nativeApp) settingsAboutPage(title, query string) bool {
 
 func (a *nativeApp) settingsSubheading(text string) {
 	ui.Text(text).Style(mygostyle.FontSize(13), mygostyle.FontWeight(mygostyle.Bold), mygostyle.TextColor(a.pal.muted), mygostyle.Margin(16, 0, 8, 0))
+}
+
+func (a *nativeApp) settingsMirrorRows(first bool) {
+	mode := netproxy.NormalizeMirrorMode(a.settings.GitHubMirrorMode)
+	a.settingsRow(first, func() {
+		ui.Column().Style(mygostyle.Grow(1), mygostyle.Gap(2)).Children(func() {
+			a.settingsLabel("GitHub 下载加速")
+			hint := "用于软件更新与奇波插件下载，自动选择可用镜像并校对 SHA-256"
+			if mode == netproxy.MirrorModeDirect {
+				hint = "已关闭镜像加速，将直接连接 GitHub"
+			} else if mode == netproxy.MirrorModeCustom {
+				hint = "优先使用自定义镜像前缀，失败时回退直连"
+			}
+			ui.Text(hint).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(a.pal.muted))
+		})
+		a.settingsSegmented(
+			[]string{"自动加速", "仅直连", "自定义"},
+			[]string{netproxy.MirrorModeAuto, netproxy.MirrorModeDirect, netproxy.MirrorModeCustom},
+			&mode,
+			func(v string) {
+				next := a.settings
+				next.GitHubMirrorMode = netproxy.NormalizeMirrorMode(v)
+				if err := (SettingsService{}).Save(next); err != nil {
+					a.settingsError = "保存失败：" + err.Error()
+					a.invalidate()
+					return
+				}
+				a.settings = next
+				a.settingsError = ""
+				netproxy.SetGitHubMirror(next.GitHubMirrorMode, next.GitHubMirrorCustom)
+				a.invalidate()
+			},
+		)
+	})
+	if mode != netproxy.MirrorModeCustom {
+		return
+	}
+	if a.mirrorCustomSig == nil {
+		a.mirrorCustomSig = ui.NewSignal(a.settings.GitHubMirrorCustom)
+	}
+	a.settingsRow(false, func() {
+		a.settingsLabel("自定义镜像前缀")
+		borderColor := mygostyle.RGBA(0, 0, 0, 0.1)
+		if a.dark {
+			borderColor = mygostyle.RGBA(255, 255, 255, 0.12)
+		}
+		ui.Row().Style(
+			mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Height(30),
+			mygostyle.Radius(8), mygostyle.Padding(0, 10),
+			mygostyle.Align(mygostyle.Center), mygostyle.Background(a.pal.paper),
+			mygostyle.BorderWidth(1), mygostyle.BorderColor(borderColor),
+		).Children(func() {
+			ui.TextInput(a.mirrorCustomSig).Placeholder("https://gh-proxy.org/").Style(
+				mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Height(mygostyle.Fill),
+				mygostyle.Padding(0), mygostyle.BorderWidth(0), mygostyle.Background(mygostyle.Transparent),
+				mygostyle.FontSize(12.5), mygostyle.TextColor(a.pal.ink),
+			)
+		})
+		a.settingsAction("保存", func() {
+			prefix, err := netproxy.NormalizeMirrorPrefix(a.mirrorCustomSig.Peek())
+			if err != nil {
+				a.settingsError = err.Error()
+				a.invalidate()
+				return
+			}
+			next := a.settings
+			next.GitHubMirrorMode = netproxy.MirrorModeCustom
+			next.GitHubMirrorCustom = prefix
+			if err := (SettingsService{}).Save(next); err != nil {
+				a.settingsError = "保存失败：" + err.Error()
+				a.invalidate()
+				return
+			}
+			a.settings = next
+			a.settingsError = ""
+			a.mirrorCustomSig.Set(prefix)
+			netproxy.SetGitHubMirror(next.GitHubMirrorMode, next.GitHubMirrorCustom)
+			a.showToast("已保存自定义镜像")
+		})
+	})
 }
 
 func (a *nativeApp) settingsLinkRow(first bool, label, url string) {

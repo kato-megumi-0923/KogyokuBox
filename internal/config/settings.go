@@ -72,6 +72,10 @@ type UserSettings struct {
 	HUDHotkey  string `json:"hudHotkey,omitempty"`
 	HUDX       *int   `json:"hudX,omitempty"`
 	HUDY       *int   `json:"hudY,omitempty"`
+
+	// GitHub 下载加速：auto（自动内置镜像+回退）/ direct（仅直连）/ custom（自定义镜像）。
+	GitHubMirrorMode   string `json:"githubMirrorMode,omitempty"`
+	GitHubMirrorCustom string `json:"githubMirrorCustom,omitempty"`
 }
 
 type SettingsService struct{}

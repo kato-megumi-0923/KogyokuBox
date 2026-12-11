@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"kogyokubox/internal/netproxy"
 )
 
 func (UpdateService) Status() UpdateStatus {
@@ -285,82 +286,83 @@ func downloadUpdateAsset(rel releaseInfo, expectedHash string) {
 	partPath := stagedPath + ".part"
 
 	client := updateHTTPClient(10 * time.Minute)
-	req, err := http.NewRequest(http.MethodGet, rel.DownloadURL, nil)
-	if err != nil {
-		fail("创建下载请求失败")
-		return
-	}
-	req.Header.Set("User-Agent", "KogyokuBox/"+currentBuild.Version)
-
-	resp, err := client.Do(req)
-	if err != nil {
-		fail("下载更新包失败，请检查网络或代理")
-		return
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		fail(fmt.Sprintf("下载更新包失败（HTTP %d）", resp.StatusCode))
-		return
-	}
-
-	out, err := os.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
-	if err != nil {
-		fail("无法写入临时更新文件")
-		return
-	}
-
-	hasher := sha256.New()
-	writer := io.MultiWriter(out, hasher)
-	buf := make([]byte, 32*1024)
 	var written int64
-	var lastReport time.Time
-	for {
-		n, rerr := resp.Body.Read(buf)
-		if n > 0 {
-			if _, werr := writer.Write(buf[:n]); werr != nil {
+	var actualHash string
+	err = netproxy.FetchWithMirror(client, rel.DownloadURL, func(targetURL string) (*http.Request, error) {
+		req, err := http.NewRequest(http.MethodGet, targetURL, nil)
+		if err != nil {
+			return nil, fmt.Errorf("创建下载请求失败")
+		}
+		req.Header.Set("User-Agent", "KogyokuBox/"+currentBuild.Version)
+		return req, nil
+	}, func(resp *http.Response, _ string) error {
+		if resp.StatusCode != http.StatusOK {
+			return fmt.Errorf("下载更新包失败（HTTP %d）", resp.StatusCode)
+		}
+
+		updater.mu.Lock()
+		updater.status.Downloaded = 0
+		updater.mu.Unlock()
+
+		out, err := os.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
+		if err != nil {
+			return fmt.Errorf("无法写入临时更新文件")
+		}
+
+		hasher := sha256.New()
+		writer := io.MultiWriter(out, hasher)
+		buf := make([]byte, 32*1024)
+		var curWritten int64
+		var lastReport time.Time
+		for {
+			n, rerr := resp.Body.Read(buf)
+			if n > 0 {
+				if _, werr := writer.Write(buf[:n]); werr != nil {
+					out.Close()
+					_ = os.Remove(partPath)
+					return fmt.Errorf("写入更新文件时出错")
+				}
+				curWritten += int64(n)
+				if time.Since(lastReport) > 120*time.Millisecond {
+					lastReport = time.Now()
+					updater.mu.Lock()
+					updater.status.Downloaded = curWritten
+					updater.mu.Unlock()
+				}
+			}
+			if rerr == io.EOF {
+				break
+			}
+			if rerr != nil {
 				out.Close()
 				_ = os.Remove(partPath)
-				fail("写入更新文件时出错")
-				return
-			}
-			written += int64(n)
-			if time.Since(lastReport) > 120*time.Millisecond {
-				lastReport = time.Now()
-				updater.mu.Lock()
-				updater.status.Downloaded = written
-				updater.mu.Unlock()
+				return fmt.Errorf("下载中断，请重试")
 			}
 		}
-		if rerr == io.EOF {
-			break
-		}
-		if rerr != nil {
-			out.Close()
+		if err := out.Close(); err != nil {
 			_ = os.Remove(partPath)
-			fail("下载中断，请重试")
-			return
+			return fmt.Errorf("保存更新文件失败")
 		}
-	}
-	if err := out.Close(); err != nil {
-		_ = os.Remove(partPath)
-		fail("保存更新文件失败")
-		return
-	}
 
-	actualHash := hex.EncodeToString(hasher.Sum(nil))
-	if rel.Size > 0 && written != rel.Size {
-		_ = os.Remove(partPath)
-		fail("更新包大小校验未通过，请重试")
-		return
-	}
-	if expectedHash != "" && actualHash != expectedHash {
-		_ = os.Remove(partPath)
-		fail("更新包 SHA-256 校验未通过，请重试")
-		return
-	}
-	if ok, err := isWindowsExecutable(partPath); err != nil || !ok {
-		_ = os.Remove(partPath)
-		fail("下载内容不是有效的程序文件")
+		curHash := hex.EncodeToString(hasher.Sum(nil))
+		if rel.Size > 0 && curWritten != rel.Size {
+			_ = os.Remove(partPath)
+			return fmt.Errorf("更新包大小校验未通过，请重试")
+		}
+		if expectedHash != "" && curHash != expectedHash {
+			_ = os.Remove(partPath)
+			return fmt.Errorf("更新包 SHA-256 校验未通过，请重试")
+		}
+		if ok, err := isWindowsExecutable(partPath); err != nil || !ok {
+			_ = os.Remove(partPath)
+			return fmt.Errorf("下载内容不是有效的程序文件")
+		}
+		written = curWritten
+		actualHash = curHash
+		return nil
+	})
+	if err != nil {
+		fail(err.Error())
 		return
 	}
 
