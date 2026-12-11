@@ -209,7 +209,7 @@ func (a *nativeApp) petBridgeHint() string {
 	}
 	switch {
 	case a.petBridgeReady:
-		return "采集桥已启动，等待游戏内运行时的采集请求。"
+		return "采集桥已启动，进入大世界后点顶栏刷新即可采集。"
 	case a.petBridgeExternal:
 		return "检测到已在运行的采集桥，将直接复用它。"
 	case a.petBridge != nil:

@@ -15,14 +15,28 @@ import (
 
 // 游戏侧运行时随插件包一起下发，解压后留在小玉自己的目录里；
 // 游戏目录只写 xinput 代理和一份指向本目录宿主的启动配置。
-const petGameExecutable = "AzurPromilia.exe"
+const (
+	petGameExecutable   = "AzurPromilia.exe"
+	petGameExecutableJP = "AzurPromiliaJP.exe"
+)
+
+var petGameExecutables = []string{petGameExecutable, petGameExecutableJP}
 
 // 游戏目录里由小玉写入的文件名，和插件侧的 game_install.go 保持一致。
 const (
 	petGameProxyName     = "xinput1_4.dll"
+	petGameProxyJPName   = "xinput1_3.dll"
 	petGameBootstrapName = "azurlua-bootstrap.ini"
 	petGameHostName      = "AzurLuaHost.dll"
 )
+
+func petGameProxyNameForDir(gameDir string) string {
+	exe := resolvePetGameExecutable(gameDir)
+	if strings.EqualFold(filepath.Base(exe), petGameExecutableJP) {
+		return petGameProxyJPName
+	}
+	return petGameProxyName
+}
 
 // ensurePetPluginLive 把旧版按哈希分目录的安装迁到固定目录，重复调用幂等。
 func (a *nativeApp) ensurePetPluginLive() bool {
@@ -112,9 +126,11 @@ func resolvePetGameExecutable(dir string) string {
 	if dir == "" {
 		return ""
 	}
-	exe := filepath.Join(dir, petGameExecutable)
-	if info, err := os.Stat(exe); err == nil && info.Mode().IsRegular() {
-		return exe
+	for _, name := range petGameExecutables {
+		exe := filepath.Join(dir, name)
+		if info, err := os.Stat(exe); err == nil && info.Mode().IsRegular() {
+			return exe
+		}
 	}
 	return ""
 }
@@ -219,9 +235,10 @@ func petGameSideState(gameDir, digest string) string {
 		return petGameSideTaken
 	}
 	iniPath := filepath.Join(gameDir, petGameBootstrapName)
+	proxyName := petGameProxyNameForDir(gameDir)
 	raw, err := os.ReadFile(iniPath)
 	if err != nil {
-		if _, statErr := os.Stat(filepath.Join(gameDir, petGameProxyName)); statErr == nil {
+		if _, statErr := os.Stat(filepath.Join(gameDir, proxyName)); statErr == nil {
 			return petGameSideTaken
 		}
 		return petGameSideMissing
@@ -232,7 +249,7 @@ func petGameSideState(gameDir, digest string) string {
 		return petGameSideTaken
 	}
 	// 配置是我们的，但代理被别的加载器换掉了：一样等于注入失效。
-	if _, err := os.Stat(filepath.Join(gameDir, petGameProxyName)); err != nil {
+	if _, err := os.Stat(filepath.Join(gameDir, proxyName)); err != nil {
 		return petGameSideTaken
 	}
 	return petGameSideOurs
@@ -345,7 +362,7 @@ func (a *nativeApp) applyPetGameSide(enabled bool, digest, oldDigest string) {
 	}
 	gameExe := resolvePetGameExecutable(a.settings.PetPluginGameDir)
 	if gameExe == "" {
-		a.petPluginMessage = "先在插件页选择游戏目录（目录里要有 AzurPromilia.exe）"
+		a.petPluginMessage = "先在插件页选择游戏目录（目录里要有 AzurPromilia.exe 或 AzurPromiliaJP.exe）"
 		return
 	}
 	_, entry, err := installedPetPlugin(configRoot(), digest)

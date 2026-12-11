@@ -215,6 +215,15 @@ type releaseInfo struct {
 	Size           int64
 	Digest         string
 	ManifestMirror string
+	Mirrors        []string
+}
+
+func applyRemoteMirrors(mirrors []string) {
+	if len(mirrors) == 0 {
+		return
+	}
+	netproxy.SetRemoteMirrors(mirrors)
+	netproxy.SaveCachedMirrors(mirrorsCachePath(), mirrors)
 }
 
 func mirrorsCachePath() string {
@@ -253,9 +262,10 @@ func fetchManifest() (releaseInfo, error) {
 	if err != nil {
 		return releaseInfo{}, err
 	}
-	if len(manifest.Mirrors) > 0 {
-		netproxy.SetRemoteMirrors(manifest.Mirrors)
-		netproxy.SaveCachedMirrors(mirrorsCachePath(), manifest.Mirrors)
+	// 只有直连 GitHub 拿到的清单才立即更新本地镜像缓存；
+	// 若清单来自第三方镜像，延后到后续跨源下载安装包并校验通过后再落盘，防止投毒污染。
+	if usedMirror == "" {
+		applyRemoteMirrors(manifest.Mirrors)
 	}
 	assetName := strings.TrimSpace(manifest.AssetName)
 	if assetName == "" {
@@ -280,6 +290,7 @@ func fetchManifest() (releaseInfo, error) {
 		Size:           manifest.Size,
 		Digest:         parseSHA256Digest(manifest.SHA256),
 		ManifestMirror: usedMirror,
+		Mirrors:        manifest.Mirrors,
 	}, nil
 }
 

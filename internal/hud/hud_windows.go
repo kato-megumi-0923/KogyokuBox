@@ -241,7 +241,7 @@ func GameProcessID() uint32 {
 	entry.Size = uint32(unsafe.Sizeof(entry))
 	for err = windows.Process32First(snapshot, &entry); err == nil; err = windows.Process32Next(snapshot, &entry) {
 		name := windows.UTF16ToString(entry.ExeFile[:])
-		if strings.EqualFold(name, "AzurPromilia.exe") {
+		if strings.EqualFold(name, "AzurPromilia.exe") || strings.EqualFold(name, "AzurPromiliaJP.exe") {
 			return entry.ProcessID
 		}
 	}

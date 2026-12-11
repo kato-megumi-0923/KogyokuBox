@@ -44,7 +44,7 @@ func (a *nativeApp) settingsPluginsPage() {
 			case a.settings.PetPluginLastRead != "":
 				status = "已启用 · 上次采集 " + a.settings.PetPluginLastRead
 			default:
-				status = "已启用 · 等待运行时"
+				status = "已启用 · 待刷新采集"
 			}
 		}
 	}
@@ -104,7 +104,7 @@ func (a *nativeApp) settingsPluginsPage() {
 	if taken {
 		message = a.petGameTakenHint()
 	} else if message == "" && strings.TrimSpace(a.settings.PetPluginGameDir) == "" {
-		message = "请先选择游戏目录（AzurPromilia.exe 所在文件夹），启用插件时将自动写入游戏侧组件。"
+		message = "请先选择游戏目录（AzurPromilia.exe 或 AzurPromiliaJP.exe 所在文件夹），启用插件时将自动写入游戏侧组件。"
 	} else if message == "" && petPluginReleaseURL == "" {
 		message = "插件尚未发布，发布后可在这里下载安装。"
 	}
@@ -797,7 +797,10 @@ func (a *nativeApp) refreshMyPets() {
 	if err != nil {
 		a.loadLocalData()
 		a.startLiveWatcher()
-		a.finishRefresh(true, nil)
+		a.finishRefresh(true, func() {
+			a.petPluginMessage = err.Error()
+			a.showToastWithHint("插件不可用", err.Error())
+		})
 		return
 	}
 	a.petPluginRefreshing = true
@@ -811,14 +814,20 @@ func (a *nativeApp) refreshMyPets() {
 			a.finishRefresh(true, func() {
 				a.loadLocalData()
 				a.startLiveWatcher()
+				a.petPluginMessage = err.Error()
+				a.showToastWithHint("数据采集失败", err.Error())
 			})
 			return
 		}
 		if err != nil {
-			a.finishRefresh(true, nil)
+			a.finishRefresh(true, func() {
+				a.petPluginMessage = err.Error()
+				a.showToastWithHint("数据采集失败", err.Error())
+			})
 			return
 		}
 		a.finishRefresh(false, func() {
+			a.petPluginMessage = ""
 			a.pets, a.petsErr = snapshot.Pets, nil
 			if snapshot.Inventory != nil {
 				a.inventory, a.inventoryErr = snapshot.Inventory, nil

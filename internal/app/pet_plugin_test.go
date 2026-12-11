@@ -113,7 +113,7 @@ func main() {
 		t.Fatal(err)
 	}
 	tester.Frame()
-	if !tester.HasExactText("已启用 · 等待运行时") {
+	if !tester.HasExactText("已启用 · 待刷新采集") {
 		t.Fatal("enabled plugin should show enabled status")
 	}
 	saved, err := (SettingsService{}).Load()
@@ -645,5 +645,38 @@ func TestUpdateEnabledModEntryPreservesComments(t *testing.T) {
 	wantRemoved := "; header comment\r\n[mods]\r\nkogyoku.petbridge=1\r\n; keep me\r\n"
 	if string(got) != wantRemoved {
 		t.Fatalf("after remove: got %q, want %q", string(got), wantRemoved)
+	}
+}
+
+func TestResolvePetGameExecutableAndProxyJP(t *testing.T) {
+	jpDir := t.TempDir()
+	jpExe := filepath.Join(jpDir, petGameExecutableJP)
+	if err := os.WriteFile(jpExe, []byte("jp"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := resolvePetGameExecutable(jpDir); got != jpExe {
+		t.Fatalf("resolvePetGameExecutable(jpDir) = %q, want %q", got, jpExe)
+	}
+	if got := petGameProxyNameForDir(jpDir); got != petGameProxyJPName {
+		t.Fatalf("petGameProxyNameForDir(jpDir) = %q, want %q", got, petGameProxyJPName)
+	}
+
+	digest := strings.Repeat("a", 64)
+	runtimeDir, err := petPluginRuntimeDir(digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ini := "\xff\xfe"
+	for _, r := range fmt.Sprintf("[Loader]\r\nLibrary=%s\r\n", filepath.Join(runtimeDir, petGameHostName)) {
+		ini += string([]byte{byte(r), byte(r >> 8)})
+	}
+	if err := os.WriteFile(filepath.Join(jpDir, petGameBootstrapName), []byte(ini), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(jpDir, petGameProxyJPName), []byte("proxy"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if state := petGameSideState(jpDir, digest); state != petGameSideOurs {
+		t.Fatalf("petGameSideState(jpDir) = %q, want %q", state, petGameSideOurs)
 	}
 }

@@ -49,6 +49,7 @@ func parseNativeInventoryRaw(raw []byte) (*nativeInventory, error) {
 	if inv.ItemDetails == nil {
 		inv.ItemDetails = map[string]nativeItemDetail{}
 	}
+	localizeInventoryToCN(&inv)
 	return &inv, nil
 }
 
@@ -83,6 +84,7 @@ func parseNativePetsRaw(raw []byte) (*nativePetExport, error) {
 	if err := json.Unmarshal(body, &out); err != nil {
 		return nil, fmt.Errorf("奇波 JSON 结构无效: %w", err)
 	}
+	localizePetExportToCN(&out)
 	return &out, nil
 }
 

@@ -19,7 +19,7 @@ func (a *nativeApp) petGameDirText() string {
 // petGameHint 说明游戏目录的用途与游戏侧是否已经写入。
 func (a *nativeApp) petGameHint() string {
 	if strings.TrimSpace(a.settings.PetPluginGameDir) == "" {
-		return "先选择游戏目录（AzurPromilia.exe 所在文件夹）；启用插件时才会往该目录写入游戏侧组件。"
+		return "先选择游戏目录（AzurPromilia.exe 或 AzurPromiliaJP.exe 所在文件夹）；启用插件时才会往该目录写入游戏侧组件。"
 	}
 	if !a.settings.PetPluginEnabled {
 		return "游戏目录已设置，启用插件后写入游戏侧组件。"
@@ -84,7 +84,7 @@ func (a *nativeApp) choosePetGameDir() {
 		Parent:      mygo.CallerWindow(context.Background()),
 		Title:       "选择游戏目录",
 		ButtonLabel: "选择",
-		Message:     "选择 AzurPromilia.exe 所在的文件夹",
+		Message:     "选择 AzurPromilia.exe / AzurPromiliaJP.exe 所在的文件夹",
 		DefaultPath: a.settings.PetPluginGameDir,
 		Directory:   true,
 	})
@@ -93,7 +93,7 @@ func (a *nativeApp) choosePetGameDir() {
 	}
 	dir := paths[0]
 	if resolvePetGameExecutable(dir) == "" {
-		a.petPluginMessage = "该目录里没有 AzurPromilia.exe，请选择游戏主程序所在目录"
+		a.petPluginMessage = "该目录里没有 AzurPromilia.exe 或 AzurPromiliaJP.exe，请选择游戏主程序所在目录"
 		a.invalidate()
 		return
 	}

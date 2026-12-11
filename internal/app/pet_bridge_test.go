@@ -125,7 +125,7 @@ func TestSettingsPluginsPageShowsLastRead(t *testing.T) {
 	app.settings.PetPluginLastRead = ""
 	app.invalidate()
 	tester.Frame()
-	if !tester.HasExactText("已启用 · 等待运行时") {
+	if !tester.HasExactText("已启用 · 待刷新采集") {
 		t.Fatal("missing waiting-runtime status")
 	}
 }

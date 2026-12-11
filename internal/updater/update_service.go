@@ -288,7 +288,7 @@ func downloadUpdateAsset(rel releaseInfo, expectedHash string) {
 	client := updateHTTPClient(10 * time.Minute)
 	var written int64
 	var actualHash string
-	_, err = netproxy.FetchWithMirrorExcluding(client, rel.DownloadURL, rel.ManifestMirror, func(targetURL string) (*http.Request, error) {
+	usedAssetMirror, err := netproxy.FetchWithMirrorExcluding(client, rel.DownloadURL, rel.ManifestMirror, func(targetURL string) (*http.Request, error) {
 		req, err := http.NewRequest(http.MethodGet, targetURL, nil)
 		if err != nil {
 			return nil, fmt.Errorf("创建下载请求失败")
@@ -364,6 +364,10 @@ func downloadUpdateAsset(rel releaseInfo, expectedHash string) {
 	if err != nil {
 		fail(err.Error())
 		return
+	}
+	// 清单来自镜像时，仅在安装包从独立不同源下载且 SHA-256/PE 校验全部通过后才信任并落盘 mirrors。
+	if rel.ManifestMirror != "" && !netproxy.SameMirrorFamily(rel.ManifestMirror, usedAssetMirror) {
+		applyRemoteMirrors(rel.Mirrors)
 	}
 
 	_ = os.Remove(stagedPath)

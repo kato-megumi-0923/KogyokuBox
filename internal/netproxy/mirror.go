@@ -195,6 +195,15 @@ func mirrorHostFamily(prefix string) string {
 	return host
 }
 
+// SameMirrorFamily 判断两个镜像前缀是否属于同一主域家族；任意一方为空（直连）则返回 false。
+func SameMirrorFamily(a, b string) bool {
+	if strings.TrimSpace(a) == "" || strings.TrimSpace(b) == "" {
+		return false
+	}
+	fa, fb := mirrorHostFamily(a), mirrorHostFamily(b)
+	return fa != "" && fa == fb
+}
+
 // IsGitHubDownloadURL 判断 URL 是否为适合走文件镜像加速的 GitHub 下载地址。
 // api.github.com 与本地测试服务器（http://127.0.0.1 等）不走镜像前缀。
 func IsGitHubDownloadURL(rawURL string) bool {

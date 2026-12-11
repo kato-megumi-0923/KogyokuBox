@@ -11,6 +11,7 @@ import (
 func TestPetSelectionFollowsDetail(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
+	app.page.Set(nativePagePets)
 	pets := app.filteredPets()
 	if len(pets) == 0 {
 		t.Skip("no pets")
@@ -109,6 +110,7 @@ func TestPetSelectionFollowsDetail(t *testing.T) {
 func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
+	app.page.Set(nativePagePets)
 	app.petsState.filterDraft = app.petsState.filter.clone()
 	tt := ui.NewTester(app.view, 1260, 900)
 	tt.Frame()
@@ -146,6 +148,7 @@ func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 func TestPetDetailEntranceMatchesMain(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
+	app.page.Set(nativePagePets)
 	pets := app.filteredPets()
 	if len(pets) < 2 {
 		t.Skip("need two pets")
@@ -217,6 +220,7 @@ func TestPetDetailEntranceMatchesMain(t *testing.T) {
 func TestPetHouseArrowsSwitchBox(t *testing.T) {
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
+	app.page.Set(nativePagePets)
 	app.page.Set(nativePagePets)
 	boxes := app.petBoxes()
 	if len(boxes) < 2 {

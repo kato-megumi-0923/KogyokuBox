@@ -142,7 +142,8 @@ type nativePetName struct {
 }
 
 type nativePetHero struct {
-	Name string `json:"name"`
+	ConfigID int    `json:"config_id"`
+	Name     string `json:"name"`
 }
 
 type nativePetGradeName struct {
