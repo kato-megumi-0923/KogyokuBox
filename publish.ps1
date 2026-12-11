@@ -37,8 +37,11 @@ function Get-NextBuildLabel {
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $releases = @(Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,name,isDraft,isPrerelease,publishedAt,createdAt') |
-        ConvertFrom-Json)
+    # PowerShell 5.1 的 ConvertFrom-Json 会把数组作为一个对象输出，
+    # 先落到变量再 @() 展开，避免后续把整组 tagName 当成单个字符串。
+    $releaseListJson = Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,name,isDraft,isPrerelease,publishedAt,createdAt') |
+        ConvertFrom-Json
+    $releases = @($releaseListJson)
     $published = @($releases | Where-Object { !$_.isDraft -and !$_.isPrerelease })
 
     $version = (Get-Content -LiteralPath 'mygo.json' -Raw -Encoding UTF8 | ConvertFrom-Json).version
@@ -103,8 +106,9 @@ try {
 
     # 仓库只保留本次发布的 Release，旧 Release 连同 tag 一起清理。
     # 不按 publishedAt 排序：刚创建的 Release 这一字段可能为空，按时间排会误删当前包。
-    $afterReleases = @(Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,isDraft,isPrerelease') |
-        ConvertFrom-Json)
+    $afterListJson = Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,isDraft,isPrerelease') |
+        ConvertFrom-Json
+    $afterReleases = @($afterListJson)
     foreach ($old in $afterReleases) {
         if ($old.tagName -and $old.tagName -ne $tagName) {
             Write-Host "清理旧 Release：$($old.tagName)"
