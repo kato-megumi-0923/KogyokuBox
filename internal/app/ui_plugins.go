@@ -159,9 +159,12 @@ func (a *nativeApp) settingsPluginsPage() {
 				a.externalModsCollapsed = !a.externalModsCollapsed
 				a.invalidate()
 			}, func() {
-				if !a.petPluginBusy && !a.petPluginRefreshing {
-					a.settingsAction("导入模组…", a.installPetPluginFromFile)
-				}
+				ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+					ui.Text("导入后默认关闭，需手动开启").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+					if !a.petPluginBusy && !a.petPluginRefreshing {
+						a.settingsAction("导入模组…", a.installPetPluginFromFile)
+					}
+				})
 			})
 			if !a.externalModsCollapsed {
 				if len(externalMods) == 0 {
@@ -189,7 +192,7 @@ func (a *nativeApp) pluginModSectionHeader(title string, count int, collapsed bo
 		caret = "▸"
 	}
 	a.settingsRow(true, func() {
-		btn := motionButton().Style(s.Height(28), s.Padding(4, 6), s.Radius(8), s.NoShrink(true),
+		btn := motionButton().Style(s.Height(28), s.Padding(4, 0), s.Radius(8), s.NoShrink(true),
 			s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover)), s.Gap(6), s.Align(s.Center)).
 			Children(func() {
 				ui.Text(title).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
@@ -423,6 +426,10 @@ func (a *nativeApp) setPetPluginModEnabled(digest, id string, on bool) {
 	}
 	a.pluginModsReady = false
 	a.loadPetPluginMods(digest)
+	if a.pluginModPending == nil {
+		a.pluginModPending = map[string]pluginModIntent{}
+	}
+	a.pluginModPending[digest+"|"+id] = pluginModIntent{on: on, until: time.Now().Add(900 * time.Millisecond)}
 	label := "已关闭"
 	if on {
 		label = "已启用"
@@ -577,7 +584,15 @@ func (a *nativeApp) runPetPluginInstall(install func(root string) (isMod bool, r
 				a.pluginModsReady = false
 				a.pluginRuntimeAt = time.Time{}
 				a.loadPetPluginMods(digest)
-				a.setPetPluginModEnabled(digest, next, true)
+				enabledOn := false
+				if dir, dirErr := petPluginPackageDir(root, digest); dirErr == nil {
+					if states := readEnabledMods(filepath.Join(dir, "runtime", "enabled.ini")); states != nil {
+						if prev, ok := states[next]; ok {
+							enabledOn = prev
+						}
+					}
+				}
+				a.setPetPluginModEnabled(digest, next, enabledOn)
 				a.syncPetBridge()
 				a.petPluginMessage = "已导入外部模组 " + next
 				if gameSideWasOurs {

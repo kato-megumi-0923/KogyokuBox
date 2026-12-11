@@ -19,6 +19,11 @@ import (
 // 插件运行时信息：来自包内 runtime\status.json、logs 与采集桥配置，
 // 用来在设置页把“现在到底跑没跑起来”讲清楚。
 
+type pluginModIntent struct {
+	on    bool
+	until time.Time
+}
+
 type petModRuntime struct {
 	State   string `json:"state"`
 	Message string `json:"message"`
@@ -288,7 +293,8 @@ func (a *nativeApp) pluginSwitch(key string, value bool, animateOnClick bool, ap
 func (a *nativeApp) pluginSwitchSized(key string, value bool, animateOnClick bool, apply func(bool), width, height float32) ui.Element {
 	if a.pluginSwitchPos == nil {
 		a.pluginSwitchPos = map[string]*ui.Signal[float32]{}
-		a.pluginSwitchBusy = map[string]bool{}
+		a.pluginSwitchLoops = map[string]*ui.FrameLoop{}
+		a.pluginSwitchTargets = map[string]float32{}
 	}
 	pos := a.pluginSwitchPos[key]
 	if pos == nil {
@@ -300,18 +306,20 @@ func (a *nativeApp) pluginSwitchSized(key string, value bool, animateOnClick boo
 		a.pluginSwitchPos[key] = pos
 	}
 	animateTo := func(target float32) {
-		if a.pluginSwitchBusy[key] {
-			return
+		if loop := a.pluginSwitchLoops[key]; loop != nil && loop.Running() {
+			if math.Abs(float64(a.pluginSwitchTargets[key]-target)) < 0.01 {
+				return
+			}
+			loop.Stop()
 		}
-		a.pluginSwitchBusy[key] = true
+		a.pluginSwitchTargets[key] = target
 		start := pos.Peek()
 		elapsed := 0.0
-		ui.OnFrame(func(f ui.Frame) bool {
+		a.pluginSwitchLoops[key] = ui.OnFrame(func(f ui.Frame) bool {
 			elapsed += f.Delta.Seconds()
 			t := elapsed / 0.18
 			if t >= 1 {
 				pos.Set(target)
-				a.pluginSwitchBusy[key] = false
 				return false
 			}
 			eased := 1 - math.Pow(1-t, 3)
@@ -478,9 +486,16 @@ func (a *nativeApp) pluginModRowsFor(digest string, mods []petModInfo, allowRemo
 		item := mod
 		rt := info.Mods[item.ID]
 		key := digest + "|" + item.ID
-		// 开关展示游戏内实际启停；文案只活在本次渲染里，重建时按最新的
-		// 宿主状态重算，不会把「启动中」永远留住。
+		// 开关展示游戏内实际启停；刚点击切换的 900ms 内先以用户意图为准，
+		// 避免宿主（每 0.5s 重读）尚未更新 status.json 时把开关弹回去抖动一下。
 		running := modActuallyOn(rt.State, item.Enabled)
+		if pending, ok := a.pluginModPending[key]; ok {
+			if running == pending.on || time.Now().After(pending.until) {
+				delete(a.pluginModPending, key)
+			} else {
+				running = pending.on
+			}
+		}
 		label := ui.NewSignal(effectiveModStateLabel(rt.State, running))
 		badgeColor := a.pal.muted
 		if rt.State == "failed" || rt.State == "stop_failed" {
@@ -496,7 +511,7 @@ func (a *nativeApp) pluginModRowsFor(digest string, mods []petModInfo, allowRemo
 					caret = "▾"
 				}
 				btn := motionButton().Label("展开或收起 " + item.Name).Style(
-					s.Height(28), s.Padding(4, 6), s.Radius(8), s.NoShrink(true),
+					s.Height(28), s.Padding(4, 0), s.Radius(8), s.NoShrink(true),
 					s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover)), s.Gap(6), s.Align(s.Center),
 				).Children(func() {
 					ui.Text(item.Name).Style(s.FontSize(13), s.TextColor(a.pal.ink))

@@ -329,3 +329,38 @@ func TestPluginNumberStepperAndHotkeyConfig(t *testing.T) {
 		t.Fatalf("vk mapping failed")
 	}
 }
+
+// TestPluginSwitchSurvivesRebuildDuringAnimation 验证开关在滑动途中发生整页重建时不会卡死。
+func TestPluginSwitchSurvivesRebuildDuringAnimation(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("56", 32)
+	installFakePluginWithMods(t, digest)
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	tester := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			app.settingsPluginsPage()
+		})
+	}, 900, 700)
+	tester.Frame()
+
+	key := digest + "|kogyoku.petbridge"
+	// 先模拟一次重建触发的半途动画，再立刻打断重建，确保后续点击不会卡死。
+	app.pluginSwitchPos[key].Set(0.5)
+	app.invalidate()
+	tester.Frame()
+	tester.Advance(50 * time.Millisecond)
+	app.invalidate()
+	tester.Frame()
+
+	// 再点击关闭，应当能顺利滑到 0
+	if err := tester.Click("选项开关 " + key); err != nil {
+		t.Fatalf("click switch failed: %v", err)
+	}
+	tester.Advance(250 * time.Millisecond)
+	if v := app.pluginSwitchPos[key].Get(); v > 0.01 {
+		t.Fatalf("switch stuck after rebuild, pos=%v", v)
+	}
+}

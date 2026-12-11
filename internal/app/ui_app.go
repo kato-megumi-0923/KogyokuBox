@@ -303,7 +303,9 @@ type nativeApp struct {
 	pluginRuntimeDigest string
 	pluginRuntimeAt     time.Time
 	pluginSwitchPos     map[string]*ui.Signal[float32]
-	pluginSwitchBusy    map[string]bool
+	pluginSwitchLoops   map[string]*ui.FrameLoop
+	pluginSwitchTargets map[string]float32
+	pluginModPending    map[string]pluginModIntent
 	pluginHotkeySigs    map[string]*ui.Signal[ui.KeyShortcut]
 	pluginPollScheduled bool
 	pluginStatusSig     string
