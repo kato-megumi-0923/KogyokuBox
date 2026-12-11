@@ -59,29 +59,32 @@ func TestOwnedHeroesLoad(t *testing.T) {
 func TestFullBitmapUnscaledAndBounded(t *testing.T) {
 	cache := newThumbCache(8 << 20)
 
-	bmp := cache.fullBitmap("portraits/101010.png")
+	bmp := cache.fullBitmap("portraits/101010.webp")
 	if bmp == nil {
-		t.Fatal("portraits/101010.png 解码失败")
+		t.Fatal("portraits/101010.webp 解码失败")
 	}
 	w, h := bmp.Size()
 	if w != 1200 || h != 877 {
 		t.Fatalf("fullBitmap size=%dx%d, want 1200x877", w, h)
 	}
-
-	if cache.fullBitmap("portraits/101003.png") == nil {
-		t.Fatal("portraits/101003.png 解码失败")
+	if avatar := cache.bitmap("heroes/101010.webp", 150); avatar == nil {
+		t.Fatal("heroes/101010.webp 解码失败")
 	}
-	if cache.fullBitmap("portraits/101007.png") == nil {
-		t.Fatal("portraits/101007.png 解码失败")
+
+	if cache.fullBitmap("portraits/101003.webp") == nil {
+		t.Fatal("portraits/101003.webp 解码失败")
+	}
+	if cache.fullBitmap("portraits/101007.webp") == nil {
+		t.Fatal("portraits/101007.webp 解码失败")
 	}
 
 	if got := len(cache.fullEntries); got != 2 {
 		t.Fatalf("fullEntries len=%d, want 2", got)
 	}
-	if cache.fullEntries[0].path != "portraits/101007.png" || cache.fullEntries[1].path != "portraits/101003.png" {
+	if cache.fullEntries[0].path != "portraits/101007.webp" || cache.fullEntries[1].path != "portraits/101003.webp" {
 		t.Fatalf("unexpected fullEntries order: %+v", cache.fullEntries)
 	}
-	if missing := cache.fullBitmap("portraits/not_exists.png"); missing != nil {
+	if missing := cache.fullBitmap("portraits/not_exists.webp"); missing != nil {
 		t.Fatalf("expected nil for missing portrait, got %v", missing)
 	}
 }

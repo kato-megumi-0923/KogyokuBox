@@ -218,7 +218,7 @@ func (a *nativeApp) heroBackdrop(host *ui.Context, rows []heroRow) {
 				if id == 0 {
 					return
 				}
-				bmp := a.assets.fullBitmap(fmt.Sprintf("portraits/%d.png", id))
+				bmp := a.assets.fullBitmap(fmt.Sprintf("portraits/%d.webp", id))
 				if bmp == nil {
 					return
 				}
@@ -296,7 +296,7 @@ func (a *nativeApp) heroGrid(rows []heroRow) {
 
 // heroAvatar 优先用 wiki 抓下来的角色头像，缺图时退回元素字圆底。
 func (a *nativeApp) heroAvatar(heroID int, element string, name string, size float32, font float32) {
-	if bmp := a.assets.bitmap(fmt.Sprintf("heroes/%d.png", heroID), int(size*3)); bmp != nil {
+	if bmp := a.assets.bitmap(fmt.Sprintf("heroes/%d.webp", heroID), int(size*3)); bmp != nil {
 		ui.Image(bmp).Fit(ui.Cover).Style(
 			s.Width(size), s.Height(size), s.Radius(size/2),
 			s.Overflow(s.Clip), s.NoShrink(true),

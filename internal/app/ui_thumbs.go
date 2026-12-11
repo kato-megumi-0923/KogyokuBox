@@ -13,6 +13,7 @@ import (
 	"kogyokubox/assets"
 
 	"github.com/egoist/mygo/ui"
+	_ "golang.org/x/image/webp"
 )
 
 type thumbKey struct {
