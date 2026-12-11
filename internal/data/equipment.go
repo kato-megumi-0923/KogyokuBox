@@ -222,6 +222,33 @@ func (h HeroEquip) FinalBuild() (HeroBuild, bool) {
 	return best, found
 }
 
+// ElementLabel 返回角色的属性描述（含副属性时为「主/副系」，如「风/光系」）。
+func (h HeroEquip) ElementLabel() string {
+	if h.SubElement != "" && h.SubElement != h.Element {
+		return h.Element + "/" + h.SubElement + "系"
+	}
+	return h.Element + "系"
+}
+
+// RecommendedBuildLevel 根据角色拥有状态与当前等级匹配推荐配装档位（15 / 30 / 45）。
+func RecommendedBuildLevel(owned bool, heroLv int) int {
+	if !owned || heroLv >= 45 || heroLv <= 0 {
+		return 45
+	}
+	if heroLv >= 30 {
+		return 30
+	}
+	return 15
+}
+
+// BuildForLevel 返回指定档位的配装；若精确档位不存在，回退到最高档。
+func (h HeroEquip) BuildForLevel(lv int) (HeroBuild, bool) {
+	if b, ok := h.Builds[fmt.Sprint(lv)]; ok {
+		return b, true
+	}
+	return h.FinalBuild()
+}
+
 // BuildLevels 返回角色拥有的档位，升序。
 func (h HeroEquip) BuildLevels() []int {
 	levels := make([]int, 0, len(h.Builds))

@@ -10,6 +10,7 @@ import (
 // New exports wrap it in an "inventory" field, old exports are flat.
 type nativeInventory struct {
 	PlayerName         string                      `json:"player_name"`
+	PlayerLV           int                         `json:"player_lv"`
 	HomeLV             int                         `json:"home_lv"`
 	ItemCount          int                         `json:"item_count"`
 	SeedWarehouseCount int                         `json:"seed_warehouse_count"`

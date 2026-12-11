@@ -19,8 +19,9 @@ type nativeHeroesState struct {
 	selectedSig *ui.Signal[string]
 	backdropSig *ui.Signal[string]
 	portraitAlt map[string]bool
-	filter      int    // 0 全部 / 1 我的角色 / 2 未拥有
-	tip         string // 当前展开品质说明的锚点键，同一时刻只开一个
+	buildLevel  map[string]int // 角色手动切换的配装档位（0 表示按角色等级自适应）
+	filter      int            // 0 全部 / 1 我的角色 / 2 未拥有
+	tip         string         // 当前展开品质说明的锚点键，同一时刻只开一个
 }
 
 type heroPortraitVariant struct {
@@ -141,6 +142,26 @@ func (a *nativeApp) toggleHeroPortrait(id int) {
 	a.invalidate()
 }
 
+func (a *nativeApp) heroActiveBuildLevel(r heroRow) int {
+	if lv := a.heroesState.buildLevel[fmt.Sprint(r.hero.ID)]; lv > 0 {
+		return lv
+	}
+	return data.RecommendedBuildLevel(r.owned, r.lv)
+}
+
+func (a *nativeApp) setHeroBuildLevel(heroID, lv int) {
+	if a.heroesState.buildLevel == nil {
+		a.heroesState.buildLevel = map[string]int{}
+	}
+	key := fmt.Sprint(heroID)
+	if a.heroesState.buildLevel[key] == lv {
+		return
+	}
+	a.heroesState.buildLevel[key] = lv
+	a.heroesState.tip = ""
+	a.invalidate()
+}
+
 func (a *nativeApp) selectHero(id string) {
 	if a.heroesState.selected == id {
 		return
@@ -202,7 +223,7 @@ func (a *nativeApp) heroRows(d *data.EquipmentData) []heroRow {
 		}
 		o, ok := byID[id]
 		row := heroRow{hero: h, owned: ok, lv: o.Level}
-		if build, has := h.FinalBuild(); has {
+		if build, has := h.BuildForLevel(data.RecommendedBuildLevel(ok, o.Level)); has {
 			row.pieceTotal = len(build.Pieces)
 			row.ownedPieces = build.OwnedPieceCount(index)
 		}
@@ -267,7 +288,20 @@ func (a *nativeApp) heroesPage() {
 			// 页头
 			ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Align(s.Center), s.Gap(12)).Children(func() {
 				ui.Text("我的角色").Style(s.FontSize(18), s.FontWeight(s.Bold))
-				ui.Text(fmt.Sprintf("%d 个角色 · 按 45 级终局配装", len(rows))).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+				if a.inventory != nil && a.inventory.PlayerName != "" {
+					badge := a.inventory.PlayerName
+					if a.inventory.PlayerLV > 0 {
+						badge = fmt.Sprintf("%s · Lv %d", badge, a.inventory.PlayerLV)
+					}
+					ui.Row().Style(
+						s.Height(24), s.Padding(0, 9), s.Radius(7),
+						s.Background(a.heroGlass(0.78)), s.BorderWidth(1), s.BorderColor(a.pal.line),
+						s.Align(s.Center),
+					).Children(func() {
+						ui.Text(badge).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(a.pal.ink))
+					})
+				}
+				ui.Text(fmt.Sprintf("%d 个角色 · 按角色等级自适应配装", len(rows))).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
 				labels := []string{
 					fmt.Sprintf("全部 %d", len(rows)),
@@ -300,7 +334,7 @@ func (a *nativeApp) heroesPage() {
 			ui.Box().Style(s.Height(14))
 
 			// 左网格 + 右详情
-			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(18)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(18), s.Align(s.Start)).Children(func() {
 				ui.ScrollView().TrackScroll(a.scrollState("page:heroes")).Style(s.Grow(1), s.Height(s.Fill)).Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.Padding(0, 0, 20, 0)).Children(func() {
 						a.heroGrid(rows)
@@ -476,7 +510,7 @@ func (a *nativeApp) heroCard(r heroRow) {
 				})
 				a.rarityTag(r.hero.Rarity)
 			})
-			ui.Text(fmt.Sprintf("%s系 · %s", r.hero.Element, r.hero.Profession)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Margin(7, 0, 0, 0))
+			ui.Text(fmt.Sprintf("%s · %s", r.hero.ElementLabel(), r.hero.Profession)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Margin(7, 0, 0, 0))
 			if hasBuild {
 				line := fmt.Sprintf("%s · %d 个本", build.SetName, len(build.Dungeons))
 				if r.pieceTotal > 0 {
@@ -512,18 +546,18 @@ func (a *nativeApp) heroDetailPanel(d *data.EquipmentData, rows []heroRow) {
 		}
 	}
 	ui.Column().Style(
-		s.Width(392), s.NoShrink(true), s.Height(s.Fill), s.MinHeight(0),
+		s.Width(392), s.NoShrink(true), s.MaxHeight(s.Fill), s.MinHeight(0),
 		s.Background(a.heroGlass(0.68)), s.Radius(12), s.BorderWidth(1), s.BorderColor(a.pal.line),
-		s.Overflow(s.Clip),
+		s.Margin(0, 0, 20, 0), s.Overflow(s.Clip),
 	).Children(func() {
 		if current == nil {
 			ui.Text("选一个角色。").Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Padding(16))
 			return
 		}
-		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 			a.heroDetailHead(*current)
 			ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(a.pal.line))
-			ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.ScrollView().Style(s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 				ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16, 16, 16)).Children(func() {
 					a.heroDetailBody(d, *current)
 				})
@@ -560,7 +594,7 @@ func (a *nativeApp) heroDetailHead(r heroRow) {
 				ui.Text(heroSubtitleName(r.hero)).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 				a.rarityTag(r.hero.Rarity)
 			})
-			line := fmt.Sprintf("%s系 · %s", r.hero.Element, r.hero.Profession)
+			line := fmt.Sprintf("%s · %s", r.hero.ElementLabel(), r.hero.Profession)
 			if r.owned {
 				line = fmt.Sprintf("Lv %d · %s", r.lv, line)
 			} else {
@@ -575,7 +609,7 @@ func (a *nativeApp) heroDetailHead(r heroRow) {
 }
 
 func (a *nativeApp) heroDetailBody(d *data.EquipmentData, r heroRow) {
-	build, ok := r.hero.FinalBuild()
+	build, ok := r.hero.BuildForLevel(a.heroActiveBuildLevel(r))
 	if !ok {
 		ui.Text("这个角色还没有配装数据。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		return
@@ -583,10 +617,16 @@ func (a *nativeApp) heroDetailBody(d *data.EquipmentData, r heroRow) {
 
 	// 套装块
 	set, hasSet := d.Sets[fmt.Sprint(build.SetID)]
+	setTitle := build.SetName
+	if setTitle == "" {
+		setTitle = "散件过渡配装"
+	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(10, 11), s.Radius(10), s.Background(a.heroGlass(0.80)), s.Gap(6)).Children(func() {
 		ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
-			ui.Text(build.SetName).Style(s.FontSize(13), s.FontWeight(s.Bold))
-			ui.Text("4 件套").Style(s.FontSize(11), s.TextColor(a.pal.muted))
+			ui.Text(setTitle).Style(s.FontSize(13), s.FontWeight(s.Bold))
+			if build.SetID > 0 {
+				ui.Text("4 件套").Style(s.FontSize(11), s.TextColor(a.pal.muted))
+			}
 		})
 		if hasSet {
 			for _, key := range []string{"2", "4"} {
@@ -601,11 +641,35 @@ func (a *nativeApp) heroDetailBody(d *data.EquipmentData, r heroRow) {
 	})
 	ui.Box().Style(s.Height(12))
 
-	ui.Text(fmt.Sprintf("推荐配装 · %d 级档", build.Level)).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
+		ui.Text(fmt.Sprintf("推荐配装 · %d 级档", build.Level)).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+		ui.Box().Style(s.Grow(1))
+		if levels := r.hero.BuildLevels(); len(levels) > 1 {
+			for _, lv := range levels {
+				targetLv := lv
+				active := build.Level == targetLv
+				bg, fg, border := a.pal.surface, a.pal.muted, a.pal.line
+				if active {
+					bg, fg, border = a.pal.paper, a.pal.accent, a.pal.accent
+				}
+				b := ui.ButtonBase().Style(
+					s.Height(20), s.Padding(0, 7), s.Radius(6),
+					s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
+					s.Align(s.Center), s.Justify(s.Center),
+					s.Hover(s.Background(a.pal.hover)),
+				).Children(func() {
+					ui.Text(fmt.Sprintf("%d级", targetLv)).Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(fg))
+				})
+				b.OnClick(func() {
+					a.setHeroBuildLevel(r.hero.ID, targetLv)
+				})
+			}
+		}
+	})
 	ui.Box().Style(s.Height(8))
 
 	for _, piece := range build.Pieces {
-		a.heroPieceRow(d, piece)
+		a.heroPieceRow(d, build.Level, piece)
 	}
 
 	// 汇总
@@ -625,14 +689,61 @@ func (a *nativeApp) heroDetailBody(d *data.EquipmentData, r heroRow) {
 	})
 }
 
-func (a *nativeApp) heroPieceRow(d *data.EquipmentData, piece data.EquipPiece) {
+func (a *nativeApp) heroEquipIconStyle(hasOwned bool, quality int) (bg, border s.Color) {
+	if !hasOwned {
+		return a.pal.surface, a.pal.line
+	}
+	hex := ""
+	switch quality {
+	case 5: // 传奇
+		hex = "#e5a63b"
+	case 4: // 史诗
+		hex = "#9e6be6"
+	case 3: // 精良
+		hex = "#4f9be8"
+	case 2: // 进阶
+		hex = "#4caf7a"
+	default: // 新手或未知
+		return a.pal.surface, a.pal.line
+	}
+	bgAlpha, borderAlpha := float32(0.18), float32(0.48)
+	if a.dark {
+		bgAlpha, borderAlpha = 0.24, 0.55
+	}
+	return tint(hex, bgAlpha), tint(hex, borderAlpha)
+}
+
+func heroEquipTargetQuality(buildLevel int, piece data.EquipPiece) int {
+	if buildLevel >= 45 || piece.LegendPerRun > 0 {
+		return 5
+	}
+	if buildLevel >= 30 {
+		return 4
+	}
+	if piece.Rarity > 0 {
+		return piece.Rarity
+	}
+	return 1
+}
+
+func (a *nativeApp) heroPieceRow(d *data.EquipmentData, buildLevel int, piece data.EquipPiece) {
 	ownedIdx, hasOwned := data.OwnedAccessoryIndex(a.inventory)[piece.ID]
+	iconBg, iconBorder := a.heroEquipIconStyle(true, heroEquipTargetQuality(buildLevel, piece))
 	ui.Row().Style(
-		s.Width(s.Fill), s.Padding(9, 10), s.Radius(9), s.Gap(9), s.Align(s.Center),
+		s.Width(s.Fill), s.Padding(8, 10), s.Radius(9), s.Gap(8), s.Align(s.Center),
 		s.Background(a.heroGlass(0.70)), s.BorderWidth(1), s.BorderColor(a.pal.line),
 		s.Margin(0, 0, 7, 0),
 	).Children(func() {
-		ui.Text(piece.Slot).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.Width(26), s.NoShrink(true))
+		ui.Text(piece.Slot).Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.Width(24), s.NoShrink(true))
+		if bmp := a.assets.bitmap(fmt.Sprintf("equipment/%d.webp", piece.ID), 96); bmp != nil {
+			ui.Box().Style(
+				s.Width(34), s.Height(34), s.Radius(7), s.NoShrink(true),
+				s.Background(iconBg), s.BorderWidth(1), s.BorderColor(iconBorder),
+				s.Align(s.Center), s.Justify(s.Center), s.Overflow(s.Clip),
+			).Children(func() {
+				ui.Image(bmp).Fit(ui.Contain).Style(s.Width(30), s.Height(30))
+			})
+		}
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Gap(3)).Children(func() {
 			ui.Text(piece.Name).Style(s.FontSize(12.5), s.FontWeight(s.Bold))
 			ui.Row().Style(s.Wrap(true), s.Gap(4)).Children(func() {

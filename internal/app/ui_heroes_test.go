@@ -1,9 +1,11 @@
 package app
 
 import (
+	"fmt"
 	"math"
 	"testing"
 
+	"kogyokubox/assets"
 	"kogyokubox/internal/data"
 )
 
@@ -150,5 +152,83 @@ func TestHeroRowsSingleStarborn(t *testing.T) {
 	h1, h2 = countStarborn(app.heroRows(eq))
 	if !h1 || h2 {
 		t.Fatalf("with female owned: 199001=%v 199002=%v, want true/false", h1, h2)
+	}
+}
+
+func TestHeroEquipmentIconsPresent(t *testing.T) {
+	eq, err := data.LoadEquipment()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range eq.Heroes {
+		for _, lv := range h.BuildLevels() {
+			build, ok := h.BuildForLevel(lv)
+			if !ok {
+				continue
+			}
+			for _, piece := range build.Pieces {
+				path := fmt.Sprintf("equipment/%d.webp", piece.ID)
+				if !assets.Exists(path) {
+					t.Fatalf("missing equipment icon %s for hero %d (%s lv%d - %s)", path, h.ID, h.Name, lv, piece.Name)
+				}
+			}
+		}
+	}
+}
+
+func TestHeroEquipIconStyle(t *testing.T) {
+	app := newNativeApp(buildInfo{}, false)
+	unownedBg, _ := app.heroEquipIconStyle(false, 4)
+	if unownedBg != app.pal.surface {
+		t.Fatalf("unowned icon bg should use surface")
+	}
+	for _, q := range []int{2, 3, 4, 5} {
+		bg, border := app.heroEquipIconStyle(true, q)
+		if bg == app.pal.surface || border == app.pal.line {
+			t.Fatalf("owned quality %d should use tinted bg/border", q)
+		}
+	}
+}
+
+func TestHeroAdaptiveBuildAndTargetQuality(t *testing.T) {
+	eq, err := data.LoadEquipment()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := newNativeApp(buildInfo{}, false)
+	h := eq.Heroes["101010"]
+
+	if got := app.heroActiveBuildLevel(heroRow{hero: h, owned: true, lv: 20}); got != 15 {
+		t.Fatalf("lv20 active build = %d, want 15", got)
+	}
+	if got := app.heroActiveBuildLevel(heroRow{hero: h, owned: true, lv: 35}); got != 30 {
+		t.Fatalf("lv35 active build = %d, want 30", got)
+	}
+	if got := app.heroActiveBuildLevel(heroRow{hero: h, owned: true, lv: 80}); got != 45 {
+		t.Fatalf("lv80 active build = %d, want 45", got)
+	}
+	if got := app.heroActiveBuildLevel(heroRow{hero: h, owned: false, lv: 0}); got != 45 {
+		t.Fatalf("unowned active build = %d, want 45", got)
+	}
+
+	if q := heroEquipTargetQuality(45, data.EquipPiece{Rarity: 4}); q != 5 {
+		t.Fatalf("lv45 target quality = %d, want 5", q)
+	}
+	if q := heroEquipTargetQuality(30, data.EquipPiece{Rarity: 3}); q != 4 {
+		t.Fatalf("lv30 target quality = %d, want 4", q)
+	}
+	if q := heroEquipTargetQuality(15, data.EquipPiece{Rarity: 2}); q != 2 {
+		t.Fatalf("lv15 target quality = %d, want 2", q)
+	}
+
+	app.setHeroBuildLevel(101010, 30)
+	if got := app.heroActiveBuildLevel(heroRow{hero: h, owned: true, lv: 80}); got != 30 {
+		t.Fatalf("manual build override = %d, want 30", got)
+	}
+	if got := h.ElementLabel(); got != "风/光系" {
+		t.Fatalf("101010 ElementLabel = %q, want 风/光系", got)
+	}
+	if got := eq.Heroes["199001"].ElementLabel(); got != "无系" {
+		t.Fatalf("199001 ElementLabel = %q, want 无系", got)
 	}
 }
