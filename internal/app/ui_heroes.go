@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -16,9 +17,32 @@ import (
 type nativeHeroesState struct {
 	selected    string
 	selectedSig *ui.Signal[string]
+	backdropSig *ui.Signal[string]
+	portraitAlt map[string]bool
 	filter      int    // 0 全部 / 1 我的角色 / 2 未拥有
 	tip         string // 当前展开品质说明的锚点键，同一时刻只开一个
 }
+
+type heroPortraitVariant struct {
+	label string
+	asset string
+}
+
+var heroPortraitVariants = map[int][]heroPortraitVariant{
+	101010: {
+		{label: "桃玉衔香", asset: "portraits/101010.webp"},
+		{label: "桃兔绮乐", asset: "portraits/101029.webp"},
+	},
+	107003: {
+		{label: "云间青空", asset: "portraits/107003.webp"},
+		{label: "羽梦颂歌", asset: "portraits/107003_p1.webp"},
+	},
+}
+
+var (
+	iconCrescentMoon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646z"/></svg>`))
+	iconFullMoon     = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"/></svg>`))
+)
 
 var heroBackdropMotion = &ui.Transition{
 	Animation:    ui.Animation{Duration: 380 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)},
@@ -28,11 +52,93 @@ var heroBackdropMotion = &ui.Transition{
 	ExitEase:     ui.CubicBezier(.22, .61, .36, 1),
 }
 
+var heroRomaji = map[int]string{
+	101003: "KAN YUYU",
+	101007: "PONPON",
+	101008: "PEIPEI",
+	101010: "TOSAN KOGYOKU",
+	101014: "RANKOSHI",
+	102001: "RIRII",
+	103002: "RUBINA",
+	107001: "SHINFORIA",
+	107002: "METSA",
+	107003: "ABII",
+	108001: "TERARA",
+	108002: "RURUKA",
+	108003: "MIITI",
+	108005: "KATARU",
+	109001: "MOREN",
+	109002: "SHARU",
+	111001: "FARANTA",
+	112001: "KYASUBERU",
+	112002: "ANISU",
+	199001: "SEIRINSHA",
+	199002: "SEIRINSHA",
+	199003: "NONO",
+	199008: "MEIPURU",
+}
+
+func heroSubtitleName(h data.HeroEquip) string {
+	if r := heroRomaji[h.ID]; r != "" {
+		return r
+	}
+	return h.English
+}
+
 func (a *nativeApp) heroSelectedSignal() *ui.Signal[string] {
 	if a.heroesState.selectedSig == nil {
 		a.heroesState.selectedSig = ui.NewSignal(a.heroesState.selected)
 	}
 	return a.heroesState.selectedSig
+}
+
+func (a *nativeApp) heroPortraitIndex(id int) int {
+	variants := heroPortraitVariants[id]
+	if len(variants) <= 1 {
+		return 0
+	}
+	if a.heroesState.portraitAlt[fmt.Sprint(id)] {
+		return 1
+	}
+	return 0
+}
+
+func (a *nativeApp) heroPortraitAsset(id int) string {
+	if variants := heroPortraitVariants[id]; len(variants) > 0 {
+		return variants[a.heroPortraitIndex(id)].asset
+	}
+	return fmt.Sprintf("portraits/%d.webp", id)
+}
+
+func (a *nativeApp) heroBackdropKey() string {
+	sel := a.heroesState.selected
+	if sel == "" {
+		return ""
+	}
+	if a.heroesState.portraitAlt[sel] {
+		return sel + ":1"
+	}
+	return sel + ":0"
+}
+
+func (a *nativeApp) heroBackdropSignal() *ui.Signal[string] {
+	if a.heroesState.backdropSig == nil {
+		a.heroesState.backdropSig = ui.NewSignal(a.heroBackdropKey())
+	}
+	return a.heroesState.backdropSig
+}
+
+func (a *nativeApp) toggleHeroPortrait(id int) {
+	if len(heroPortraitVariants[id]) <= 1 {
+		return
+	}
+	if a.heroesState.portraitAlt == nil {
+		a.heroesState.portraitAlt = map[string]bool{}
+	}
+	key := fmt.Sprint(id)
+	a.heroesState.portraitAlt[key] = !a.heroesState.portraitAlt[key]
+	a.heroBackdropSignal().Set(a.heroBackdropKey())
+	a.invalidate()
 }
 
 func (a *nativeApp) selectHero(id string) {
@@ -42,6 +148,7 @@ func (a *nativeApp) selectHero(id string) {
 	a.heroesState.selected = id
 	a.heroesState.tip = ""
 	a.heroSelectedSignal().Set(id)
+	a.heroBackdropSignal().Set(a.heroBackdropKey())
 }
 
 type heroRow struct {
@@ -79,9 +186,20 @@ func (a *nativeApp) heroRows(d *data.EquipmentData) []heroRow {
 	for _, o := range owned {
 		byID[o.ID] = o
 	}
+	// 星临者（199001 女版 / 199002 男版）同局只能二选一：若已拥有男版则只显示男版，否则只显示女版。
+	_, hasFemale := byID["199001"]
+	_, hasMale := byID["199002"]
+	hiddenStarbornID := "199002"
+	if hasMale && !hasFemale {
+		hiddenStarbornID = "199001"
+	}
+
 	index := data.OwnedAccessoryIndex(a.inventory)
 	rows := make([]heroRow, 0, len(d.Heroes))
 	for id, h := range d.Heroes {
+		if id == hiddenStarbornID {
+			continue
+		}
 		o, ok := byID[id]
 		row := heroRow{hero: h, owned: ok, lv: o.Level}
 		if build, has := h.FinalBuild(); has {
@@ -129,6 +247,10 @@ func (a *nativeApp) heroesPage() {
 	selectedSig := a.heroSelectedSignal()
 	if selectedSig.Get() != a.heroesState.selected {
 		selectedSig.Set(a.heroesState.selected)
+	}
+	backdropSig := a.heroBackdropSignal()
+	if key := a.heroBackdropKey(); backdropSig.Get() != key {
+		backdropSig.Set(key)
 	}
 
 	ownedCount := 0
@@ -193,21 +315,16 @@ func (a *nativeApp) heroesPage() {
 	})
 }
 
-// heroBackdropRect 计算背景立绘的摆放矩形：以原图尺寸为下限，窗口小时超出部分由容器裁掉不绘制，
-// 窗口拉大时先展开被裁区域，超过原图后再等比铺满；垂直方向随溢出量温和上抬（最多 36px），兼顾视觉重心与头部完整。
+// heroBackdropRect 计算背景立绘的摆放矩形：等比铺满容器（Cover），并以底边对齐（top = ch - dh），
+// 只从顶部裁掉多余留白，确保底部人物腿部画面完整贴底。
 func heroBackdropRect(cw, ch float32, imgW, imgH int) (left, top, dw, dh float32) {
 	if cw <= 0 || ch <= 0 || imgW <= 0 || imgH <= 0 {
 		return 0, 0, cw, ch
 	}
-	targetW := max(cw, float32(imgW))
-	targetH := max(ch, float32(imgH))
-	scale := max(targetW/float32(imgW), targetH/float32(imgH))
+	scale := max(cw/float32(imgW), ch/float32(imgH))
 	dw = float32(imgW) * scale
 	dh = float32(imgH) * scale
-	if dh > ch {
-		top = -min((dh-ch)*0.35, 36)
-	}
-	return (cw - dw) / 2, top, dw, dh
+	return (cw - dw) / 2, ch - dh, dw, dh
 }
 
 // heroBackdrop 把选中角色的立绘铺成整个页面的背景，点谁换谁，切换时做柔和交叉叠化与微缩沉降。
@@ -216,17 +333,18 @@ func (a *nativeApp) heroBackdrop(host *ui.Context, rows []heroRow) {
 	for _, r := range rows {
 		rowIDs[fmt.Sprint(r.hero.ID)] = r.hero.ID
 	}
-	selectedSig := a.heroSelectedSignal()
+	backdropSig := a.heroBackdropSignal()
 	ui.Box().Style(
 		s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
 		s.Width(s.Fill), s.Overflow(s.Clip),
 	).Children(func() {
-		ui.DynamicOn(selectedSig.Get, func(sel string) {
+		ui.DynamicOn(backdropSig.Get, func(key string) {
+			sel, _, _ := strings.Cut(key, ":")
 			id := rowIDs[sel]
 			if id == 0 {
 				return
 			}
-			bmp := a.assets.fullBitmap(fmt.Sprintf("portraits/%d.webp", id))
+			bmp := a.assets.fullBitmap(a.heroPortraitAsset(id))
 			if bmp == nil {
 				return
 			}
@@ -243,10 +361,10 @@ func (a *nativeApp) heroBackdrop(host *ui.Context, rows []heroRow) {
 					s.Dynamic(func() s.Attr {
 						sz := host.Size().Get()
 						if sz.Width <= 0 || sz.Height <= 0 {
-							return s.Of(s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
+							return s.Of(s.Left(0), s.Bottom(0), s.Width(s.Fill), s.Height(s.Fill))
 						}
-						left, top, dw, dh := heroBackdropRect(sz.Width, sz.Height, imgW, imgH)
-						return s.Of(s.Left(left), s.Top(top), s.Width(dw), s.Height(dh))
+						left, _, dw, dh := heroBackdropRect(sz.Width, sz.Height, imgW, imgH)
+						return s.Of(s.Left(left), s.Bottom(0), s.Width(dw), s.Height(dh))
 					}),
 				)
 			})
@@ -420,7 +538,26 @@ func (a *nativeApp) heroDetailHead(r heroRow) {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
 				ui.Text(r.hero.Name).Style(s.FontSize(16), s.FontWeight(s.Bold))
-				ui.Text(r.hero.English).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+				if variants := heroPortraitVariants[r.hero.ID]; len(variants) > 1 {
+					idx := a.heroPortraitIndex(r.hero.ID)
+					icon := iconCrescentMoon
+					fg := a.pal.muted
+					if idx == 1 {
+						icon = iconFullMoon
+						fg = a.pal.accent
+					}
+					btn := ui.ButtonBase().Style(
+						s.Width(22), s.Height(22), s.Radius(6),
+						s.Align(s.Center), s.Justify(s.Center),
+						s.Hover(s.Background(s.RGBA(128, 128, 128, 0.12))),
+					).Children(func() {
+						ui.Icon(icon).Style(s.Width(13), s.Height(13), s.TextColor(fg))
+					})
+					btn.OnClick(func() {
+						a.toggleHeroPortrait(r.hero.ID)
+					})
+				}
+				ui.Text(heroSubtitleName(r.hero)).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 				a.rarityTag(r.hero.Rarity)
 			})
 			line := fmt.Sprintf("%s系 · %s", r.hero.Element, r.hero.Profession)
