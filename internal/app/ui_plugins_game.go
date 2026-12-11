@@ -35,6 +35,23 @@ func (a *nativeApp) petGameTakenHint() string {
 	return "游戏目录里的 xinput 代理和 azurlua-bootstrap.ini 已被其他加载器（多为 AzurLua 的「修复注入」）改写，小玉的采集模组不会再被加载。点上面「重新写入」覆盖回去（或把插件停用再启用一次），重启游戏后采集恢复。"
 }
 
+func (a *nativeApp) petGameDirRows(taken bool) {
+	a.settingsRow(false, func() {
+		ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
+			ui.Text("游戏目录").Style(s.FontSize(13), s.TextColor(a.pal.ink))
+			ui.Text(a.petGameDirText()).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+		})
+		a.settingsAction("选择…", a.choosePetGameDir)
+	})
+	if taken {
+		a.settingsRow(false, func() {
+			ui.Text("注入已被其他加载器接管").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(s.Hex("#c0492f")))
+			ui.Box().Style(s.Grow(1))
+			a.settingsAction("重新写入", a.reinstallPetGameSide)
+		})
+	}
+}
+
 func (a *nativeApp) petGameSettingsCard() {
 	taken := a.settings.PetPluginEnabled && a.settings.PetPluginGameInstalled &&
 		petGameSideState(a.petGameInstalledDir(), a.settings.PetPluginPackage) != petGameSideOurs

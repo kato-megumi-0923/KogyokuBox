@@ -99,22 +99,22 @@ func main() {
 		})
 	}, 800, 400)
 	tester.Frame()
-	if !tester.HasExactText("安装") || tester.HasExactText("启用") {
+	if !tester.HasExactText("安装") || tester.HasExactText("选项开关 pet-plugin-enabled") {
 		t.Fatal("missing plugin should offer installation only")
 	}
 	if !app.savePetPlugin(digest, false) {
 		t.Fatal("could not save installation")
 	}
 	tester.Frame()
-	if !tester.HasExactText("启用") || tester.HasExactText("停用") {
+	if !tester.HasExactText("未启用") || !tester.HasExactText("选项开关 pet-plugin-enabled") {
 		t.Fatal("installed plugin should start disabled")
 	}
-	if err := tester.Click("启用"); err != nil {
+	if err := tester.Click("选项开关 pet-plugin-enabled"); err != nil {
 		t.Fatal(err)
 	}
 	tester.Frame()
-	if !tester.HasExactText("停用") {
-		t.Fatal("enabled plugin should offer deactivation")
+	if !tester.HasExactText("已启用 · 等待运行时") {
+		t.Fatal("enabled plugin should show enabled status")
 	}
 	saved, err := (SettingsService{}).Load()
 	if err != nil || saved.PetPluginPackage != digest || !saved.PetPluginEnabled {
@@ -317,5 +317,233 @@ func TestInstallPetPluginLocalZip(t *testing.T) {
 	_ = os.WriteFile(badZip, []byte("not-a-zip"), 0600)
 	if _, err := installPetPluginLocalZip(badZip, configRoot()); err == nil {
 		t.Fatal("expected error for invalid zip")
+	}
+}
+
+func buildTestPetPluginZip(t *testing.T, extra map[string][]byte) []byte {
+	t.Helper()
+	entries := map[string][]byte{
+		"manifest.json":                          []byte(`{"id":"kogyoku.pets","version":"0.2.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe"}`),
+		petPluginEntry:                           minimalPEImage(),
+		"runtime/AzurLuaHost.dll":                minimalPEImage(),
+		"runtime/xinput1_4.dll":                  minimalPEImage(),
+		"runtime/runtime/bootstrap.lua":          []byte("-- fixture\n"),
+		"runtime/mods/kogyoku.petbridge/mod.lua": []byte("return {}\n"),
+	}
+	for k, v := range extra {
+		entries[k] = v
+	}
+	var buffer bytes.Buffer
+	bundle := zip.NewWriter(&buffer)
+	for name, payload := range entries {
+		file, err := bundle.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.Write(payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := bundle.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buffer.Bytes()
+}
+
+// TestInstallPetPluginZipAllowsDynamicMods 检查任意合规 <mod_id> 下的脚本/配置/文档可正常安装。
+func TestInstallPetPluginZipAllowsDynamicMods(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	raw := buildTestPetPluginZip(t, map[string][]byte{
+		"runtime/mods/kibo.custom_1/mod.ini":        []byte("[mod]\nname=Custom Mod\n"),
+		"runtime/mods/kibo.custom_1/main.lua":       []byte("return {}\n"),
+		"runtime/mods/kibo.custom_1/sub/helper.lua": []byte("return {}\n"),
+		"runtime/mods/kibo.custom_1/config.ui.json": []byte(`{"fields":[]}`),
+		"runtime/mods/kibo.custom_1/README.md":      []byte("# Custom\n"),
+		"runtime/mods/kibo.custom_1/notes.txt":      []byte("notes\n"),
+	})
+	dest, err := petPluginPackageDir(configRoot(), strings.Repeat("aa", 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := installPetPluginZip(raw, dest); err != nil {
+		t.Fatalf("dynamic mod package rejected: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dest, "runtime", "mods", "kibo.custom_1", "sub", "helper.lua")); err != nil {
+		t.Fatalf("nested mod lua missing: %v", err)
+	}
+}
+
+// TestInstallPetPluginZipRejectsUnsafeModFiles 检查模组目录下的危险扩展名、根目录文件与路径穿越会被拒绝。
+func TestInstallPetPluginZipRejectsUnsafeModFiles(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	cases := []struct {
+		name string
+		data []byte
+	}{
+		{"runtime/mods/kibo.bad/evil.dll", minimalPEImage()},
+		{"runtime/mods/kibo.bad/evil.exe", minimalPEImage()},
+		{"runtime/mods/kibo.bad/evil.ps1", []byte("Write-Host 1\n")},
+		{"runtime/mods/root.lua", []byte("return {}\n")},
+		{"runtime/mods/../evil.lua", []byte("return {}\n")},
+		{"runtime/mods/kibo.bad/../evil.lua", []byte("return {}\n")},
+		{"runtime/mods/bad mod/main.lua", []byte("return {}\n")},
+	}
+	for i, tc := range cases {
+		raw := buildTestPetPluginZip(t, map[string][]byte{tc.name: tc.data})
+		dest, err := petPluginPackageDir(configRoot(), strings.Repeat(fmt.Sprintf("%02x", i+1), 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := installPetPluginZip(raw, dest); err == nil {
+			t.Fatalf("unsafe entry %q was accepted", tc.name)
+		}
+	}
+}
+
+// TestInstallPetPluginZipPreservesEnabledINIOnUpgrade 检查覆盖升级时保留用户已有开关，并补齐新增模组默认条目。
+func TestInstallPetPluginZipPreservesEnabledINIOnUpgrade(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("bb", 32)
+	dest, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	v1 := buildTestPetPluginZip(t, map[string][]byte{
+		"runtime/enabled.ini":            []byte("[mods]\r\nkogyoku.petbridge=1\r\nkibo.hudrange=1\r\n"),
+		"runtime/mods/kibo.hudrange/mod.ini": []byte("[mod]\nname=HUD Range\n"),
+		"runtime/mods/kibo.hudrange/main.lua": []byte("return {}\n"),
+	})
+	if err := installPetPluginZip(v1, dest); err != nil {
+		t.Fatalf("install v1 failed: %v", err)
+	}
+
+	// 首次安装后，所有内置模组应默认处于未启用状态。
+	iniPath := filepath.Join(dest, "runtime", "enabled.ini")
+	initialStates := readEnabledMods(iniPath)
+	if initialStates["kogyoku.petbridge"] || initialStates["kibo.hudrange"] {
+		t.Fatalf("expected all mods disabled on fresh install, got %v", initialStates)
+	}
+
+	// 模拟用户启用 kogyoku.petbridge 并保持关闭 kibo.hudrange
+	if err := os.WriteFile(iniPath, []byte("[mods]\r\nkogyoku.petbridge=1\r\nkibo.hudrange=0\r\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	// 升级到 v2：包内默认 enabled.ini 仍写 kibo.hudrange=1，且新增 kibo.newmod=1
+	v2 := buildTestPetPluginZip(t, map[string][]byte{
+		"runtime/enabled.ini":                []byte("[mods]\r\nkogyoku.petbridge=1\r\nkibo.hudrange=1\r\nkibo.newmod=1\r\n"),
+		"runtime/mods/kibo.hudrange/mod.ini": []byte("[mod]\nname=HUD Range\n"),
+		"runtime/mods/kibo.hudrange/main.lua": []byte("return {}\n"),
+		"runtime/mods/kibo.newmod/mod.ini":   []byte("[mod]\nname=New Mod\n"),
+		"runtime/mods/kibo.newmod/main.lua":  []byte("return {}\n"),
+	})
+	if err := installPetPluginZip(v2, dest); err != nil {
+		t.Fatalf("upgrade v2 failed: %v", err)
+	}
+
+	states := readEnabledMods(iniPath)
+	if !states["kogyoku.petbridge"] {
+		t.Fatalf("expected kogyoku.petbridge=true, got %v", states)
+	}
+	if states["kibo.hudrange"] {
+		t.Fatalf("user disabled kibo.hudrange was overwritten to true: %v", states)
+	}
+	if !states["kibo.newmod"] {
+		t.Fatalf("new mod kibo.newmod default entry was not added: %v", states)
+	}
+
+	mods := readPetPluginMods(digest)
+	foundNew := false
+	for _, mod := range mods {
+		if mod.ID == "kibo.newmod" {
+			foundNew = true
+			if !mod.Enabled {
+				t.Fatalf("expected kibo.newmod to be enabled")
+			}
+		}
+	}
+	if !foundNew {
+		t.Fatalf("new mod kibo.newmod not found in readPetPluginMods: %+v", mods)
+	}
+}
+
+// TestInstallPetPluginLocalAutoExternalMod 检查通过本地安装自动识别单个外部模组 zip，
+// 写入 .user-installed 标记，且后续升级插件运行时时不会被误删。
+func TestInstallPetPluginLocalAutoExternalMod(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+
+	// 未装底座时直接导入单模组应报错
+	var modBuf bytes.Buffer
+	modZip := zip.NewWriter(&modBuf)
+	for name, data := range map[string][]byte{
+		"mod.ini":        []byte("[mod]\nid=kibo.eggprobe\nname=奇波蛋探测\nversion=0.1.40\nenabled=true\n"),
+		"main.lua":       []byte("return {}\n"),
+		"config.ui.json": []byte(`{"fields":[]}`),
+	} {
+		f, err := modZip.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.Write(data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := modZip.Close(); err != nil {
+		t.Fatal(err)
+	}
+	modZipPath := filepath.Join(t.TempDir(), "kibo.eggprobe-0.1.40.zip")
+	if err := os.WriteFile(modZipPath, modBuf.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := installPetPluginLocalAuto(modZipPath, configRoot(), ""); err == nil {
+		t.Fatal("expected error when importing mod without runtime")
+	}
+
+	// 安装运行时底座
+	rtRaw := buildTestPetPluginZip(t, nil)
+	rtPath := filepath.Join(t.TempDir(), "runtime.zip")
+	if err := os.WriteFile(rtPath, rtRaw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	isMod, digest, err := installPetPluginLocalAuto(rtPath, configRoot(), "")
+	if err != nil || isMod || digest == "" {
+		t.Fatalf("runtime install failed: isMod=%v digest=%q err=%v", isMod, digest, err)
+	}
+
+	// 导入外部单模组
+	isMod, modID, err := installPetPluginLocalAuto(modZipPath, configRoot(), digest)
+	if err != nil || !isMod || modID != "kibo.eggprobe" {
+		t.Fatalf("external mod install failed: isMod=%v modID=%q err=%v", isMod, modID, err)
+	}
+
+	mods := readPetPluginMods(digest)
+	foundExt := false
+	for _, m := range mods {
+		if m.ID == "kibo.eggprobe" {
+			foundExt = true
+			if !m.External {
+				t.Fatalf("expected kibo.eggprobe to be marked External")
+			}
+		}
+	}
+	if !foundExt {
+		t.Fatalf("kibo.eggprobe not found in readPetPluginMods: %+v", mods)
+	}
+
+	// 升级运行时包后，外部模组应保留不被 prune 清理
+	rtV2 := buildTestPetPluginZip(t, map[string][]byte{
+		"runtime/mods/kibo.new/mod.ini":  []byte("[mod]\nname=New\n"),
+		"runtime/mods/kibo.new/main.lua": []byte("return {}\n"),
+	})
+	dest, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := installPetPluginZip(rtV2, dest); err != nil {
+		t.Fatalf("upgrade runtime failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dest, "runtime", "mods", "kibo.eggprobe", "main.lua")); err != nil {
+		t.Fatalf("external mod was pruned during runtime upgrade: %v", err)
 	}
 }

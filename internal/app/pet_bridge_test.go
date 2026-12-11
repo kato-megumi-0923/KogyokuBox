@@ -116,13 +116,16 @@ func TestSettingsPluginsPageShowsLastRead(t *testing.T) {
 		})
 	}, 800, 400)
 	tester.Frame()
-	if !tester.HasExactText("已启用 · 上次采集 12-09 01:20 · 0.1.0(" + build + ")") {
+	if !tester.HasExactText("已启用 · 上次采集 12-09 01:20") {
 		t.Fatal("missing last-read status")
+	}
+	if !tester.HasExactText("版本 0.1.0 (" + build + ") · 已提供运行时底座与内置模组") {
+		t.Fatal("missing version subtitle")
 	}
 	app.settings.PetPluginLastRead = ""
 	app.invalidate()
 	tester.Frame()
-	if !tester.HasExactText("已启用 · 等待运行时 · 0.1.0(" + build + ")") {
+	if !tester.HasExactText("已启用 · 等待运行时") {
 		t.Fatal("missing waiting-runtime status")
 	}
 }

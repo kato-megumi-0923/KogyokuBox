@@ -334,7 +334,6 @@ func (a *nativeApp) setHUDHotkey(acc string) bool {
 	next.HUDHotkey = acc
 	a.settings = next
 	_ = (SettingsService{}).Save(next)
-	a.petPluginMessage = "HUD 热键已改为 " + acc
 	a.invalidate()
 	return true
 }

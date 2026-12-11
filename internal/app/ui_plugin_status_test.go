@@ -56,10 +56,6 @@ func TestSettingsPluginSwitchAnimatesAndUpdatesStateImmediately(t *testing.T) {
 		})
 	}, 900, 700)
 	tester.Frame()
-	if err := tester.Click("展开模组列表"); err != nil {
-		t.Fatalf("展开按钮不可点：%v", err)
-	}
-	tester.Frame()
 
 	key := digest + "|kogyoku.petbridge"
 	if err := tester.Click("选项开关 " + key); err != nil {
@@ -100,10 +96,6 @@ func TestSettingsPluginSwitchFollowsRuntimeState(t *testing.T) {
 			app.settingsPluginsPage()
 		})
 	}, 900, 700)
-	tester.Frame()
-	if err := tester.Click("展开模组列表"); err != nil {
-		t.Fatalf("展开按钮不可点：%v", err)
-	}
 	tester.Frame()
 	tester.Advance(250 * time.Millisecond)
 
@@ -168,10 +160,6 @@ func TestSettingsPluginPageShowsRuntimeDetails(t *testing.T) {
 		})
 	}, 900, 700)
 	tester.Frame()
-	if err := tester.Click("展开模组列表"); err != nil {
-		t.Fatalf("展开按钮不可点：%v", err)
-	}
-	tester.Frame()
 
 	for _, want := range []string{
 		"奇波/家园数据采集",
@@ -217,10 +205,6 @@ func TestSettingsPluginPageCollapsesDisabledMod(t *testing.T) {
 		})
 	}, 900, 700)
 	tester.Frame()
-	if err := tester.Click("展开模组列表"); err != nil {
-		t.Fatalf("展开按钮不可点：%v", err)
-	}
-	tester.Frame()
 
 	if !tester.HasText("特殊奇波超视距雷达（安全脉冲优化版）") {
 		t.Fatal("停用模组的标题行不应消失")
@@ -237,5 +221,100 @@ func TestSettingsPluginPageCollapsesDisabledMod(t *testing.T) {
 		if tester.HasText(unwanted) {
 			t.Fatalf("停用模组不应展示：%s", unwanted)
 		}
+	}
+}
+
+// TestUninstallAndReinstallSameDigestRefreshesModCache 确保卸载并重装同一摘要的包后，
+// 不会沿用卸载前的模组开关缓存，避免开关单独模组时其他模组状态突然跳变。
+func TestUninstallAndReinstallSameDigestRefreshesModCache(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("12", 32)
+	installFakePluginWithMods(t, digest)
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+
+	// 卸载前先缓存了 kibo.hudrange=false
+	before := app.loadPetPluginMods(digest)
+	if len(before) != 2 || before[1].Enabled {
+		t.Fatalf("expected kibo.hudrange disabled before uninstall: %+v", before)
+	}
+
+	// 模拟卸载
+	if !app.savePetPlugin("", false) {
+		t.Fatal("savePetPlugin empty failed")
+	}
+	app.removePetPluginPackage(digest)
+
+	// 模拟重装同一摘要包，但新包的 enabled.ini 把 kibo.hudrange 设为 1
+	installFakePluginWithMods(t, digest)
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "runtime", "enabled.ini"), []byte("[mods]\r\nkogyoku.petbridge=1\r\nkibo.hudrange=1\r\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if !app.savePetPlugin(digest, false) {
+		t.Fatal("savePetPlugin reinstall failed")
+	}
+
+	after := app.loadPetPluginMods(digest)
+	if len(after) != 2 || !after[1].Enabled {
+		t.Fatalf("stale cache returned after reinstall: %+v", after)
+	}
+}
+
+func TestPluginNumberStepperAndHotkeyConfig(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	digest := strings.Repeat("34", 32)
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(rel, content string) {
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("manifest.json", `{"id":"kogyoku.pets","version":"0.1.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe"}`)
+	write("KogyokuPetPlugin.exe", "stub")
+	write("runtime/enabled.ini", "[mods]\r\nkibo.eggprobe=1\r\n")
+	write("runtime/mods/kibo.eggprobe/mod.ini", "[mod]\nid=kibo.eggprobe\nname=全图奇波蛋显示\nversion=0.1.40\nenabled=true\n")
+	write("runtime/mods/kibo.eggprobe/config.ui.json", `{
+		"schema":1,
+		"fields":[
+			{"key":"egg_font_size","type":"integer","label":"奇波蛋标记字号","min":12,"max":48,"step":1,"default":20},
+			{"key":"toggle_hotkey","type":"hotkey","label":"切换奇波蛋显示","default":{"key":219}}
+		]
+	}`)
+
+	app := newNativeApp(buildInfo{}, false)
+	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	tester := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			app.settingsPluginsPage()
+		})
+	}, 900, 700)
+	tester.Frame()
+
+	if !tester.HasText("20") || !tester.HasExactText("增加 奇波蛋标记字号") {
+		t.Fatalf("number stepper not rendered")
+	}
+	if err := tester.Click("增加 奇波蛋标记字号"); err != nil {
+		t.Fatalf("click stepper failed: %v", err)
+	}
+	tester.Frame()
+	opts := readModOptions(filepath.Join(dir, "runtime", "config", "kibo.eggprobe.ini"))
+	if opts["egg_font_size"] != "21" {
+		t.Fatalf("egg_font_size=%q, want 21", opts["egg_font_size"])
+	}
+	if keyNameToVK("[") != 219 || vkToKeyName(219) != "[" {
+		t.Fatalf("vk mapping failed")
 	}
 }

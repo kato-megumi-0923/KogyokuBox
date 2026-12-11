@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"os/exec"
@@ -103,16 +104,44 @@ func modStateLabel(state string, enabled bool) string {
 	return "已停用"
 }
 
+type petModOption struct {
+	Label string
+	Value string
+}
+
+func (o *petModOption) UnmarshalJSON(raw []byte) error {
+	var str string
+	if json.Unmarshal(raw, &str) == nil {
+		o.Label = str
+		o.Value = str
+		return nil
+	}
+	var obj struct {
+		Label string `json:"label"`
+		Value any    `json:"value"`
+	}
+	if err := json.Unmarshal(raw, &obj); err != nil {
+		return err
+	}
+	o.Value = strings.TrimSpace(fmt.Sprint(obj.Value))
+	o.Label = obj.Label
+	if o.Label == "" {
+		o.Label = o.Value
+	}
+	return nil
+}
+
 // petModField 对应模组 config.ui.json 里的一个配置项。
 type petModField struct {
-	Key     string  `json:"key"`
-	Type    string  `json:"type"`
-	Label   string  `json:"label"`
-	Desc    string  `json:"description"`
-	Default any     `json:"default"`
-	Min     float64 `json:"min"`
-	Max     float64 `json:"max"`
-	Step    float64 `json:"step"`
+	Key     string         `json:"key"`
+	Type    string         `json:"type"`
+	Label   string         `json:"label"`
+	Desc    string         `json:"description"`
+	Default any            `json:"default"`
+	Min     float64        `json:"min"`
+	Max     float64        `json:"max"`
+	Step    float64        `json:"step"`
+	Options []petModOption `json:"options"`
 	Unit    string
 }
 
@@ -353,7 +382,7 @@ func (a *nativeApp) ensurePluginModPoll() {
 				return
 			}
 			a.win.Update(func() {
-				if !a.pluginModsOpen || a.settingsOpen == nil || !a.settingsOpen.Peek() {
+				if a.settingsOpen == nil || !a.settingsOpen.Peek() {
 					a.pluginPollScheduled = false
 					return
 				}
@@ -411,9 +440,33 @@ func (a *nativeApp) refreshPluginRuntimeSoon() {
 	}
 }
 
+func (a *nativeApp) pluginModMutedRows(mods []petModInfo, emptyHint string) {
+	if len(mods) == 0 {
+		if emptyHint != "" {
+			a.settingsRow(false, func() {
+				ui.Text(emptyHint).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+			})
+		}
+		return
+	}
+	for _, item := range mods {
+		a.settingsRow(false, func() {
+			ui.Text(item.Name).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Padding(4, 0))
+			if item.Version != "" {
+				ui.Text(item.Version).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+			}
+			ui.Box().Style(s.Grow(1))
+			ui.Text("未启用").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+		})
+	}
+}
+
 func (a *nativeApp) pluginModRows(digest string) {
+	a.pluginModRowsFor(digest, a.loadPetPluginMods(digest), false)
+}
+
+func (a *nativeApp) pluginModRowsFor(digest string, mods []petModInfo, allowRemove bool) {
 	a.ensurePluginModPoll()
-	mods := a.loadPetPluginMods(digest)
 	info := a.pluginRuntimeInfo(digest)
 	if len(mods) == 0 {
 		a.settingsRow(false, func() {
@@ -442,6 +495,9 @@ func (a *nativeApp) pluginModRows(digest string) {
 				ui.Text(label.Get()).Style(s.FontSize(11.5), s.TextColor(badgeColor))
 			})
 			ui.Box().Style(s.Grow(1))
+			if allowRemove {
+				a.settingsAction("移除", func() { a.removeExternalMod(digest, item) })
+			}
 			a.pluginSwitch(key, running, true, func(on bool) {
 				if on {
 					label.Set("启动中")
@@ -478,34 +534,30 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 		ui.Text(field.Label).Style(s.FontSize(12.5), s.TextColor(a.pal.ink), s.Padding(4, 14))
 		ui.Box().Style(s.Grow(1))
 		switch field.Type {
-		case "integer":
+		case "integer", "number":
 			presets := petModFieldPresets(field.Key)
-			if len(presets) == 0 {
-				value := raw
-				if value == "" {
-					value = strconv.FormatFloat(field.DefaultNumber(), 'f', -1, 64)
+			if len(presets) > 0 {
+				current := petModFieldValue(raw, field.DefaultNumber())
+				labels := make([]string, len(presets))
+				selected := 0
+				for i, preset := range presets {
+					labels[i] = petModFieldPresetLabel(field.Key, preset)
+					if float64(preset) == current {
+						selected = i
+					}
 				}
-				ui.Text(value).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+				a.optSegmentedAction(labels, selected, func(index int) {
+					if index < 0 || index >= len(presets) {
+						return
+					}
+					if err := writeModOption(digest, modID, field.Key, strconv.Itoa(presets[index])); err != nil {
+						a.petPluginMessage = "写入模组配置失败：" + err.Error()
+					}
+					a.invalidate()
+				}, true)
 				return
 			}
-			current := petModFieldValue(raw, field.DefaultNumber())
-			labels := make([]string, len(presets))
-			selected := 0
-			for i, preset := range presets {
-				labels[i] = petModFieldPresetLabel(field.Key, preset)
-				if float64(preset) == current {
-					selected = i
-				}
-			}
-			a.optSegmentedAction(labels, selected, func(index int) {
-				if index < 0 || index >= len(presets) {
-					return
-				}
-				if err := writeModOption(digest, modID, field.Key, strconv.Itoa(presets[index])); err != nil {
-					a.petPluginMessage = "写入模组配置失败：" + err.Error()
-				}
-				a.invalidate()
-			}, true)
+			a.pluginNumberStepper(digest, modID, field, raw)
 		case "checkbox":
 			on := raw == "1" || raw == "true"
 			// 「默认开启常驻」同时反映游戏内 F9 的实时状态：宿主
@@ -517,21 +569,52 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 			}
 			a.pluginSwitch("cfg|"+digest+"|"+modID+"|"+field.Key, on, true, func(value bool) {
 				text := "0"
-				command := "off:"
 				if value {
-					text, command = "1", "on:"
+					text = "1"
 				}
-				// always_on 决定下次进图的初始值；command 带序号，运行时模组
-				// 每次看到新序号就立即切换常驻，不必重进图。
-				command += strconv.FormatInt(time.Now().UnixNano(), 10)
 				if err := writeModOption(digest, modID, field.Key, text); err != nil {
 					a.petPluginMessage = "写入模组配置失败：" + err.Error()
 				}
-				if err := writeModOption(digest, modID, "command", command); err != nil {
-					a.petPluginMessage = "写入模组配置失败：" + err.Error()
+				if field.Key == "always_on" {
+					command := "off:"
+					if value {
+						command = "on:"
+					}
+					// always_on 决定下次进图的初始值；command 带序号，运行时模组
+					// 每次看到新序号就立即切换常驻，不必重进图。
+					command += strconv.FormatInt(time.Now().UnixNano(), 10)
+					if err := writeModOption(digest, modID, "command", command); err != nil {
+						a.petPluginMessage = "写入模组配置失败：" + err.Error()
+					}
 				}
 				a.invalidate()
 			})
+		case "select":
+			if len(field.Options) > 0 {
+				curVal := strings.TrimSpace(raw)
+				if curVal == "" && field.Default != nil {
+					curVal = strings.TrimSpace(fmt.Sprint(field.Default))
+				}
+				labels := make([]string, len(field.Options))
+				selected := 0
+				for i, opt := range field.Options {
+					labels[i] = opt.Label
+					if opt.Value == curVal {
+						selected = i
+					}
+				}
+				a.optSegmentedAction(labels, selected, func(index int) {
+					if index < 0 || index >= len(field.Options) {
+						return
+					}
+					if err := writeModOption(digest, modID, field.Key, field.Options[index].Value); err != nil {
+						a.petPluginMessage = "写入模组配置失败：" + err.Error()
+					}
+					a.invalidate()
+				}, true)
+			}
+		case "hotkey":
+			a.pluginHotkeyRecorder(digest, modID, field, values)
 		}
 	})
 	if field.Type == "checkbox" && field.Key == "always_on" {
@@ -539,6 +622,192 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 			ui.Text("开关会跟随游戏内 F9 的实时状态；这里改动只决定进图时的初始常驻，重载模组后生效").Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Padding(4, 14))
 		})
 	}
+}
+
+func (a *nativeApp) pluginNumberStepper(digest, modID string, field petModField, raw string) {
+	current := petModFieldValue(raw, field.DefaultNumber())
+	step := field.Step
+	if step <= 0 {
+		step = 1
+	}
+	hasBounds := field.Max > field.Min
+	if hasBounds {
+		if current < field.Min {
+			current = field.Min
+		} else if current > field.Max {
+			current = field.Max
+		}
+	}
+	formatVal := func(v float64) string {
+		if field.Type == "integer" {
+			return strconv.Itoa(int(math.Round(v)))
+		}
+		// 避免浮点精度尾巴
+		rounded := math.Round(v*1000) / 1000
+		return strconv.FormatFloat(rounded, 'f', -1, 64)
+	}
+	apply := func(next float64) {
+		if hasBounds {
+			if next < field.Min {
+				next = field.Min
+			} else if next > field.Max {
+				next = field.Max
+			}
+		}
+		if err := writeModOption(digest, modID, field.Key, formatVal(next)); err != nil {
+			a.petPluginMessage = "写入模组配置失败：" + err.Error()
+		}
+		a.invalidate()
+	}
+	stepBtn := func(label, a11y string, enabled bool, fn func()) {
+		btn := motionButton().Label(a11y).Style(
+			s.Width(28), s.Height(26), s.Radius(7), s.NoShrink(true),
+			s.Background(a.pal.hover), s.Align(s.Center), s.Justify(s.Center),
+		).Children(func() {
+			color := a.pal.ink
+			if !enabled {
+				color = a.pal.muted
+			}
+			ui.Text(label).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(color))
+		})
+		if enabled {
+			btn.OnClick(fn)
+		}
+	}
+	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+		canDec := !hasBounds || current > field.Min+1e-9
+		canInc := !hasBounds || current < field.Max-1e-9
+		stepBtn("−", "减少 "+field.Label, canDec, func() { apply(current - step) })
+		ui.Box().Style(s.MinWidth(28), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Text(formatVal(current)).Style(s.FontSize(12.5), s.TextColor(a.pal.ink))
+		})
+		stepBtn("+", "增加 "+field.Label, canInc, func() { apply(current + step) })
+	})
+}
+
+func (a *nativeApp) pluginHotkeyRecorder(digest, modID string, field petModField, values map[string]string) {
+	vkKey := field.Key + "_vk"
+	currentVK := 0
+	if rawVK, ok := values[vkKey]; ok {
+		if n, err := strconv.Atoi(strings.TrimSpace(rawVK)); err == nil && n > 0 {
+			currentVK = n
+		}
+	}
+	if currentVK == 0 {
+		if obj, ok := field.Default.(map[string]any); ok {
+			if n, ok := obj["key"].(float64); ok && n > 0 {
+				currentVK = int(n)
+			}
+		}
+	}
+	curName := vkToKeyName(currentVK)
+	sigKey := digest + "|" + modID + "|" + field.Key
+	if a.pluginHotkeySigs == nil {
+		a.pluginHotkeySigs = map[string]*ui.Signal[ui.KeyShortcut]{}
+	}
+	sig := a.pluginHotkeySigs[sigKey]
+	if sig == nil {
+		var initial ui.KeyShortcut
+		if curName != "" {
+			if parsed, err := ui.ParseKeyShortcut(curName); err == nil {
+				initial = parsed
+			}
+		}
+		sig = ui.NewSignal(initial)
+		a.pluginHotkeySigs[sigKey] = sig
+	}
+	rec := ui.ShortcutRecorder(sig)
+	rec.Label(field.Label)
+	if curName != "" {
+		rec.Placeholder(curName)
+	}
+	rec.Style(s.Width(132), s.Height(28))
+	rec.OnRecording(func(recording bool) { a.pauseHUDHotkey(recording) })
+	ui.Effect(func() {
+		key := sig.Get()
+		acc := key.Accelerator()
+		if acc == "" {
+			if curName != "" {
+				if old, err := ui.ParseKeyShortcut(curName); err == nil {
+					sig.Set(old)
+				}
+			}
+			return
+		}
+		vk := keyNameToVK(acc)
+		if vk == 0 {
+			if curName != "" {
+				if old, err := ui.ParseKeyShortcut(curName); err == nil {
+					sig.Set(old)
+				}
+			}
+			return
+		}
+		if vk != currentVK {
+			if err := writeModOption(digest, modID, vkKey, strconv.Itoa(vk)); err != nil {
+				a.petPluginMessage = "写入模组热键失败：" + err.Error()
+			} else {
+				a.petPluginMessage = ""
+			}
+			a.invalidate()
+		}
+	})
+}
+
+var vkToNameMap = map[int]string{
+	0x08: "Backspace", 0x09: "Tab", 0x0D: "Enter", 0x1B: "Escape",
+	0x20: "Space", 0x21: "PageUp", 0x22: "PageDown", 0x23: "End", 0x24: "Home",
+	0x25: "Left", 0x26: "Up", 0x27: "Right", 0x28: "Down",
+	0x2D: "Insert", 0x2E: "Delete",
+	0xBA: ";", 0xBB: "=", 0xBC: ",", 0xBD: "-", 0xBE: ".", 0xBF: "/", 0xC0: "`",
+	0xDB: "[", 0xDC: "\\", 0xDD: "]", 0xDE: "'",
+}
+
+func vkToKeyName(vk int) string {
+	if vk <= 0 {
+		return ""
+	}
+	if name, ok := vkToNameMap[vk]; ok {
+		return name
+	}
+	if vk >= '0' && vk <= '9' {
+		return string(rune(vk))
+	}
+	if vk >= 'A' && vk <= 'Z' {
+		return string(rune(vk))
+	}
+	if vk >= 0x70 && vk <= 0x7B {
+		return "F" + strconv.Itoa(vk-0x70+1)
+	}
+	return ""
+}
+
+func keyNameToVK(acc string) int {
+	// 模组单键热键去掉修饰前缀，取主按键
+	if idx := strings.LastIndexByte(acc, '+'); idx >= 0 {
+		acc = acc[idx+1:]
+	}
+	acc = strings.TrimSpace(acc)
+	if len(acc) == 1 {
+		c := acc[0]
+		if c >= 'a' && c <= 'z' {
+			return int(c - 'a' + 'A')
+		}
+		if (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
+			return int(c)
+		}
+	}
+	if strings.HasPrefix(acc, "F") || strings.HasPrefix(acc, "f") {
+		if n, err := strconv.Atoi(acc[1:]); err == nil && n >= 1 && n <= 12 {
+			return 0x70 + n - 1
+		}
+	}
+	for vk, name := range vkToNameMap {
+		if strings.EqualFold(name, acc) {
+			return vk
+		}
+	}
+	return 0
 }
 
 // DefaultNumber 兼容 default 是数字或布尔（checkbox）两种写法。

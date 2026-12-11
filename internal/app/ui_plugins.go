@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,41 +20,53 @@ import (
 
 func (a *nativeApp) settingsPluginsPage() {
 	a.settingsPageTitle("插件（实验性）")
-	a.hudSettingsCard()
-	a.petGameSettingsCard()
 	digest := a.settings.PetPluginPackage
 	manifest, _, err := installedPetPlugin(configRoot(), digest)
+	taken := a.settings.PetPluginEnabled && a.settings.PetPluginGameInstalled &&
+		petGameSideState(a.petGameInstalledDir(), a.settings.PetPluginPackage) != petGameSideOurs
+
 	status := "未安装"
+	statusColor := a.pal.muted
 	if digest != "" {
 		status = "安装不完整"
+		statusColor = s.Hex("#c0492f")
 	}
 	if err == nil {
-		status = "已安装 · 未启用"
+		status = "未启用"
 		if a.settings.PetPluginEnabled {
 			// 插件是一次一进程，没有长连接可探活：这里展示"上次采集成功"，
 			// 而不是假装知道当前是否连上游戏。
 			switch {
-			case a.settings.PetPluginGameInstalled &&
-				petGameSideState(a.petGameInstalledDir(), a.settings.PetPluginPackage) != petGameSideOurs:
-				status = "已启用 · 注入被接管"
+			case taken:
+				status = "注入被接管"
+				statusColor = s.Hex("#c0492f")
 			case a.settings.PetPluginLastRead != "":
 				status = "已启用 · 上次采集 " + a.settings.PetPluginLastRead
 			default:
 				status = "已启用 · 等待运行时"
 			}
 		}
-		// 版本号后面带上安装包的短哈希：同名 0.1.0 覆盖发布时，只有它能区分是哪一版。
+	}
+
+	versionSub := "包含游戏侧运行时与内置模组，需先安装此包才能使用插件或导入外部模组"
+	if err == nil {
 		build := digest
 		if len(build) > 8 {
 			build = build[:8]
 		}
-		status += " · " + manifest.Version + "(" + build + ")"
+		versionSub = "版本 " + manifest.Version + " (" + build + ") · 已提供运行时底座与内置模组"
 	}
+
+	// 1. 顶部：内置插件与运行时总控 & 环境卡片
 	a.settingsCard(func() {
 		a.settingsRow(true, func() {
-			a.pluginHeaderButton(digest)
-			ui.Box().Style(s.Grow(1))
-			a.settingsValue(status, false)
+			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					ui.Text("内置插件与运行时").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+					ui.Text(status).Style(s.FontSize(11.5), s.TextColor(statusColor))
+				})
+				ui.Text(versionSub).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+			})
 			switch {
 			case a.petPluginBusy:
 				a.settingsValue("正在处理…", false)
@@ -63,12 +76,16 @@ func (a *nativeApp) settingsPluginsPage() {
 				a.settingsAction("安装", a.installPetPlugin)
 				a.settingsAction("本地安装…", a.installPetPluginFromFile)
 			default:
+				a.pluginSwitch("pet-plugin-enabled", a.settings.PetPluginEnabled, err == nil, func(on bool) {
+					a.savePetPlugin(digest, on)
+				})
+			}
+		})
+		if digest != "" && !a.petPluginBusy && !a.petPluginRefreshing {
+			a.settingsRow(false, func() {
+				ui.Text("安装包管理").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
+				ui.Box().Style(s.Grow(1))
 				a.settingsIconAction(iconFolder, "打开插件目录", func() { a.openPetPluginDir(digest) })
-				if a.settings.PetPluginEnabled {
-					a.settingsAction("停用", func() { a.savePetPlugin(digest, false) })
-				} else if err == nil {
-					a.settingsAction("启用", func() { a.savePetPlugin(digest, true) })
-				}
 				a.settingsAction("更新", a.installPetPlugin)
 				a.settingsAction("本地安装…", a.installPetPluginFromFile)
 				a.settingsAction("卸载", func() {
@@ -76,17 +93,21 @@ func (a *nativeApp) settingsPluginsPage() {
 						a.removePetPluginPackage(digest)
 					}
 				})
-			}
-		})
-		if digest != "" && a.pluginModsOpen {
-			a.pluginModRows(digest)
+			})
 		}
+		a.petGameDirRows(taken)
 	})
+
+	// 状态与操作反馈（只保留关键提示，避免多段文字碎片）
 	message := a.petPluginMessage
-	if message == "" && petPluginReleaseURL == "" {
+	if taken {
+		message = a.petGameTakenHint()
+	} else if message == "" && strings.TrimSpace(a.settings.PetPluginGameDir) == "" {
+		message = "请先选择游戏目录（AzurPromilia.exe 所在文件夹），启用插件时将自动写入游戏侧组件。"
+	} else if message == "" && petPluginReleaseURL == "" {
 		message = "插件尚未发布，发布后可在这里下载安装。"
 	}
-	if hint := a.petBridgeHint(); hint != "" {
+	if hint := a.petBridgeHint(); hint != "" && !taken {
 		if message == "" {
 			message = hint
 		} else {
@@ -94,8 +115,96 @@ func (a *nativeApp) settingsPluginsPage() {
 		}
 	}
 	if message != "" {
-		ui.Text(message).Style(s.FontSize(13), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Margin(8, 0, 0, 0))
+		msgColor := a.pal.muted
+		if taken {
+			msgColor = s.Hex("#c0492f")
+		}
+		ui.Text(message).Style(s.FontSize(12), s.TextColor(msgColor), s.Width(s.Fill), s.Margin(6, 4, 10, 4))
+	} else {
+		ui.Box().Style(s.Height(10))
 	}
+
+	// 2. 中部：内置模组 & 外部模组卡片
+	if digest != "" {
+		mods := a.loadPetPluginMods(digest)
+		var builtinMods, externalMods []petModInfo
+		for _, m := range mods {
+			if m.External {
+				externalMods = append(externalMods, m)
+			} else {
+				builtinMods = append(builtinMods, m)
+			}
+		}
+		a.settingsCard(func() {
+			a.pluginModSectionHeader("内置模组", len(builtinMods), a.builtinModsCollapsed, func() {
+				a.builtinModsCollapsed = !a.builtinModsCollapsed
+				a.invalidate()
+			}, func() {
+				if !a.settings.PetPluginEnabled {
+					ui.Text("启用上方总开关后生效").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				}
+			})
+			if !a.builtinModsCollapsed {
+				if !a.settings.PetPluginEnabled {
+					a.pluginModMutedRows(builtinMods, "开启上方总开关后可启用与配置")
+				} else {
+					a.pluginModRowsFor(digest, builtinMods, false)
+				}
+			}
+		})
+		ui.Box().Style(s.Height(10))
+
+		a.settingsCard(func() {
+			a.pluginModSectionHeader("外部模组", len(externalMods), a.externalModsCollapsed, func() {
+				a.externalModsCollapsed = !a.externalModsCollapsed
+				a.invalidate()
+			}, func() {
+				if !a.petPluginBusy && !a.petPluginRefreshing {
+					a.settingsAction("导入模组…", a.installPetPluginFromFile)
+				}
+			})
+			if !a.externalModsCollapsed {
+				if len(externalMods) == 0 {
+					a.settingsRow(false, func() {
+						ui.Text("暂无外部模组，可通过「本地安装…」或「导入模组…」直接导入单个 .zip 模组。").Style(
+							s.FontSize(12), s.TextColor(a.pal.muted))
+					})
+				} else if !a.settings.PetPluginEnabled {
+					a.pluginModMutedRows(externalMods, "")
+				} else {
+					a.pluginModRowsFor(digest, externalMods, true)
+				}
+			}
+		})
+		ui.Box().Style(s.Height(10))
+	}
+
+	// 3. 底部：游戏内 HUD 卡片
+	a.hudSettingsCard()
+}
+
+func (a *nativeApp) pluginModSectionHeader(title string, count int, collapsed bool, onToggle, right func()) {
+	caret := "▾"
+	if collapsed {
+		caret = "▸"
+	}
+	a.settingsRow(true, func() {
+		btn := motionButton().Style(s.Height(28), s.Padding(4, 6), s.Radius(8), s.NoShrink(true),
+			s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover)), s.Gap(6), s.Align(s.Center)).
+			Children(func() {
+				ui.Text(title).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				if count > 0 {
+					ui.Text(fmt.Sprintf("%d 个", count)).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				}
+				ui.Text(caret).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+			})
+		btn.Label("展开或收起" + title)
+		btn.OnClick(onToggle)
+		ui.Box().Style(s.Grow(1))
+		if right != nil {
+			right()
+		}
+	})
 }
 
 func (a *nativeApp) hudSettingsCard() {
@@ -103,7 +212,7 @@ func (a *nativeApp) hudSettingsCard() {
 		a.settingsRow(true, func() {
 			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
 				ui.Text("游戏 HUD").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-				ui.Text("贴在游戏画面顶部正中，显示雷达与特殊奇波指引").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				ui.Text("贴在游戏画面顶部正中，仅在 AzurPromilia 运行时显示（默认 F8 显隐）").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 			})
 			a.pluginSwitch("hud-enabled", a.hudEnabled(), true, func(on bool) {
 				a.setHUDEnabled(on)
@@ -141,8 +250,6 @@ func (a *nativeApp) hudSettingsCard() {
 			}
 		})
 	})
-	ui.Text("HUD 只在 AzurPromilia 运行时显示；关掉上面的开关，或按 F8 临时隐藏。插件启停与模组配置仍在下方。").Style(
-		s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Margin(6, 4, 12, 4))
 }
 
 func (a *nativeApp) savePetPlugin(digest string, enabled bool) bool {
@@ -158,6 +265,12 @@ func (a *nativeApp) savePetPlugin(digest string, enabled bool) bool {
 	previousDigest := previous.PetPluginPackage
 	a.settings = next
 	a.petPluginMessage = ""
+	a.pluginModsReady = false
+	a.pluginRuntimeAt = time.Time{}
+	if digest == "" {
+		a.pluginModsDigest = ""
+		a.pluginModsCache = nil
+	}
 	if !enabled || previousDigest != digest {
 		a.stopPetBridge()
 		if a.petPluginSnapshot {
@@ -183,33 +296,13 @@ func (a *nativeApp) recordPetPluginRead() {
 
 // petModInfo 是包内可单独启停的模组。
 type petModInfo struct {
-	ID      string
-	Name    string
-	Version string
-	Desc    string
-	Enabled bool
-}
-
-// pluginHeaderButton 是插件卡片左侧的标题按钮：点击展开/收起包内模组。
-func (a *nativeApp) pluginHeaderButton(digest string) {
-	caret := "▸"
-	if a.pluginModsOpen {
-		caret = "▾"
-	}
-	b := motionButton().Style(s.Height(30), s.Padding(4, 6), s.Radius(8), s.NoShrink(true),
-		s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover)), s.Gap(6), s.Align(s.Center)).
-		Children(func() {
-			ui.Text("通用插件").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-			ui.Text(caret).Style(s.FontSize(11), s.TextColor(a.pal.muted))
-		})
-	b.Label("展开模组列表")
-	if digest == "" {
-		return
-	}
-	b.OnClick(func() {
-		a.pluginModsOpen = !a.pluginModsOpen
-		a.invalidate()
-	})
+	ID       string
+	DirName  string
+	Name     string
+	Version  string
+	Desc     string
+	Enabled  bool
+	External bool
 }
 
 // loadPetPluginMods 读取包内模组与各自的启停状态（带缓存，切换后失效）。
@@ -248,7 +341,20 @@ func readPetPluginMods(digest string) []petModInfo {
 		if !ok {
 			on = ini["enabled"] == "true" || ini["enabled"] == "1"
 		}
-		mods = append(mods, petModInfo{ID: id, Name: ini["name"], Version: ini["version"], Desc: ini["description"], Enabled: on})
+		_, markerErr := os.Stat(filepath.Join(runtimeDir, "mods", entry.Name(), petPluginExternalMarker))
+		name := ini["name"]
+		if name == "" {
+			name = id
+		}
+		mods = append(mods, petModInfo{
+			ID:       id,
+			DirName:  entry.Name(),
+			Name:     name,
+			Version:  ini["version"],
+			Desc:     ini["description"],
+			Enabled:  on,
+			External: markerErr == nil,
+		})
 	}
 	// 顺序跟 manifest 的声明一致（采集在前、雷达在后），manifest 没写才按 id 排。
 	order := map[string]int{}
@@ -403,8 +509,9 @@ func (a *nativeApp) installPetPlugin() {
 		a.invalidate()
 		return
 	}
-	a.runPetPluginInstall(func(root string) (string, error) {
-		return downloadPetPlugin(netproxy.HTTPClient(time.Minute), petPluginReleaseURL, root)
+	a.runPetPluginInstall(func(root string) (bool, string, error) {
+		digest, err := downloadPetPlugin(netproxy.HTTPClient(time.Minute), petPluginReleaseURL, root)
+		return false, digest, err
 	})
 }
 
@@ -415,10 +522,10 @@ func (a *nativeApp) installPetPluginFromFile() {
 	go func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Parent:      a.win,
-			Title:       "选择插件安装包",
+			Title:       "选择插件或模组安装包",
 			ButtonLabel: "安装",
-			Message:     "选择 KogyokuPetPlugin 插件压缩包（.zip）",
-			Filters:     []mygo.FileFilter{{Name: "插件安装包", Extensions: []string{"zip"}}},
+			Message:     "选择插件运行时压缩包或单个模组压缩包（.zip）",
+			Filters:     []mygo.FileFilter{{Name: "插件/模组压缩包", Extensions: []string{"zip"}}},
 		})
 		a.win.Update(func() {
 			if err != nil {
@@ -430,14 +537,15 @@ func (a *nativeApp) installPetPluginFromFile() {
 				return
 			}
 			chosen := paths[0]
-			a.runPetPluginInstall(func(root string) (string, error) {
-				return installPetPluginLocalZip(chosen, root)
+			current := a.settings.PetPluginPackage
+			a.runPetPluginInstall(func(root string) (bool, string, error) {
+				return installPetPluginLocalAuto(chosen, root, current)
 			})
 		})
 	}()
 }
 
-func (a *nativeApp) runPetPluginInstall(install func(root string) (string, error)) {
+func (a *nativeApp) runPetPluginInstall(install func(root string) (isMod bool, result string, err error)) {
 	if a.win == nil || a.petPluginBusy || a.petPluginRefreshing {
 		return
 	}
@@ -456,12 +564,38 @@ func (a *nativeApp) runPetPluginInstall(install func(root string) (string, error
 	// 先停采集桥：它正占用 KogyokuPetPlugin.exe，不停掉新包写不进去。
 	a.stopPetBridge()
 	go func() {
-		next, err := install(root)
+		isMod, next, err := install(root)
 		a.win.Update(func() {
 			a.petPluginBusy = false
 			if err != nil {
 				a.petPluginMessage = formatPetPluginInstallError(err)
 				a.syncPetBridge()
+				a.invalidate()
+				return
+			}
+			if isMod {
+				a.pluginModsReady = false
+				a.pluginRuntimeAt = time.Time{}
+				a.loadPetPluginMods(digest)
+				a.setPetPluginModEnabled(digest, next, true)
+				a.syncPetBridge()
+				a.petPluginMessage = "已导入外部模组 " + next
+				if gameSideWasOurs {
+					a.petPluginMessage = "已导入外部模组 " + next + "，游戏内模组正在重载…"
+					a.invalidate()
+					go func() {
+						reloadErr := a.reloadPetPluginMods()
+						a.win.Update(func() {
+							if reloadErr != nil {
+								a.petPluginMessage = "已导入外部模组 " + next + "，但游戏内模组重载失败：" + reloadErr.Error()
+							} else {
+								a.petPluginMessage = "已导入外部模组 " + next + "，游戏内模组已重新加载。"
+							}
+							a.invalidate()
+						})
+					}()
+					return
+				}
 				a.invalidate()
 				return
 			}
@@ -498,7 +632,50 @@ func (a *nativeApp) runPetPluginInstall(install func(root string) (string, error
 	}()
 }
 
+func (a *nativeApp) removeExternalMod(digest string, mod petModInfo) {
+	dir, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		a.petPluginMessage = "无法定位插件目录：" + err.Error()
+		a.invalidate()
+		return
+	}
+	modDir := filepath.Join(dir, "runtime", "mods", mod.DirName)
+	if err := os.RemoveAll(modDir); err != nil {
+		a.petPluginMessage = "移除外部模组失败：" + err.Error()
+		a.invalidate()
+		return
+	}
+	iniPath := filepath.Join(dir, "runtime", "enabled.ini")
+	if states := readEnabledMods(iniPath); states != nil {
+		delete(states, mod.ID)
+		var ids []string
+		for k := range states {
+			ids = append(ids, k)
+		}
+		sort.Strings(ids)
+		var b strings.Builder
+		b.WriteString("[mods]\r\n")
+		for _, k := range ids {
+			v := "0"
+			if states[k] {
+				v = "1"
+			}
+			b.WriteString(k + "=" + v + "\r\n")
+		}
+		_ = os.WriteFile(iniPath, []byte(b.String()), 0600)
+	}
+	a.pluginModsReady = false
+	a.pluginRuntimeAt = time.Time{}
+	a.loadPetPluginMods(digest)
+	a.petPluginMessage = "已移除外部模组 " + mod.ID
+	a.invalidate()
+}
+
 func (a *nativeApp) removePetPluginPackage(digest string) {
+	a.pluginModsReady = false
+	a.pluginModsDigest = ""
+	a.pluginModsCache = nil
+	a.pluginRuntimeAt = time.Time{}
 	dir, err := petPluginPackageDir(configRoot(), digest)
 	if err == nil {
 		err = os.RemoveAll(dir)

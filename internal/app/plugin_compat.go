@@ -63,6 +63,12 @@ func installPetPluginLocalZip(zipPath, root string) (string, error) {
 	return plugin.InstallPetPluginLocalZip(zipPath, root)
 }
 
+func installPetPluginLocalAuto(zipPath, root, currentDigest string) (bool, string, error) {
+	return plugin.InstallPetPluginLocalAuto(zipPath, root, currentDigest)
+}
+
+const petPluginExternalMarker = plugin.PetPluginExternalMarker
+
 func mergePetPluginTree(stage, dest string) error {
 	return plugin.MergePetPluginTree(stage, dest)
 }

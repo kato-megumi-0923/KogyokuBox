@@ -293,8 +293,9 @@ type nativeApp struct {
 	refreshFade         float32 // 指示器可见度 0..1
 	refreshLoop         bool
 	refreshBusy         bool
-	pluginModsOpen      bool
-	pluginModsReady     bool
+	pluginModsReady       bool
+	builtinModsCollapsed  bool
+	externalModsCollapsed bool
 	pluginModsDigest    string
 	pluginModsCache     []petModInfo
 	pluginRuntime       petPluginRuntime
@@ -302,6 +303,7 @@ type nativeApp struct {
 	pluginRuntimeAt     time.Time
 	pluginSwitchPos     map[string]*ui.Signal[float32]
 	pluginSwitchBusy    map[string]bool
+	pluginHotkeySigs    map[string]*ui.Signal[ui.KeyShortcut]
 	pluginPollScheduled bool
 	pluginStatusSig     string
 	hud                 *pluginHUD
