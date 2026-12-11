@@ -195,16 +195,17 @@ func readPetPluginBytes(r io.Reader, limit int64) ([]byte, error) {
 }
 
 func fetchPetPluginBytes(client *http.Client, location string, limit int64) ([]byte, error) {
-	return fetchPetPluginBytesWithValidate(client, location, limit, nil)
+	raw, _, err := fetchPetPluginBytesWithValidate(client, location, limit, "", nil)
+	return raw, err
 }
 
-func fetchPetPluginBytesWithValidate(client *http.Client, location string, limit int64, validate func([]byte) error) ([]byte, error) {
+func fetchPetPluginBytesWithValidate(client *http.Client, location string, limit int64, avoidMirror string, validate func([]byte) error) ([]byte, string, error) {
 	addr, err := url.Parse(location)
 	if err != nil || addr.Scheme != "https" || addr.Host == "" || addr.User != nil {
-		return nil, fmt.Errorf("插件下载地址无效")
+		return nil, "", fmt.Errorf("插件下载地址无效")
 	}
 	var result []byte
-	err = netproxy.FetchWithMirror(client, location, nil, func(response *http.Response, _ string) error {
+	usedMirror, err := netproxy.FetchWithMirrorExcluding(client, location, avoidMirror, nil, func(response *http.Response, _ string) error {
 		if response.StatusCode != http.StatusOK || response.Request.URL.Scheme != "https" {
 			return fmt.Errorf("无法下载插件（HTTP %d）", response.StatusCode)
 		}
@@ -221,9 +222,9 @@ func fetchPetPluginBytesWithValidate(client *http.Client, location string, limit
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	return result, nil
+	return result, usedMirror, nil
 }
 
 func withCacheBust(raw string) string {
@@ -240,7 +241,7 @@ func withCacheBust(raw string) string {
 func DownloadPetPlugin(client *http.Client, releaseURL, root string) (string, error) {
 	// releases/latest/download 走 CDN，刚发完版会短暂命中旧缓存；带一个时间戳绕开。
 	var release PetPluginRelease
-	_, err := fetchPetPluginBytesWithValidate(client, withCacheBust(releaseURL), 32<<10, func(raw []byte) error {
+	_, manifestMirror, err := fetchPetPluginBytesWithValidate(client, withCacheBust(releaseURL), 32<<10, "", func(raw []byte) error {
 		if err := json.Unmarshal(raw, &release); err != nil {
 			return fmt.Errorf("插件发布清单无效：%w", err)
 		}
@@ -254,7 +255,8 @@ func DownloadPetPlugin(client *http.Client, releaseURL, root string) (string, er
 		return "", err
 	}
 	var digest string
-	raw, err := fetchPetPluginBytesWithValidate(client, release.URL, petPluginMaxZip, func(raw []byte) error {
+	// 拉取插件包时避开清单命中的同一镜像家族，降低单点中间人风险。
+	raw, _, err := fetchPetPluginBytesWithValidate(client, release.URL, petPluginMaxZip, manifestMirror, func(raw []byte) error {
 		sum := sha256.Sum256(raw)
 		d := hex.EncodeToString(sum[:])
 		if !strings.EqualFold(d, release.SHA256) {

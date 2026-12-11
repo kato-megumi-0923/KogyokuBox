@@ -288,7 +288,7 @@ func downloadUpdateAsset(rel releaseInfo, expectedHash string) {
 	client := updateHTTPClient(10 * time.Minute)
 	var written int64
 	var actualHash string
-	err = netproxy.FetchWithMirror(client, rel.DownloadURL, func(targetURL string) (*http.Request, error) {
+	_, err = netproxy.FetchWithMirrorExcluding(client, rel.DownloadURL, rel.ManifestMirror, func(targetURL string) (*http.Request, error) {
 		req, err := http.NewRequest(http.MethodGet, targetURL, nil)
 		if err != nil {
 			return nil, fmt.Errorf("创建下载请求失败")

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"sort"
@@ -197,27 +198,37 @@ type latestManifest struct {
 	AssetName   string `json:"assetName"`
 	Size        int64  `json:"size"`
 	SHA256      string `json:"sha256"`
-	Notes       string `json:"notes"`
-	DownloadURL string `json:"downloadUrl"`
+	Notes       string   `json:"notes"`
+	DownloadURL string   `json:"downloadUrl"`
+	Mirrors     []string `json:"mirrors,omitempty"`
 }
 
 // releaseInfo normalises both channels (manifest and API) into one shape.
 type releaseInfo struct {
-	Version     string
-	Label       string
-	UpdatedAt   string
-	Notes       string
-	ReleaseURL  string
-	DownloadURL string
-	AssetName   string
-	Size        int64
-	Digest      string
+	Version        string
+	Label          string
+	UpdatedAt      string
+	Notes          string
+	ReleaseURL     string
+	DownloadURL    string
+	AssetName      string
+	Size           int64
+	Digest         string
+	ManifestMirror string
+}
+
+func mirrorsCachePath() string {
+	local := os.Getenv("LOCALAPPDATA")
+	if local == "" {
+		return ""
+	}
+	return filepath.Join(local, "KogyokuBox", "mirrors.json")
 }
 
 func fetchManifest() (releaseInfo, error) {
 	client := updateHTTPClient(10 * time.Second)
 	var manifest latestManifest
-	err := netproxy.FetchWithMirror(client, latestManifestURL(), func(targetURL string) (*http.Request, error) {
+	usedMirror, err := netproxy.FetchWithMirrorExcluding(client, latestManifestURL(), "", func(targetURL string) (*http.Request, error) {
 		req, err := http.NewRequest(http.MethodGet, targetURL, nil)
 		if err != nil {
 			return nil, err
@@ -242,6 +253,10 @@ func fetchManifest() (releaseInfo, error) {
 	if err != nil {
 		return releaseInfo{}, err
 	}
+	if len(manifest.Mirrors) > 0 {
+		netproxy.SetRemoteMirrors(manifest.Mirrors)
+		netproxy.SaveCachedMirrors(mirrorsCachePath(), manifest.Mirrors)
+	}
 	assetName := strings.TrimSpace(manifest.AssetName)
 	if assetName == "" {
 		assetName = updateAssetName
@@ -259,11 +274,12 @@ func fetchManifest() (releaseInfo, error) {
 		Label:       label,
 		UpdatedAt:   manifest.BuiltAt,
 		Notes:       strings.TrimSpace(manifest.Notes),
-		ReleaseURL:  releasePageURL(),
-		DownloadURL: downloadURL,
-		AssetName:   assetName,
-		Size:        manifest.Size,
-		Digest:      parseSHA256Digest(manifest.SHA256),
+		ReleaseURL:     releasePageURL(),
+		DownloadURL:    downloadURL,
+		AssetName:      assetName,
+		Size:           manifest.Size,
+		Digest:         parseSHA256Digest(manifest.SHA256),
+		ManifestMirror: usedMirror,
 	}, nil
 }
 

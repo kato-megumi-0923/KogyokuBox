@@ -105,6 +105,13 @@ try {
         size        = $exeInfo.Length
         sha256      = $sha
         notes       = $notes
+        mirrors     = @(
+            'https://cdn.gh-proxy.org/',
+            'https://edgeone.gh-proxy.org/',
+            'https://hk.gh-proxy.org/',
+            'https://gh-proxy.org/',
+            'https://ghfast.top/'
+        )
     } | ConvertTo-Json -Depth 3
     $manifestPath = Join-Path $buildPath 'latest.json'
     [System.IO.File]::WriteAllText($manifestPath, $manifest, (New-Object System.Text.UTF8Encoding($false)))

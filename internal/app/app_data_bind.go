@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"kogyokubox/assets"
+	"kogyokubox/internal/config"
 	"kogyokubox/internal/netproxy"
 
 	"github.com/egoist/mygo"
@@ -40,6 +41,9 @@ func (a *nativeApp) loadLocalData() {
 	a.petPluginSnapshot = false
 	a.settings, _ = (SettingsService{}).Load()
 	netproxy.SetGitHubMirror(a.settings.GitHubMirrorMode, a.settings.GitHubMirrorCustom)
+	if mirrorsPath, err := config.AppDataFile("mirrors.json"); err == nil {
+		netproxy.LoadCachedMirrors(mirrorsPath)
+	}
 	if a.mirrorCustomSig != nil {
 		a.mirrorCustomSig.Set(a.settings.GitHubMirrorCustom)
 	}
