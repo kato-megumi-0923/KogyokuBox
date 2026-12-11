@@ -266,6 +266,8 @@ type nativeHomeState struct {
 type nativeApp struct {
 	build          buildInfo
 	win            *mygo.Window
+	rootCtx        *ui.Context
+	themeOff       func()
 	pinned         bool
 	viewportHeight float32
 
@@ -544,9 +546,20 @@ func (a *nativeApp) view() {
 		}
 	})
 	dark := c.Theme() != nil && c.Theme().Dark
-	a.dark = dark
-	a.pal = nativePaletteFor(dark)
-	c.SetTheme(nativeTheme(a.pal, dark))
+	a.rootCtx = c
+	a.applyCurrentTheme(dark)
+	if a.themeOff == nil {
+		a.themeOff = mygo.Theme.OnUpdated(func() {
+			if a.win == nil {
+				return
+			}
+			a.win.Update(func() {
+				a.applyCurrentTheme(mygo.Theme.IsDark())
+				a.refreshHUDTheme()
+				a.invalidate()
+			})
+		})
+	}
 	// 小屋卡片切换的动画值挂在根视图上创建，避免随页面 Dynamic 重建被回收。
 	if a.petsHouseSlide == nil {
 		a.petsHouseSlide = ui.NewAnimated(1, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
@@ -579,7 +592,9 @@ func (a *nativeApp) view() {
 
 	// 外壳固定，页面层只按 page 重建；页内数据仍由 rev 重建。
 	// 这样切页时旧页能按 s.Exit 退场、新页按 s.Enter 入场，筛选和搜索不会重播转场。
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip)).Draw(func(p *ui.Painter, r ui.Rect) {
+		p.Fill(r, a.pal.canvas, 0)
+	}).Children(func() {
 		ui.Dynamic(func() {
 			_ = a.page.Get()
 			_ = a.rev.Get()
@@ -629,12 +644,20 @@ func (a *nativeApp) mountedDialog(open *ui.Signal[bool], render func(panel ui.El
 
 // pageSurface 是一级页的转场壳。main 里目标在右侧时 direction=-1，
 // 新页从左侧整幅盖入；目标在左侧时从右侧盖入，阴影也跟着方向翻转。
+func (a *nativeApp) applyCurrentTheme(dark bool) {
+	a.dark = dark
+	a.pal = nativePaletteFor(dark)
+	if a.rootCtx != nil {
+		a.rootCtx.SetTheme(nativeTheme(a.pal, dark))
+	}
+}
+
 func (a *nativeApp) pageSurface(page nativePage) {
 	dir := a.pageDirection
 	attrs := []s.Attr{
 		s.Width(s.Fill),
 		s.Height(s.Fill),
-		s.Background(a.pal.canvas),
+		s.Background(s.Transparent),
 		s.Overflow(s.Clip),
 		ui.Animate(pageSwapMotion),
 	}
@@ -651,20 +674,22 @@ func (a *nativeApp) pageSurface(page nativePage) {
 	ui.Column().Style(attrs...).Children(func() {
 		ui.Dynamic(func() {
 			_ = a.rev.Get()
-			switch page {
-			case nativePagePets:
-				a.petsPage()
-			case nativePageCatalog:
-				a.catalogPage()
-			case nativePageHome:
-				a.homePage()
-			case nativePageCraft:
-				a.craftPage()
-			case nativePageStorage:
-				a.storagePage()
-			case nativePageHeroes:
-				a.heroesPage()
-			}
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Overflow(s.Clip)).Children(func() {
+				switch page {
+				case nativePagePets:
+					a.petsPage()
+				case nativePageCatalog:
+					a.catalogPage()
+				case nativePageHome:
+					a.homePage()
+				case nativePageCraft:
+					a.craftPage()
+				case nativePageStorage:
+					a.storagePage()
+				case nativePageHeroes:
+					a.heroesPage()
+				}
+			})
 		})
 	})
 }

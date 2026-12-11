@@ -4,7 +4,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"unicode"
 )
 
 type zhCNNameDesc struct {
@@ -19,6 +18,7 @@ type zhCNItemDetail struct {
 
 type zhCNDictData struct {
 	Pets        map[string]string         `json:"pets"`
+	JPPetNames  map[string][]string       `json:"jpPetNames"`
 	SixDim      map[string]string         `json:"sixDim"`
 	Labor       map[string]string         `json:"labor"`
 	Features    map[string]string         `json:"features"`
@@ -115,6 +115,34 @@ func localizePetDisplayName(base string, isSpecial, isColor bool) string {
 	return base
 }
 
+func isDefaultJPPetName(name string, petID int, dict *zhCNDictData, speciesJPNames map[int]string) bool {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return true
+	}
+	pid := strconv.Itoa(petID)
+	if dict != nil {
+		for _, def := range dict.JPPetNames[pid] {
+			if trimmed == def {
+				return true
+			}
+		}
+	}
+	base := strings.TrimSpace(speciesJPNames[petID])
+	if base == "" {
+		return false
+	}
+	if trimmed == base {
+		return true
+	}
+	for _, prefix := range []string{"星彩の", "異彩の", "色違いの"} {
+		if trimmed == prefix+base {
+			return true
+		}
+	}
+	return false
+}
+
 func localizePetExportToCN(out *nativePetExport) {
 	if out == nil || !isJapanesePetExport(out) {
 		return
@@ -193,7 +221,9 @@ func localizePetExportToCN(out *nativePetExport) {
 	for i := range out.Boxes {
 		out.Boxes[i].Name = localizeBoxNameToCN(out.Boxes[i].Name)
 	}
+	speciesJPNames := make(map[int]string, len(out.SpeciesCounts))
 	for i := range out.SpeciesCounts {
+		speciesJPNames[out.SpeciesCounts[i].PetID] = out.SpeciesCounts[i].Name
 		if cn := dict.Pets[strconv.Itoa(out.SpeciesCounts[i].PetID)]; cn != "" {
 			out.SpeciesCounts[i].Name = cn
 		}
@@ -201,7 +231,7 @@ func localizePetExportToCN(out *nativePetExport) {
 	for i := range out.Pets {
 		p := &out.Pets[i]
 		p.BoxName = localizeBoxNameToCN(p.BoxName)
-		if cn := dict.Pets[strconv.Itoa(p.PetID)]; cn != "" {
+		if cn := dict.Pets[strconv.Itoa(p.PetID)]; cn != "" && isDefaultJPPetName(p.Name, p.PetID, dict, speciesJPNames) {
 			p.Name = localizePetDisplayName(cn, p.IsSpecial || p.Special > 0, p.IsColor)
 		}
 	}
@@ -286,6 +316,3 @@ func localizeInventoryToCN(inv *nativeInventory) {
 		}
 	}
 }
-
-// 保留 unicode 包引用避免静态检查告警；若后续需要判断汉字范围可直接扩展。
-var _ = unicode.Han

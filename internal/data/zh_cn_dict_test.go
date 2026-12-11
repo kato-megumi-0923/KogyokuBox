@@ -124,3 +124,31 @@ func TestCNPetExportKeepsCustomNicknames(t *testing.T) {
 		t.Fatalf("custom CN nickname overwritten: %q", got.Pets[0].Name)
 	}
 }
+
+func TestJPPetExportKeepsCustomNicknames(t *testing.T) {
+	raw := []byte(`{
+		"pets_export": {
+			"six_dim_names": {"1": "攻撃"},
+			"boxes": [{"index": 1, "name": "キボ小屋 1号", "count": 3, "limit": 30}],
+			"species_counts": [{"pet_id": 500026, "name": "アズドラーン", "count": 2}, {"pet_id": 500002, "name": "レイニィ", "count": 1}],
+			"pets": [
+				{"guid": "1", "pet_id": 500026, "name": "星彩のアズドラーン", "box_index": 1, "box_name": "キボ小屋 1号", "is_special": true, "special": 4},
+				{"guid": "2", "pet_id": 500026, "name": "ポチ丸", "box_index": 1, "box_name": "キボ小屋 1号"},
+				{"guid": "3", "pet_id": 500002, "name": "異彩のレイニィ", "box_index": 1, "box_name": "キボ小屋 1号", "is_color": true}
+			]
+		}
+	}`)
+	got, err := ParseNativePetsRaw(raw)
+	if err != nil {
+		t.Fatalf("ParseNativePetsRaw failed: %v", err)
+	}
+	if got.Pets[0].Name != "星彩碧羽灵龙" {
+		t.Fatalf("default JP special name = %q, want 星彩碧羽灵龙", got.Pets[0].Name)
+	}
+	if got.Pets[1].Name != "ポチ丸" {
+		t.Fatalf("custom JP nickname overwritten: %q", got.Pets[1].Name)
+	}
+	if got.Pets[2].Name != "异色水灵仔" {
+		t.Fatalf("default JP color name = %q, want 异色水灵仔", got.Pets[2].Name)
+	}
+}

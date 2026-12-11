@@ -199,7 +199,16 @@ func (a *nativeApp) setThemePreference(mode string) {
 		}
 		if a.win != nil {
 			a.win.Update(func() {
+				dark := mygo.Theme.IsDark()
+				switch mode {
+				case "dark":
+					dark = true
+				case "light":
+					dark = false
+				}
+				a.applyCurrentTheme(dark)
 				a.refreshHUDTheme()
+				a.invalidate()
 			})
 		}
 	}()
