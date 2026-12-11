@@ -20,6 +20,7 @@ type nativeInventory struct {
 	Trees              []nativeFruitTree           `json:"trees"`
 	AccessoryCount     int                         `json:"accessory_count"`
 	Accessories        []nativeAccessory           `json:"accessories"`
+	Heroes             []OwnedHero                 `json:"heroes"`
 }
 
 // nativeAccessory 是装备仓库里的一件实例：同 id 可以有多件，品质随机。

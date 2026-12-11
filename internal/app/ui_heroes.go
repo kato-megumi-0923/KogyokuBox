@@ -71,7 +71,12 @@ func tint(hex string, alpha float32) s.Color {
 }
 
 func (a *nativeApp) heroRows(d *data.EquipmentData) []heroRow {
-	owned, _ := data.LoadOwnedHeroes()
+	var owned []data.OwnedHero
+	if a.inventory != nil && len(a.inventory.Heroes) > 0 {
+		owned = a.inventory.Heroes
+	} else {
+		owned, _ = data.LoadOwnedHeroes()
+	}
 	byID := make(map[string]data.OwnedHero, len(owned))
 	for _, o := range owned {
 		byID[o.ID] = o
