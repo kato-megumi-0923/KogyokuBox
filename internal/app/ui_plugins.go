@@ -705,6 +705,9 @@ func (a *nativeApp) removeExternalMod(digest string, mod petModInfo) {
 			if removeErr == nil {
 				_ = updateEnabledModEntry(iniPath, mod.ID, nil)
 			}
+			if a.win == nil {
+				return
+			}
 			a.win.Update(func() {
 				if removeErr != nil {
 					a.petPluginMessage = "移除外部模组失败：" + removeErr.Error()
