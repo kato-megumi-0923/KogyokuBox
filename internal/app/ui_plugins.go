@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -655,35 +656,86 @@ func (a *nativeApp) removeExternalMod(digest string, mod petModInfo) {
 		return
 	}
 	modDir := filepath.Join(dir, "runtime", "mods", mod.DirName)
+	iniPath := filepath.Join(dir, "runtime", "enabled.ini")
+
+	// 若模组当前处于启用状态，先写 id=0 让 AzurLuaHost.dll 热卸载后再删目录与键。
+	if mod.Enabled {
+		zero := "0"
+		_ = updateEnabledModEntry(iniPath, mod.ID, &zero)
+		a.petPluginMessage = "正在停用并移除外部模组 " + mod.ID + "…"
+		a.invalidate()
+		go func() {
+			time.Sleep(700 * time.Millisecond)
+			removeErr := os.RemoveAll(modDir)
+			if removeErr == nil {
+				_ = updateEnabledModEntry(iniPath, mod.ID, nil)
+			}
+			a.win.Update(func() {
+				if removeErr != nil {
+					a.petPluginMessage = "移除外部模组失败：" + removeErr.Error()
+				} else {
+					a.pluginModsReady = false
+					a.pluginRuntimeAt = time.Time{}
+					a.loadPetPluginMods(digest)
+					a.petPluginMessage = "已移除外部模组 " + mod.ID
+				}
+				a.invalidate()
+			})
+		}()
+		return
+	}
+
 	if err := os.RemoveAll(modDir); err != nil {
 		a.petPluginMessage = "移除外部模组失败：" + err.Error()
 		a.invalidate()
 		return
 	}
-	iniPath := filepath.Join(dir, "runtime", "enabled.ini")
-	if states := readEnabledMods(iniPath); states != nil {
-		delete(states, mod.ID)
-		var ids []string
-		for k := range states {
-			ids = append(ids, k)
-		}
-		sort.Strings(ids)
-		var b strings.Builder
-		b.WriteString("[mods]\r\n")
-		for _, k := range ids {
-			v := "0"
-			if states[k] {
-				v = "1"
-			}
-			b.WriteString(k + "=" + v + "\r\n")
-		}
-		_ = os.WriteFile(iniPath, []byte(b.String()), 0600)
-	}
+	_ = updateEnabledModEntry(iniPath, mod.ID, nil)
 	a.pluginModsReady = false
 	a.pluginRuntimeAt = time.Time{}
 	a.loadPetPluginMods(digest)
 	a.petPluginMessage = "已移除外部模组 " + mod.ID
 	a.invalidate()
+}
+
+// updateEnabledModEntry 更新或移除 enabled.ini 中指定 modID 的开关行，保留原有注释与换行格式。
+func updateEnabledModEntry(iniPath, modID string, value *string) error {
+	raw, err := os.ReadFile(iniPath)
+	if err != nil {
+		return err
+	}
+	eol := "\r\n"
+	if !bytes.Contains(raw, []byte("\r\n")) && bytes.Contains(raw, []byte("\n")) {
+		eol = "\n"
+	}
+	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	lines := strings.Split(text, "\n")
+	out := make([]string, 0, len(lines))
+	inMods := false
+	changed := false
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
+		if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+			inMods = strings.EqualFold(trimmed, "[mods]")
+			out = append(out, line)
+			continue
+		}
+		if inMods && trimmed != "" && !strings.HasPrefix(trimmed, ";") && !strings.HasPrefix(trimmed, "#") {
+			if k, _, ok := strings.Cut(trimmed, "="); ok && strings.EqualFold(strings.TrimSpace(k), modID) {
+				changed = true
+				if value == nil {
+					continue
+				}
+				out = append(out, strings.TrimSpace(k)+"="+*value)
+				continue
+			}
+		}
+		out = append(out, line)
+	}
+	if !changed {
+		return nil
+	}
+	return os.WriteFile(iniPath, []byte(strings.Join(out, eol)), 0600)
 }
 
 func (a *nativeApp) removePetPluginPackage(digest string) {

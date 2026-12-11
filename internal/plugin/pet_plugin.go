@@ -632,6 +632,9 @@ func InstallPetPluginLocalAuto(zipPath, root, currentDigest string) (isMod bool,
 		if err := InstallPetPluginZip(raw, dest); err != nil {
 			return false, "", err
 		}
+		if err := os.WriteFile(filepath.Join(dest, ".digest"), []byte(digest), 0600); err != nil {
+			return false, "", err
+		}
 		return false, digest, nil
 	}
 	if currentDigest == "" {
@@ -818,8 +821,29 @@ func InstallPetPluginModZip(raw []byte, liveDir string) (string, error) {
 	if err := os.WriteFile(filepath.Join(stage, PetPluginExternalMarker), []byte("external\n"), 0600); err != nil {
 		return "", err
 	}
+	if err := mergeModIniOptions(filepath.Join(destModDir, "mod.ini"), filepath.Join(stage, "mod.ini")); err != nil {
+		return "", err
+	}
 
-	if err := os.RemoveAll(destModDir); err != nil {
+	if _, err := os.Stat(destModDir); err == nil {
+		backupDir, err := os.MkdirTemp(modsRoot, ".mod-backup-")
+		if err != nil {
+			return "", err
+		}
+		_ = os.RemoveAll(backupDir)
+		if err := os.Rename(destModDir, backupDir); err != nil {
+			if isFileLocked(err) {
+				return "", fmt.Errorf("模组文件正在被占用，请关闭游戏后再导入")
+			}
+			return "", err
+		}
+		if err := os.Rename(stage, destModDir); err != nil {
+			_ = os.Rename(backupDir, destModDir)
+			return "", err
+		}
+		_ = os.RemoveAll(backupDir)
+		return modID, nil
+	} else if !os.IsNotExist(err) {
 		return "", err
 	}
 	if err := os.Rename(stage, destModDir); err != nil {
@@ -843,6 +867,80 @@ func parseModIniID(raw string) string {
 		}
 	}
 	return ""
+}
+
+func parseModIniOptions(raw string) map[string]string {
+	opts := map[string]string{}
+	inOptions := false
+	for _, line := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+		trimmed := strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
+		if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+			inOptions = strings.EqualFold(trimmed, "[options]")
+			continue
+		}
+		if !inOptions || trimmed == "" || strings.HasPrefix(trimmed, ";") || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(trimmed, "=")
+		if !ok {
+			continue
+		}
+		key := strings.TrimSpace(k)
+		if key != "" {
+			opts[strings.ToLower(key)] = strings.TrimSpace(v)
+		}
+	}
+	return opts
+}
+
+// mergeModIniOptions 覆盖安装外部模组时，将旧 mod.ini 的 [options] 配置保留到新 mod.ini 中。
+func mergeModIniOptions(oldModIniPath, newModIniPath string) error {
+	oldText, err := readTextFile(oldModIniPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	oldOpts := parseModIniOptions(oldText)
+	if len(oldOpts) == 0 {
+		return nil
+	}
+	newRaw, err := os.ReadFile(newModIniPath)
+	if err != nil {
+		return err
+	}
+	newText := strings.ReplaceAll(string(newRaw), "\r\n", "\n")
+	eol := "\r\n"
+	if !bytes.Contains(newRaw, []byte("\r\n")) && bytes.Contains(newRaw, []byte("\n")) {
+		eol = "\n"
+	}
+	lines := strings.Split(newText, "\n")
+	inOptions := false
+	changed := false
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
+		if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+			inOptions = strings.EqualFold(trimmed, "[options]")
+			continue
+		}
+		if !inOptions || trimmed == "" || strings.HasPrefix(trimmed, ";") || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		k, _, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		keyClean := strings.TrimSpace(strings.TrimPrefix(k, "\ufeff"))
+		if oldVal, exists := oldOpts[strings.ToLower(keyClean)]; exists {
+			lines[i] = k + "=" + oldVal
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	return os.WriteFile(newModIniPath, []byte(strings.Join(lines, eol)), 0700)
 }
 
 func sameFileContent(left, right string) (bool, error) {

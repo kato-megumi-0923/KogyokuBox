@@ -540,10 +540,110 @@ func TestInstallPetPluginLocalAutoExternalMod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if gotDigest, readErr := os.ReadFile(filepath.Join(dest, ".digest")); readErr != nil || strings.TrimSpace(string(gotDigest)) != digest {
+		t.Fatalf(".digest mismatch after InstallPetPluginLocalAuto: got=%q err=%v want=%q", gotDigest, readErr, digest)
+	}
 	if err := installPetPluginZip(rtV2, dest); err != nil {
 		t.Fatalf("upgrade runtime failed: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dest, "runtime", "mods", "kibo.eggprobe", "main.lua")); err != nil {
 		t.Fatalf("external mod was pruned during runtime upgrade: %v", err)
+	}
+}
+
+func TestInstallPetPluginModZipPreservesOptions(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	rtRaw := buildTestPetPluginZip(t, nil)
+	rtPath := filepath.Join(t.TempDir(), "runtime.zip")
+	if err := os.WriteFile(rtPath, rtRaw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	_, digest, err := installPetPluginLocalAuto(rtPath, configRoot(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest, err := petPluginPackageDir(configRoot(), digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	buildModZip := func(modIni string) string {
+		var buf bytes.Buffer
+		zw := zip.NewWriter(&buf)
+		for name, data := range map[string][]byte{
+			"mod.ini":  []byte(modIni),
+			"main.lua": []byte("return {}\n"),
+		} {
+			f, err := zw.Create(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := f.Write(data); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := zw.Close(); err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(t.TempDir(), "mod.zip")
+		if err := os.WriteFile(p, buf.Bytes(), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	v1Path := buildModZip("[mod]\r\nid=kibo.demo\r\nversion=0.1.0\r\n[options]\r\nhotkey=F9\r\nrange=120\r\n")
+	if _, _, err := installPetPluginLocalAuto(v1Path, configRoot(), digest); err != nil {
+		t.Fatal(err)
+	}
+	modIniPath := filepath.Join(dest, "runtime", "mods", "kibo.demo", "mod.ini")
+	if err := os.WriteFile(modIniPath, []byte("[mod]\r\nid=kibo.demo\r\nversion=0.1.0\r\n[options]\r\nhotkey=F10\r\nrange=300\r\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	v2Path := buildModZip("[mod]\r\nid=kibo.demo\r\nversion=0.2.0\r\n[options]\r\nhotkey=F9\r\nrange=120\r\nnew_flag=1\r\n")
+	if _, _, err := installPetPluginLocalAuto(v2Path, configRoot(), digest); err != nil {
+		t.Fatal(err)
+	}
+	gotRaw, err := os.ReadFile(modIniPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(gotRaw)
+	for _, want := range []string{"version=0.2.0", "hotkey=F10", "range=300", "new_flag=1"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("merged mod.ini missing %q:\n%s", want, got)
+		}
+	}
+}
+
+func TestUpdateEnabledModEntryPreservesComments(t *testing.T) {
+	iniPath := filepath.Join(t.TempDir(), "enabled.ini")
+	orig := "; header comment\r\n[mods]\r\nkogyoku.petbridge=1\r\n; keep me\r\nkibo.eggprobe=1\r\n"
+	if err := os.WriteFile(iniPath, []byte(orig), 0600); err != nil {
+		t.Fatal(err)
+	}
+	zero := "0"
+	if err := updateEnabledModEntry(iniPath, "kibo.eggprobe", &zero); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(iniPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantZero := "; header comment\r\n[mods]\r\nkogyoku.petbridge=1\r\n; keep me\r\nkibo.eggprobe=0\r\n"
+	if string(got) != wantZero {
+		t.Fatalf("after zero: got %q, want %q", string(got), wantZero)
+	}
+	if err := updateEnabledModEntry(iniPath, "kibo.eggprobe", nil); err != nil {
+		t.Fatal(err)
+	}
+	got, err = os.ReadFile(iniPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantRemoved := "; header comment\r\n[mods]\r\nkogyoku.petbridge=1\r\n; keep me\r\n"
+	if string(got) != wantRemoved {
+		t.Fatalf("after remove: got %q, want %q", string(got), wantRemoved)
 	}
 }
