@@ -41,12 +41,13 @@ func (a *nativeApp) petsToolbar() {
 	toolbarWidth := c.Size().Get().Width - 84
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 		ui.Row().Style(s.Width(toolbarWidth), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+			placeholder := petQueryPlaceholder(a.petsState.queryField)
 			querySig := ui.NewSignal(a.petsState.query)
-			a.searchField("搜索名称、编号或词条", querySig, s.Basis(216), s.MinWidth(150), s.MaxWidth(216), s.Shrink(1), s.Height(38))
+			a.petQuerySearchBox(querySig)
 			ui.Effect(func() {
 				if v := querySig.Get(); v != a.petsState.query {
 					a.petsState.query = v
-					a.invalidateSearch("搜索名称、编号或词条")
+					a.invalidateSearch(placeholder)
 				}
 			})
 
@@ -83,6 +84,7 @@ func (a *nativeApp) petsToolbar() {
 			}
 			a.petQuietButton("重置", func() {
 				a.petsState.query = ""
+				a.petsState.queryField = "race"
 				a.petsState.filter.clear()
 				a.clearPetReleaseFilter()
 				a.petsState.assignments = map[string]bool{}

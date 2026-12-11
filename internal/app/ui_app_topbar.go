@@ -19,11 +19,11 @@ func (a *nativeApp) topBar() {
 		})
 		ui.Row().Style(s.Background(a.pal.surface), s.Radius(14), s.Padding(3), s.Gap(3), s.Align(s.Center)).Children(func() {
 			a.topTab("我的奇波", nativePagePets)
+			a.topTab("我的角色", nativePageHeroes)
 			a.topTab("图鉴", nativePageCatalog)
 			a.topTab("烹饪", nativePageHome)
 			a.topTab("加工", nativePageCraft)
 			a.topTab("仓库", nativePageStorage)
-			a.topTab("我的角色", nativePageHeroes)
 		})
 		ui.Box().Style(s.Grow(1))
 		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {

@@ -21,7 +21,7 @@ func TestSearchKeepsFocus(t *testing.T) {
 	}{
 		{"craft", nativePageCraft, "搜索产物或材料", func() string { return app.craft.query }},
 		{"storage", nativePageStorage, "搜索库存物品", func() string { return app.storage.query }},
-		{"pets", nativePagePets, "搜索名称、编号或词条", func() string { return app.petsState.query }},
+		{"pets", nativePagePets, "搜索种族", func() string { return app.petsState.query }},
 		{"catalog", nativePageCatalog, "搜索名称、编号、工种", func() string { return app.catalogState.query }},
 	}
 	for _, c := range cases {

@@ -77,12 +77,24 @@ func TestPetCardsOptionKeepsHousePositions(t *testing.T) {
 		t.Fatal("clicking an empty slot changed the selection")
 	}
 
+	app.petsState.queryField = "name"
 	app.petsState.query = "霜尾"
 	app.invalidate()
 	tt.Frame()
-	require("01 号位 · 炽尾 · 未匹配")
-	require("30 号位 · 霜尾")
-	require("20 号位 · 空位")
+	if _, ok := tt.Find(grid); ok {
+		t.Fatal("query filter should hide empty slots and non-matching cards")
+	}
+	require("霜尾")
+	if _, ok := tt.Find("炽尾"); ok {
+		t.Fatal("query filter should not show non-matching card")
+	}
+	if _, ok := tt.Find("20 号位 · 空位"); ok {
+		t.Fatal("query filter should not show empty slots")
+	}
+	app.petsState.query = ""
+	app.invalidate()
+	tt.Frame()
+	require(grid)
 
 	click("›")
 	require("12 号位 · 空位")
@@ -130,25 +142,44 @@ func TestPetSlotGridKeepsPositionsWhileFiltering(t *testing.T) {
 		t.Fatal("house without filters should show the slot grid")
 	}
 
-	// 派驻状态「劳作」只命中 1 只：号位网格保留全部位置，未命中的卡片标「未匹配」，
-	// 方便直接看出命中的是哪一格的哪只。
+	// 非放生筛选（如派驻状态「劳作」）只展示命中的卡片，隐藏未匹配与空位。
 	app.petsState.assignments = map[string]bool{"home": true}
 	app.invalidate()
 	tt.Frame()
-	if _, ok := tt.Find(grid); !ok {
-		t.Fatal("active filter should keep the slot grid inside a house")
+	if _, ok := tt.Find(grid); ok {
+		t.Fatal("non-release filter should hide the empty slot grid")
 	}
-	if _, ok := tt.Find("01 号位 · 耕者"); !ok {
-		t.Fatal("matching slot card missing")
+	if _, ok := tt.Find("耕者"); !ok {
+		t.Fatal("matching card missing")
 	}
-	if _, ok := tt.Find("02 号位 · 牧者 · 未匹配"); !ok {
-		t.Fatal("non-matching slot card should stay in place and be marked")
+	if _, ok := tt.Find("牧者"); ok {
+		t.Fatal("non-release filter should hide non-matching card")
 	}
 	if _, ok := tt.Find("筛选结果共 1 只 · 1 种"); !ok {
 		t.Fatal("count should report the filtered result")
 	}
 
+	// 放生评估筛选保留全部号位，未匹配卡片标「未匹配」置灰留在原地，方便对照放生。
+	app.petsState.assignments = map[string]bool{}
+	app.petsState.release = map[string]bool{"safe_release": true}
+	app.releaseVerdicts = map[string]releaseVerdict{
+		"laborer": {Tier: "safe_release"},
+	}
+	app.invalidate()
+	tt.Frame()
+	if _, ok := tt.Find(grid); !ok {
+		t.Fatal("release filter should keep the slot grid inside a house")
+	}
+	if _, ok := tt.Find("01 号位 · 耕者"); !ok {
+		t.Fatal("matching slot card missing in release filter")
+	}
+	if _, ok := tt.Find("02 号位 · 牧者 · 未匹配"); !ok {
+		t.Fatal("non-matching slot card should stay in place in release filter")
+	}
+	app.petsState.release = nil
+
 	// 全部小屋不看号位，只列命中的卡片。
+	app.petsState.assignments = map[string]bool{"home": true}
 	app.petsState.box = ""
 	app.petsState.boxReady = true
 	app.invalidate()
@@ -266,5 +297,61 @@ func TestPetSlotLayoutObservedLimitWithoutBoxLimit(t *testing.T) {
 	slots, _ := app.petSlotLayout(box)
 	if len(slots) != 7 {
 		t.Fatalf("slots = %d, want observed limit 7", len(slots))
+	}
+}
+
+func TestPetMatchesQueryByField(t *testing.T) {
+	app := newNativeApp(buildInfo{}, false)
+	app.catalog = &nativeCatalog{
+		Items: []nativeCatalogItem{{
+			ID:     "171",
+			Name:   "森彩灵蝶",
+			Number: "171",
+			Facets: map[string][]string{"种族": {"虫族"}},
+		}},
+	}
+	app.pets = &nativePetExport{
+		GeneNames:   map[string]string{"101": "小巧身姿"},
+		HomeTalents: map[string]nativePetTalent{"201": {Name: "加速", Desc: "小幅提升攻击"}},
+	}
+	pet := nativePet{
+		PetID:     171,
+		Name:      "小蝶",
+		Genes:     []nativePetGene{{GeneID: 101}},
+		TalentIDs: []int64{201},
+	}
+	other := nativePet{
+		PetID:     195,
+		Name:      "燎焰炽龙",
+		TalentIDs: []int64{201},
+	}
+
+	// 默认（种族）：匹配图鉴种族与图鉴品种名，不匹配自定义昵称/词条/天赋描述
+	if !app.petMatchesQuery(pet, "虫族") || !app.petMatchesQuery(pet, "灵蝶") {
+		t.Fatal("default race query should match 虫族 and catalog species name")
+	}
+	if app.petMatchesQuery(pet, "小蝶") {
+		t.Fatal("default race query should not match custom pet nickname")
+	}
+	if app.petMatchesQuery(other, "小") {
+		t.Fatal("race query should not match talent description")
+	}
+
+	// 名称：只匹配名称
+	app.petsState.queryField = "name"
+	if !app.petMatchesQuery(pet, "小") || app.petMatchesQuery(other, "小") {
+		t.Fatal("name query should match 小蝶 only")
+	}
+
+	// 编号：只匹配编号
+	app.petsState.queryField = "number"
+	if !app.petMatchesQuery(pet, "171") || !app.petMatchesQuery(pet, "no.171") || app.petMatchesQuery(other, "171") {
+		t.Fatal("number query failed")
+	}
+
+	// 词条：只匹配词条名称
+	app.petsState.queryField = "gene"
+	if !app.petMatchesQuery(pet, "小巧") || app.petMatchesQuery(other, "小") {
+		t.Fatal("gene query should match gene name only")
 	}
 }

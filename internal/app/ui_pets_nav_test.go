@@ -339,6 +339,7 @@ func TestPetHouseRestoresSelection(t *testing.T) {
 		t.Fatal("switching houses hid the open detail pane")
 	}
 
+	app.petsState.queryField = "name"
 	app.petsState.query = "乙"
 	app.invalidate()
 	tt.Frame()

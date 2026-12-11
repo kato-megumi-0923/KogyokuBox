@@ -14,11 +14,11 @@ type nativePage int
 
 const (
 	nativePagePets nativePage = iota
+	nativePageHeroes
 	nativePageCatalog
 	nativePageHome
 	nativePageCraft
 	nativePageStorage
-	nativePageHeroes
 )
 
 // 一级页切换照 main 的 WAAPI 参数：新页 360ms 从导航方向整幅盖入，
@@ -179,6 +179,7 @@ type nativeCatalogState struct {
 type nativePetsState struct {
 	tab               int
 	query             string
+	queryField        string
 	selected          string
 	selectedByHouse   map[string]string
 	revealGUID        string

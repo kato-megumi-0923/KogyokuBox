@@ -194,7 +194,7 @@ func (a *nativeApp) petMatchesAssignment(pet nativePet) bool {
 		pet.WorkBuildID <= 0 && pet.WorkBuildGUID <= 0 && pet.WorkBlockID <= 0 && pet.ShowBuildGUID <= 0
 }
 
-// petMatchesQuery 照 main 的 row.search：支持空格多词 AND 搜索，覆盖名称、编号、词条、天赋、工种、技能、特性、种族、建筑。
+// petMatchesQuery 按当前选择的搜索维度（种族/名称/编号/词条）进行空格多词 AND 搜索。
 func (a *nativeApp) petMatchesQuery(pet nativePet, query string) bool {
 	terms := strings.Fields(query)
 	if len(terms) == 0 {
@@ -207,38 +207,31 @@ func (a *nativeApp) petMatchesQuery(pet nativePet, query string) bool {
 			b.WriteByte(' ')
 		}
 	}
-	write(pet.Name)
-	write(fmt.Sprint(pet.PetID))
-	write(pet.BoxName)
-	if item := a.catalogItemByID(fmt.Sprint(pet.PetID)); item != nil {
-		write(item.Name)
-		write(item.Number)
-		if item.Number != "" {
-			write("no." + item.Number)
+	switch petQueryFieldValue(a.petsState.queryField) {
+	case "race":
+		if item := a.catalogItemByID(fmt.Sprint(pet.PetID)); item != nil {
+			write(item.Name)
+			for _, race := range item.Facets["种族"] {
+				write(race)
+			}
 		}
-		for _, race := range item.Facets["种族"] {
-			write(race)
+	case "name":
+		write(pet.Name)
+		if item := a.catalogItemByID(fmt.Sprint(pet.PetID)); item != nil {
+			write(item.Name)
 		}
-	}
-	for _, g := range pet.Genes {
-		write(a.petGeneName(g.GeneID))
-	}
-	for _, tid := range pet.TalentIDs {
-		t := a.petTalent(tid)
-		write(t.Name)
-		write(t.Desc)
-	}
-	for _, labor := range pet.Labor {
-		write(a.petLaborName(labor.LaborID))
-	}
-	for _, sk := range pet.Skill {
-		write(a.petSkillInfo(sk.SkillID).Name)
-	}
-	if pet.FeatureID > 0 {
-		write(a.petFeatureName(pet.FeatureID))
-	}
-	if pet.WorkBuildID > 0 {
-		write(a.petBuildingName(pet.WorkBuildID))
+	case "number":
+		write(fmt.Sprint(pet.PetID))
+		if item := a.catalogItemByID(fmt.Sprint(pet.PetID)); item != nil {
+			write(item.Number)
+			if item.Number != "" {
+				write("no." + item.Number)
+			}
+		}
+	case "gene":
+		for _, g := range pet.Genes {
+			write(a.petGeneName(g.GeneID))
+		}
 	}
 	hay := b.String()
 	for _, term := range terms {
@@ -318,11 +311,14 @@ func (a *nativeApp) petLaborScoreFor(pet nativePet, labor string) int {
 	return -1
 }
 
+func (a *nativeApp) petNonReleaseFilterActive() bool {
+	return strings.TrimSpace(a.petsState.query) != "" ||
+		len(a.petsState.assignments) > 0 ||
+		a.petsState.filter.activeCount() > 0
+}
+
 func (a *nativeApp) petFilterIsActive() bool {
-	if strings.TrimSpace(a.petsState.query) != "" || a.petReleaseActive() || len(a.petsState.assignments) > 0 {
-		return true
-	}
-	return a.petsState.filter.activeCount() > 0
+	return a.petNonReleaseFilterActive() || a.petReleaseActive()
 }
 
 func (a *nativeApp) petCountText(pets []nativePet) string {

@@ -9,7 +9,7 @@ import (
 )
 
 func (a *nativeApp) petCardsShowEmptySlots() bool {
-	return a.releaseConfig.ShowEmptyPetSlots && a.petsState.box != ""
+	return a.releaseConfig.ShowEmptyPetSlots && a.petsState.box != "" && !a.petNonReleaseFilterActive()
 }
 
 // petSlotLayout derives occupancy from the unfiltered records. A count

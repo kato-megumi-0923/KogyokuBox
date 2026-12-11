@@ -278,6 +278,142 @@ func (a *nativeApp) petHouseToolbarMenu() {
 	})
 }
 
+var petQueryFieldChoices = []petMenuChoice{
+	{"race", "种族"},
+	{"name", "名称"},
+	{"number", "编号"},
+	{"gene", "词条"},
+}
+
+func petQueryFieldValue(field string) string {
+	for _, choice := range petQueryFieldChoices {
+		if choice.Value == field {
+			return field
+		}
+	}
+	return "race"
+}
+
+func petQueryPlaceholder(field string) string {
+	switch petQueryFieldValue(field) {
+	case "name":
+		return "搜索名称"
+	case "number":
+		return "搜索编号"
+	case "gene":
+		return "搜索词条"
+	default:
+		return "搜索种族"
+	}
+}
+
+func (a *nativeApp) petQuerySearchBox(querySig *ui.Signal[string]) {
+	current := petQueryFieldValue(a.petsState.queryField)
+	label := "种族"
+	for _, choice := range petQueryFieldChoices {
+		if choice.Value == current {
+			label = choice.Label
+			break
+		}
+	}
+	placeholder := petQueryPlaceholder(current)
+
+	borderColor := s.RGBA(0, 0, 0, 0.08)
+	hoverBorder := s.RGBA(0, 0, 0, 0.16)
+	if a.dark {
+		borderColor = s.RGBA(255, 255, 255, 0.09)
+		hoverBorder = s.RGBA(255, 255, 255, 0.18)
+	}
+	iconColor := s.RGBA(a.pal.muted.R, a.pal.muted.G, a.pal.muted.B, 0.72)
+
+	poppedSig := ui.NewSignal(a.petsState.filterDraft.Open == "pet-query-field")
+	var trigger, shell ui.Element
+	shell = ui.Row().Style(
+		s.Basis(236), s.MinWidth(180), s.MaxWidth(236), s.Shrink(1), s.Height(38),
+		s.Radius(10), s.Padding(0, 8, 0, 4), s.Gap(6), s.Align(s.Center),
+		s.Background(a.pal.surface), s.BorderWidth(1), s.BorderColor(borderColor),
+		s.Hover(s.BorderColor(hoverBorder)),
+	).Children(func() {
+		trigger = motionButton().Label(label).Style(
+			s.Height(30), s.Padding(0, 8), s.Radius(7), s.NoShrink(true),
+			s.Background(s.Transparent), s.BorderWidth(0),
+			s.Align(s.Center), s.Justify(s.Center),
+			s.Hover(s.Background(a.pal.hover)),
+		).Children(func() {
+			ui.Row().Style(s.Align(s.Center), s.Gap(3)).Children(func() {
+				ui.Text(label).Style(s.FontSize(12.5), s.TextColor(a.pal.ink), s.NoWrap(true))
+				ui.Text("▾").Style(s.FontSize(10), s.TextColor(a.pal.muted), s.NoWrap(true))
+			})
+		})
+		ui.Box().Style(s.Width(1), s.Height(18), s.Background(a.pal.line), s.NoShrink(true))
+		ui.Icon(iconSearch).Style(s.Width(14), s.Height(14), s.NoShrink(true), s.TextColor(iconColor))
+		el := ui.TextInput(querySig).Placeholder(placeholder).Style(
+			s.Grow(1), s.MinWidth(0), s.Height(s.Fill),
+			s.Padding(0), s.BorderWidth(0), s.Background(s.Transparent),
+			s.FontSize(12.5), s.TextColor(a.pal.ink),
+		)
+		if a.searchRefocus == placeholder {
+			el.AutoFocus()
+		}
+		if querySig.Peek() != "" {
+			clearBtn := closeButton().Label("清空搜索").Style(
+				s.Width(20), s.Height(20), s.Radius(10), s.NoShrink(true),
+				s.Background(s.Transparent), s.Align(s.Center), s.Justify(s.Center),
+				s.Hover(s.Background(a.pal.hover)),
+			).Children(func() {
+				ui.Icon(iconClose).Style(s.Width(11), s.Height(11), s.TextColor(a.pal.muted))
+			})
+			clearBtn.OnClick(func() {
+				querySig.Set("")
+			})
+		}
+	})
+
+	trigger.OnClick(func() {
+		next := !poppedSig.Get()
+		if next {
+			a.petsState.filterDraft.Open = "pet-query-field"
+			a.petsPopoverAnimate = "pet-query-field"
+		} else {
+			a.petsState.filterDraft.Open = ""
+			a.petsPopoverAnimate = ""
+		}
+		poppedSig.Set(next)
+	})
+
+	panelWidth := float32(96)
+	for _, choice := range petQueryFieldChoices {
+		panelWidth = max32(panelWidth, nativeCatalogMeasureText(choice.Label, 13)+42)
+	}
+	height := float32(len(petQueryFieldChoices)*33 + 2)
+	ui.PopoverBase(shell, poppedSig, func(panel ui.Element) {
+		panelAttrs := []s.Attr{s.Width(panelWidth)}
+		if a.petsPopoverAnimate == "pet-query-field" {
+			panelAttrs = append(panelAttrs, popoverEnter(false)...)
+			a.petsPopoverAnimate = ""
+		}
+		panel.Style(panelAttrs...).Label("pet-toolbar-popover")
+		a.glassPopoverCard(panelWidth, 1, func() {
+			ui.Column().Style(s.Width(panelWidth-10), s.Height(height), s.Gap(1)).Children(func() {
+				for _, choice := range petQueryFieldChoices {
+					choice := choice
+					a.petSelectOptionRow(panelWidth-10, choice.Label, "", current == choice.Value, false, func() {
+						a.petsState.queryField = choice.Value
+						a.petsState.filterDraft.Open = ""
+						a.petsState.collection.lastN = -1
+						a.invalidate()
+					})
+				}
+			})
+		})
+	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 5, EdgeMargin: 8})
+	ui.Effect(func() {
+		if !poppedSig.Get() && a.petsState.filterDraft.Open == "pet-query-field" {
+			a.petsState.filterDraft.Open = ""
+		}
+	})
+}
+
 func (a *nativeApp) petSortToolbarMenu() {
 	laborEnabled := len(a.petsState.filter.Values["工种"]) == 1
 	if a.petsState.sort == "labor" && !laborEnabled {
