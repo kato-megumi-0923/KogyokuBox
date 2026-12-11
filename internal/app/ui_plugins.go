@@ -12,6 +12,7 @@ import (
 
 	"kogyokubox/internal/netproxy"
 
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -55,11 +56,12 @@ func (a *nativeApp) settingsPluginsPage() {
 			a.settingsValue(status, false)
 			switch {
 			case a.petPluginBusy:
-				a.settingsValue("正在下载…", false)
+				a.settingsValue("正在处理…", false)
 			case a.petPluginRefreshing:
 				a.settingsValue("正在读取…", false)
 			case digest == "":
 				a.settingsAction("安装", a.installPetPlugin)
+				a.settingsAction("本地安装…", a.installPetPluginFromFile)
 			default:
 				a.settingsIconAction(iconFolder, "打开插件目录", func() { a.openPetPluginDir(digest) })
 				if a.settings.PetPluginEnabled {
@@ -68,6 +70,7 @@ func (a *nativeApp) settingsPluginsPage() {
 					a.settingsAction("启用", func() { a.savePetPlugin(digest, true) })
 				}
 				a.settingsAction("更新", a.installPetPlugin)
+				a.settingsAction("本地安装…", a.installPetPluginFromFile)
 				a.settingsAction("卸载", func() {
 					if a.savePetPlugin("", false) {
 						a.removePetPluginPackage(digest)
@@ -381,12 +384,60 @@ func (a *nativeApp) openPetPluginDir(digest string) {
 	}
 }
 
+func formatPetPluginInstallError(err error) string {
+	if err == nil {
+		return ""
+	}
+	msg := err.Error()
+	if strings.Contains(msg, "timeout awaiting response headers") ||
+		strings.Contains(msg, "context deadline exceeded") ||
+		strings.Contains(msg, "Client.Timeout") {
+		return msg + "（连接 GitHub 超时，请检查代理或使用「本地安装…」导入插件压缩包）"
+	}
+	return msg
+}
+
 func (a *nativeApp) installPetPlugin() {
 	if petPluginReleaseURL == "" {
 		a.petPluginMessage = "插件尚未发布，发布后可在这里下载安装。"
 		a.invalidate()
 		return
 	}
+	a.runPetPluginInstall(func(root string) (string, error) {
+		return downloadPetPlugin(netproxy.HTTPClient(time.Minute), petPluginReleaseURL, root)
+	})
+}
+
+func (a *nativeApp) installPetPluginFromFile() {
+	if a.win == nil || a.petPluginBusy || a.petPluginRefreshing {
+		return
+	}
+	go func() {
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+			Parent:      a.win,
+			Title:       "选择插件安装包",
+			ButtonLabel: "安装",
+			Message:     "选择 KogyokuPetPlugin 插件压缩包（.zip）",
+			Filters:     []mygo.FileFilter{{Name: "插件安装包", Extensions: []string{"zip"}}},
+		})
+		a.win.Update(func() {
+			if err != nil {
+				a.petPluginMessage = "打开文件选择器失败：" + err.Error()
+				a.invalidate()
+				return
+			}
+			if len(paths) == 0 || strings.TrimSpace(paths[0]) == "" {
+				return
+			}
+			chosen := paths[0]
+			a.runPetPluginInstall(func(root string) (string, error) {
+				return installPetPluginLocalZip(chosen, root)
+			})
+		})
+	}()
+}
+
+func (a *nativeApp) runPetPluginInstall(install func(root string) (string, error)) {
 	if a.win == nil || a.petPluginBusy || a.petPluginRefreshing {
 		return
 	}
@@ -405,11 +456,11 @@ func (a *nativeApp) installPetPlugin() {
 	// 先停采集桥：它正占用 KogyokuPetPlugin.exe，不停掉新包写不进去。
 	a.stopPetBridge()
 	go func() {
-		next, err := downloadPetPlugin(netproxy.HTTPClient(time.Minute), petPluginReleaseURL, root)
+		next, err := install(root)
 		a.win.Update(func() {
 			a.petPluginBusy = false
 			if err != nil {
-				a.petPluginMessage = err.Error()
+				a.petPluginMessage = formatPetPluginInstallError(err)
 				a.syncPetBridge()
 				a.invalidate()
 				return

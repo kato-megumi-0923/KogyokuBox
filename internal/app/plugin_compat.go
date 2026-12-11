@@ -59,6 +59,10 @@ func installPetPluginZip(raw []byte, dest string) error {
 	return plugin.InstallPetPluginZip(raw, dest)
 }
 
+func installPetPluginLocalZip(zipPath, root string) (string, error) {
+	return plugin.InstallPetPluginLocalZip(zipPath, root)
+}
+
 func mergePetPluginTree(stage, dest string) error {
 	return plugin.MergePetPluginTree(stage, dest)
 }

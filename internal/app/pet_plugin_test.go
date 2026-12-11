@@ -272,3 +272,50 @@ func TestInstallPetPluginZipAcceptsBackslashEntries(t *testing.T) {
 		t.Fatalf("runtime not extracted: %v", err)
 	}
 }
+
+func TestInstallPetPluginLocalZip(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	var buffer bytes.Buffer
+	bundle := zip.NewWriter(&buffer)
+	for name, payload := range map[string][]byte{
+		"manifest.json":                          []byte(`{"id":"kogyoku.pets","version":"0.1.0","protocol_version":1,"entry":"KogyokuPetPlugin.exe"}`),
+		petPluginEntry:                           minimalPEImage(),
+		"runtime/AzurLuaHost.dll":                minimalPEImage(),
+		"runtime/xinput1_4.dll":                  minimalPEImage(),
+		"runtime/runtime/bootstrap.lua":          []byte("-- fixture\n"),
+		"runtime/mods/kogyoku.petbridge/mod.lua": []byte("return {}\n"),
+	} {
+		file, err := bundle.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.Write(payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := bundle.Close(); err != nil {
+		t.Fatal(err)
+	}
+	zipPath := filepath.Join(t.TempDir(), "plugin.zip")
+	if err := os.WriteFile(zipPath, buffer.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	digest, err := installPetPluginLocalZip(zipPath, configRoot())
+	if err != nil {
+		t.Fatalf("installPetPluginLocalZip failed: %v", err)
+	}
+	wantSum := fmt.Sprintf("%x", sha256.Sum256(buffer.Bytes()))
+	if digest != wantSum {
+		t.Fatalf("digest=%q, want %q", digest, wantSum)
+	}
+	if _, _, err := installedPetPlugin(configRoot(), digest); err != nil {
+		t.Fatalf("installedPetPlugin failed: %v", err)
+	}
+
+	badZip := filepath.Join(t.TempDir(), "bad.zip")
+	_ = os.WriteFile(badZip, []byte("not-a-zip"), 0600)
+	if _, err := installPetPluginLocalZip(badZip, configRoot()); err == nil {
+		t.Fatal("expected error for invalid zip")
+	}
+}

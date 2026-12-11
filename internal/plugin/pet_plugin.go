@@ -213,6 +213,36 @@ func DownloadPetPlugin(client *http.Client, releaseURL, root string) (string, er
 	return digest, nil
 }
 
+// InstallPetPluginLocalZip 从本地 zip 安装包安装或更新插件，走与在线下载一致的校验与合并流程。
+func InstallPetPluginLocalZip(zipPath, root string) (string, error) {
+	if strings.TrimSpace(zipPath) == "" {
+		return "", fmt.Errorf("未选择插件安装包")
+	}
+	file, err := os.Open(zipPath)
+	if err != nil {
+		return "", fmt.Errorf("无法读取插件包：%w", err)
+	}
+	defer file.Close()
+
+	raw, err := readPetPluginBytes(file, petPluginMaxZip)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(raw)
+	digest := hex.EncodeToString(sum[:])
+	dest, err := PetPluginPackageDir(root, digest)
+	if err != nil {
+		return "", err
+	}
+	if err := InstallPetPluginZip(raw, dest); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(filepath.Join(dest, ".digest"), []byte(digest), 0600); err != nil {
+		return "", err
+	}
+	return digest, nil
+}
+
 func InstallPetPluginZip(raw []byte, dest string) error {
 	bundle, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
