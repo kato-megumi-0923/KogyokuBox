@@ -296,6 +296,7 @@ type nativeApp struct {
 	pluginModsReady       bool
 	builtinModsCollapsed  bool
 	externalModsCollapsed bool
+	pluginModExpanded     map[string]bool
 	pluginModsDigest    string
 	pluginModsCache     []petModInfo
 	pluginRuntime       petPluginRuntime

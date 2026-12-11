@@ -486,14 +486,44 @@ func (a *nativeApp) pluginModRowsFor(digest string, mods []petModInfo, allowRemo
 		if rt.State == "failed" || rt.State == "stop_failed" {
 			badgeColor = s.Hex("#c0492f")
 		}
+		cfg, hasCfg := readPetModConfig(digest, item.ID)
+		hasDetails := item.Enabled && (item.Desc != "" || hasCfg)
+		expanded := hasDetails && a.pluginModExpanded[key]
 		a.settingsRow(false, func() {
-			ui.Text(item.Name).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.Padding(4, 0))
-			if item.Version != "" {
-				ui.Text(item.Version).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+			if hasDetails {
+				caret := "▸"
+				if expanded {
+					caret = "▾"
+				}
+				btn := motionButton().Label("展开或收起 " + item.Name).Style(
+					s.Height(28), s.Padding(4, 6), s.Radius(8), s.NoShrink(true),
+					s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover)), s.Gap(6), s.Align(s.Center),
+				).Children(func() {
+					ui.Text(item.Name).Style(s.FontSize(13), s.TextColor(a.pal.ink))
+					if item.Version != "" {
+						ui.Text(item.Version).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+					}
+					ui.Dynamic(func() {
+						ui.Text(label.Get()).Style(s.FontSize(11.5), s.TextColor(badgeColor))
+					})
+					ui.Text(caret).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+				})
+				btn.OnClick(func() {
+					if a.pluginModExpanded == nil {
+						a.pluginModExpanded = map[string]bool{}
+					}
+					a.pluginModExpanded[key] = !expanded
+					a.invalidate()
+				})
+			} else {
+				ui.Text(item.Name).Style(s.FontSize(13), s.TextColor(a.pal.ink), s.Padding(4, 0))
+				if item.Version != "" {
+					ui.Text(item.Version).Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				}
+				ui.Dynamic(func() {
+					ui.Text(label.Get()).Style(s.FontSize(11.5), s.TextColor(badgeColor))
+				})
 			}
-			ui.Dynamic(func() {
-				ui.Text(label.Get()).Style(s.FontSize(11.5), s.TextColor(badgeColor))
-			})
 			ui.Box().Style(s.Grow(1))
 			if allowRemove {
 				a.settingsAction("移除", func() { a.removeExternalMod(digest, item) })
@@ -507,14 +537,13 @@ func (a *nativeApp) pluginModRowsFor(digest string, mods []petModInfo, allowRemo
 				a.setPetPluginModEnabled(digest, item.ID, on)
 			})
 		})
-		if item.Enabled {
+		if expanded {
 			if item.Desc != "" {
 				a.settingsRow(false, func() {
 					ui.Text(item.Desc).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Padding(4, 14))
 				})
 			}
-			cfg, ok := readPetModConfig(digest, item.ID)
-			if !ok {
+			if !hasCfg {
 				continue
 			}
 			a.settingsRow(false, func() {

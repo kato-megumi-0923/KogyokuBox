@@ -160,6 +160,13 @@ func TestSettingsPluginPageShowsRuntimeDetails(t *testing.T) {
 		})
 	}, 900, 700)
 	tester.Frame()
+	if err := tester.Click("展开或收起 奇波/家园数据采集"); err != nil {
+		t.Fatalf("展开数据采集失败: %v", err)
+	}
+	if err := tester.Click("展开或收起 特殊奇波超视距雷达（安全脉冲优化版）"); err != nil {
+		t.Fatalf("展开雷达失败: %v", err)
+	}
+	tester.Frame()
 
 	for _, want := range []string{
 		"奇波/家园数据采集",
@@ -301,6 +308,10 @@ func TestPluginNumberStepperAndHotkeyConfig(t *testing.T) {
 			app.settingsPluginsPage()
 		})
 	}, 900, 700)
+	tester.Frame()
+	if err := tester.Click("展开或收起 全图奇波蛋显示"); err != nil {
+		t.Fatalf("expand mod failed: %v", err)
+	}
 	tester.Frame()
 
 	if !tester.HasText("20") || !tester.HasExactText("增加 奇波蛋标记字号") {
