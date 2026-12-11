@@ -2,7 +2,7 @@
   "name": "KogyokuBox",
   "slug": "kogyoku-box",
   "identifier": "com.mygo.kogyokubox",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "icon": "assets/data/art/500609.png",
   "out": "build",
   "windows": {
