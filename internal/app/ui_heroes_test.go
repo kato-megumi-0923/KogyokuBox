@@ -33,3 +33,16 @@ func TestHeroRowsPreferPluginInventory(t *testing.T) {
 		t.Fatal("ruby hero 103002 not found in equipment data")
 	}
 }
+
+func TestHeroRowsDefaultUnownedWithoutPluginData(t *testing.T) {
+	eq, err := data.LoadEquipment()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := newNativeApp(buildInfo{}, false)
+	for _, r := range app.heroRows(eq) {
+		if r.owned {
+			t.Fatalf("expected all heroes unowned without plugin data, got %d owned", r.hero.ID)
+		}
+	}
+}
