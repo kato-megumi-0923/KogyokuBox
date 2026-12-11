@@ -2,7 +2,6 @@
 param()
 
 $ErrorActionPreference = 'Stop'
-$keepReleases = 2
 
 function Invoke-ReleaseCommand {
     param([string]$Command, [string[]]$CommandArguments)
@@ -66,7 +65,7 @@ try {
         if ($current.isImmutable) { throw "Release $tagName 不可修改。" }
     }
 
-    if (!$PSCmdlet.ShouldProcess($tagName, "发布小玉工具箱 $version（保留最近 $keepReleases 个正式 Release）")) { return }
+    if (!$PSCmdlet.ShouldProcess($tagName, "发布小玉工具箱 $version（发布后只保留当前 Release）")) { return }
 
     if (Invoke-ReleaseCommand git @('status', '--porcelain')) {
         throw '请先提交发版改动，确保 Release 的源码与构建一致。'
@@ -102,21 +101,14 @@ try {
             '--verify-tag', '--title', $title, '--notes-file', $notesPath, '--latest')
     }
 
-    # 仅保留最近 $keepReleases 个正式 Release（预发布历史不受影响）。
-    $afterReleases = @(Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,isDraft,isPrerelease,publishedAt,createdAt') |
+    # 仓库只保留本次发布的 Release，旧 Release 连同 tag 一起清理。
+    # 不按 publishedAt 排序：刚创建的 Release 这一字段可能为空，按时间排会误删当前包。
+    $afterReleases = @(Invoke-ReleaseCommand gh @('release', 'list', '--limit', '100', '--json', 'tagName,isDraft,isPrerelease') |
         ConvertFrom-Json)
-    $afterPublished = @($afterReleases |
-        Where-Object { !$_.isDraft -and !$_.isPrerelease } |
-        Sort-Object {
-            if ($_.publishedAt) { [datetimeoffset]$_.publishedAt } else { [datetimeoffset]$_.createdAt }
-        } -Descending)
-    if ($afterPublished.Count -gt $keepReleases) {
-        $toDelete = $afterPublished | Select-Object -Skip $keepReleases
-        foreach ($old in $toDelete) {
-            if ($old.tagName -and $old.tagName -ne $tagName) {
-                Write-Host "清理旧 Release：$($old.tagName)"
-                Invoke-ReleaseCommand gh @('release', 'delete', $old.tagName, '--yes', '--cleanup-tag')
-            }
+    foreach ($old in $afterReleases) {
+        if ($old.tagName -and $old.tagName -ne $tagName) {
+            Write-Host "清理旧 Release：$($old.tagName)"
+            Invoke-ReleaseCommand gh @('release', 'delete', $old.tagName, '--yes', '--cleanup-tag')
         }
     }
 

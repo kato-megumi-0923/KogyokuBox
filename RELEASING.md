@@ -1,6 +1,6 @@
 # 小玉工具箱发版流程
 
-每次正式发版会创建带版本号与构建日期的 GitHub Release（标签格式 `v<version>-<YYYYMMDD>b<N>`，例如 `v0.5.1-20261210b1`），并自动**仅保留最近 2 个正式 Release**（历史预发布不受影响）。同一天重复打包时 `b` 后面的构建序号会递增（`b1`、`b2`……），换日期后从 `b1` 重新计数；该序号会同时写进窗口标题、`version.json` 和 `latest.json`。下载入口和更新器继续使用 [GitHub 的 Latest 地址](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)。
+每次正式发版会创建带版本号与构建日期的 GitHub Release（标签格式 `v<version>-<YYYYMMDD>b<N>`，例如 `v0.5.2-20261211b2`），并自动**只保留当前这一个 Release**，旧 Release 及其标签会一并删除。同一天重复打包时 `b` 后面的构建序号会递增（`b1`、`b2`……），换日期后从 `b1` 重新计数；该序号会同时写进窗口标题、`version.json` 和 `latest.json`，也会体现在 Release 标题上。下载入口和更新器继续使用 [GitHub 的 Latest 地址](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)。
 
 ## 准备版本
 
@@ -17,14 +17,14 @@
 ./publish.ps1
 ```
 
-脚本将构建 `KogyokuBox.exe`，推送对应版本标签，创建（或更新同日同版本）Release 并上传程序附件与 `latest.json`，将本次 Release 设为 `Latest`；随后自动清理超出最近 2 个的更早正式 Release 及其标签。旧 KiboBox 预发布保留为历史。
+脚本将构建 `KogyokuBox.exe`，推送对应版本标签，创建（或更新同日同版本）Release 并上传程序附件与 `latest.json`，将本次 Release 设为 `Latest`；随后删除仓库里其他所有 Release 及其标签，只留下本次发布的一个。旧 KiboBox 预发布也会一并清理。
 
 只需本地构建时，执行 `./build.ps1`。构建产物是 `build/KogyokuBox.exe`、`build/latest.json` 和 `build/release-notes.md`。后两项分别保存本次版本说明和完整更新日志。
 
 ## 验证
 
-1. 打开 [Latest 发布页](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)，确认当前标题、两个附件和历次更新日志，以及仓库保留的最近两个正式 Release。
+1. 打开 [Latest 发布页](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)，确认当前标题、两个附件和更新日志，以及仓库里只保留这一个 Release。
 2. 对比 [线上更新清单](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest/download/latest.json) 和本地构建的版本号、文件大小与 SHA-256。刚发布时如果仍读到旧清单，等待 CDN 缓存刷新后复查。
 3. 从另一目录运行旧版，检查更新。应用并重启后确认标题显示新版本。更新失败可查 `%LOCALAPPDATA%\KogyokuBox\update\update.log`。
 
-替换附件时如果上传中断，可从同一提交重跑发布。旧 KiboBox 0.3.3 及更早版本需手动下载安装一次。
+替换附件时如果上传中断，可从同一提交重跑发布。仓库只保留当前 Release，旧 KiboBox 版本不再提供下载。
