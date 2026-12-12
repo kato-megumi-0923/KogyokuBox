@@ -314,7 +314,7 @@ type scopedQueryBox struct {
 	querySig    *ui.Signal[string]
 	width       float32
 	height      float32
-	isOpen      bool
+	isOpen      func() bool
 	shouldAnim  func() bool
 	onToggle    func(bool)
 	onSelect    func(string)
@@ -329,7 +329,7 @@ func (a *nativeApp) petQuerySearchBox(querySig *ui.Signal[string]) {
 		querySig:    querySig,
 		width:       236,
 		height:      38,
-		isOpen:      a.petsState.filterDraft.Open == "pet-query-field",
+		isOpen:      func() bool { return a.petsState.filterDraft.Open == "pet-query-field" },
 		shouldAnim: func() bool {
 			if a.petsPopoverAnimate == "pet-query-field" {
 				a.petsPopoverAnimate = ""
@@ -372,7 +372,7 @@ func (a *nativeApp) scopedQuerySearchBox(cfg scopedQueryBox) {
 	}
 	iconColor := s.RGBA(a.pal.muted.R, a.pal.muted.G, a.pal.muted.B, 0.72)
 
-	poppedSig := ui.NewSignal(cfg.isOpen)
+	poppedSig := ui.NewSignal(cfg.isOpen != nil && cfg.isOpen())
 	var trigger, shell ui.Element
 	shell = ui.Row().Style(
 		s.Basis(cfg.width), s.MinWidth(180), s.MaxWidth(cfg.width), s.Shrink(1), s.Height(cfg.height),
@@ -448,7 +448,7 @@ func (a *nativeApp) scopedQuerySearchBox(cfg scopedQueryBox) {
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 5, EdgeMargin: 8})
 	ui.Effect(func() {
-		if !poppedSig.Get() && cfg.isOpen && cfg.onToggle != nil {
+		if !poppedSig.Get() && cfg.isOpen != nil && cfg.isOpen() && cfg.onToggle != nil {
 			cfg.onToggle(false)
 		}
 	})

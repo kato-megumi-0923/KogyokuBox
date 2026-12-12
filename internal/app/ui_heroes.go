@@ -479,7 +479,7 @@ func (a *nativeApp) heroAvatar(heroID int, element string, name string, size flo
 func (a *nativeApp) heroCard(r heroRow) {
 	heroID := fmt.Sprint(r.hero.ID)
 	selectedSig := a.heroSelectedSignal()
-	build, hasBuild := r.hero.FinalBuild()
+	build, hasBuild := r.hero.BuildForLevel(a.heroActiveBuildLevel(r))
 	motion := motionButton().Style(
 		s.Width(214), s.Padding(11, 12), s.Radius(12),
 		s.Background(a.heroGlass(0.58)), s.BorderWidth(1),
@@ -507,9 +507,13 @@ func (a *nativeApp) heroCard(r heroRow) {
 			})
 			ui.Text(fmt.Sprintf("%s · %s", r.hero.ElementLabel(), r.hero.Profession)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Margin(7, 0, 0, 0))
 			if hasBuild {
-				line := fmt.Sprintf("%s · %d 个本", build.SetName, len(build.Dungeons))
+				setName := build.SetName
+				if setName == "" {
+					setName = "散件过渡配装"
+				}
+				line := fmt.Sprintf("%s · %d 个本", setName, len(build.Dungeons))
 				if r.pieceTotal > 0 {
-					line = fmt.Sprintf("%s · 已有 %d/%d", build.SetName, r.ownedPieces, r.pieceTotal)
+					line = fmt.Sprintf("%s · 已有 %d/%d", setName, r.ownedPieces, r.pieceTotal)
 				}
 				ui.Text(line).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.Margin(5, 0, 0, 0))
 			}

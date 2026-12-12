@@ -680,3 +680,26 @@ func TestResolvePetGameExecutableAndProxyJP(t *testing.T) {
 		t.Fatalf("petGameSideState(jpDir) = %q, want %q", state, petGameSideOurs)
 	}
 }
+
+func TestCheckPetPluginUpdate(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"url":"https://example.com/plugin.zip","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}`))
+	}))
+	defer srv.Close()
+
+	hasUpdate, latest, err := checkPetPluginUpdate(srv.Client(), srv.URL+"/release.json", strings.Repeat("a", 64))
+	if err != nil {
+		t.Fatalf("checkPetPluginUpdate failed: %v", err)
+	}
+	if !hasUpdate || latest.SHA256 != strings.Repeat("b", 64) {
+		t.Fatalf("expected update available, got hasUpdate=%v latest=%+v", hasUpdate, latest)
+	}
+
+	hasUpdate, _, err = checkPetPluginUpdate(srv.Client(), srv.URL+"/release.json", strings.Repeat("b", 64))
+	if err != nil {
+		t.Fatalf("checkPetPluginUpdate same digest failed: %v", err)
+	}
+	if hasUpdate {
+		t.Fatal("expected no update when digest matches")
+	}
+}

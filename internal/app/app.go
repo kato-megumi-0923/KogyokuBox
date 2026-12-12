@@ -75,6 +75,7 @@ func Run() {
 		}
 		application.startSplashWarmup()
 		application.initStartupUpdateCheck()
+		application.initStartupPluginUpdateCheck()
 		// 旧版按哈希分目录的安装先迁到固定目录，采集桥和游戏注入都跟着换过去。
 		application.ensurePetPluginLive()
 		// 恢复上次关闭小玉时被动停用的模组配置，再启动采集桥与 HUD。

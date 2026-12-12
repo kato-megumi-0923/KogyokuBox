@@ -325,8 +325,10 @@ type nativeApp struct {
 	settingsOpen        *ui.Signal[bool]
 	settingsTab         string
 	settingsQuery       string
-	petPluginBusy       bool
-	petPluginRefreshing bool
+	petPluginBusy           bool
+	petPluginCheckingUpdate bool
+	petPluginUpdateAvail    bool
+	petPluginRefreshing     bool
 	petPluginSnapshot   bool
 	petPluginCachedAt   string
 	petPluginMessage    string

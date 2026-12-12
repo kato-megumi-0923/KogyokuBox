@@ -51,6 +51,10 @@ func installedPetPlugin(root, digest string) (petPluginManifest, string, error) 
 	return plugin.InstalledPetPlugin(root, digest)
 }
 
+func checkPetPluginUpdate(client *http.Client, releaseURL, currentDigest string) (bool, petPluginRelease, error) {
+	return plugin.CheckPetPluginUpdate(client, releaseURL, currentDigest)
+}
+
 func downloadPetPlugin(client *http.Client, releaseURL, root string) (string, error) {
 	return plugin.DownloadPetPlugin(client, releaseURL, root)
 }

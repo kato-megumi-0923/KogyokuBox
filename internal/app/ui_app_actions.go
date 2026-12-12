@@ -48,7 +48,7 @@ func (a *nativeApp) pinButton() {
 // settingsButton 照 main 的 settings-trigger：齿轮旁在 ready/applied 时点一颗
 // 7×7 的绿色更新提示点。
 func (a *nativeApp) settingsButton() ui.Element {
-	showDot := a.updateStatus.State == "ready" || a.updateStatus.State == "applied"
+	showDot := a.updateStatus.State == "ready" || a.updateStatus.State == "applied" || a.petPluginUpdateAvail
 	b := motionButton().Style(s.Width(36), s.Height(36), s.Radius(8), s.Background(s.Transparent), s.Hover(s.Background(a.pal.hover))).Children(func() {
 		ui.Row().Style(s.Gap(2), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 			ui.Icon(iconGear).Style(s.Width(17), s.Height(17), s.TextColor(a.pal.muted))

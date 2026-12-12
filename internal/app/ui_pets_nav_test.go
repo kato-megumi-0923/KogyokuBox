@@ -153,7 +153,7 @@ func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 	tt.Advance(900 * time.Millisecond)
 	tt.Frame()
 
-	// 图鉴搜索范围下拉也应带入场动画
+	// 图鉴搜索范围下拉也应带入场动画，点空白处关闭后重绘不应重新弹出
 	app.setPage(nativePageCatalog)
 	tt.Frame()
 	if err := tt.Click("全部"); err != nil {
@@ -162,6 +162,18 @@ func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 	tt.Frame()
 	if !tt.Animating() {
 		t.Fatal("catalog query field menu opened without enter motion")
+	}
+	tt.Advance(900 * time.Millisecond)
+	tt.Frame()
+	tt.ClickAt(ui.Point{X: 20, Y: 20})
+	tt.Frame()
+	if app.catalogState.queryFieldOpen {
+		t.Fatal("点击外部关闭图鉴搜索下拉后应清空 queryFieldOpen")
+	}
+	app.invalidate()
+	tt.Frame()
+	if _, ok := tt.Find("pet-toolbar-popover"); ok {
+		t.Fatal("关闭图鉴搜索下拉后重绘不应重新弹出")
 	}
 }
 

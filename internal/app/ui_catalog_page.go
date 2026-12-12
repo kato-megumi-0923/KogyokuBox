@@ -287,7 +287,7 @@ func (a *nativeApp) catalogQuerySearchBox(querySig *ui.Signal[string], placehold
 		querySig:    querySig,
 		width:       258,
 		height:      36,
-		isOpen:      a.catalogState.queryFieldOpen,
+		isOpen:      func() bool { return a.catalogState.queryFieldOpen },
 		shouldAnim: func() bool {
 			if a.petsPopoverAnimate == "catalog-query-field" {
 				a.petsPopoverAnimate = ""

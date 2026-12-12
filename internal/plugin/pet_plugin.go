@@ -238,6 +238,29 @@ func withCacheBust(raw string) string {
 	return parsed.String()
 }
 
+func CheckPetPluginUpdate(client *http.Client, releaseURL, currentDigest string) (bool, PetPluginRelease, error) {
+	var release PetPluginRelease
+	if strings.TrimSpace(releaseURL) == "" {
+		return false, release, fmt.Errorf("未配置插件发布地址")
+	}
+	_, _, err := fetchPetPluginBytesWithValidate(client, withCacheBust(releaseURL), 32<<10, "", func(raw []byte) error {
+		if err := json.Unmarshal(raw, &release); err != nil {
+			return fmt.Errorf("插件发布清单无效：%w", err)
+		}
+		if strings.TrimSpace(release.SHA256) == "" || strings.TrimSpace(release.URL) == "" {
+			return fmt.Errorf("插件发布清单缺少下载信息")
+		}
+		return nil
+	})
+	if err != nil {
+		return false, release, err
+	}
+	if strings.TrimSpace(currentDigest) == "" {
+		return true, release, nil
+	}
+	return !strings.EqualFold(strings.TrimSpace(release.SHA256), strings.TrimSpace(currentDigest)), release, nil
+}
+
 func DownloadPetPlugin(client *http.Client, releaseURL, root string) (string, error) {
 	// releases/latest/download 走 CDN，刚发完版会短暂命中旧缓存；带一个时间戳绕开。
 	var release PetPluginRelease

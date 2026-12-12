@@ -87,7 +87,11 @@ func (a *nativeApp) settingsPluginsPage() {
 				ui.Text("安装包管理").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
 				a.settingsIconAction(iconFolder, "打开插件目录", func() { a.openPetPluginDir(digest) })
-				a.settingsAction("更新", a.installPetPlugin)
+				if a.petPluginUpdateAvail {
+					a.settingsAction("更新", a.installPetPlugin)
+				} else {
+					a.settingsIconAction(iconRefresh, "检查插件更新", func() { a.checkPetPluginUpdate(true) })
+				}
 				a.settingsAction("本地安装…", a.installPetPluginFromFile)
 				a.settingsAction("卸载", func() {
 					if a.savePetPlugin("", false) {
@@ -543,6 +547,76 @@ func formatPetPluginInstallError(err error) string {
 	return msg
 }
 
+func (a *nativeApp) initStartupPluginUpdateCheck() {
+	if strings.TrimSpace(a.settings.PetPluginPackage) == "" || petPluginReleaseURL == "" {
+		return
+	}
+	time.AfterFunc(2*time.Second, func() {
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			a.checkPetPluginUpdate(false)
+		})
+	})
+}
+
+func (a *nativeApp) checkPetPluginUpdate(userInitiated bool) {
+	if a.win == nil || a.petPluginBusy || a.petPluginCheckingUpdate {
+		return
+	}
+	digest := strings.TrimSpace(a.settings.PetPluginPackage)
+	if digest == "" {
+		return
+	}
+	if petPluginReleaseURL == "" {
+		if userInitiated {
+			a.petPluginMessage = "插件尚未发布，发布后可在这里检查更新。"
+			a.invalidate()
+		}
+		return
+	}
+	a.petPluginCheckingUpdate = true
+	if userInitiated {
+		a.petPluginMessage = "正在检查插件更新…"
+		a.invalidate()
+	}
+	go func() {
+		hasUpdate, latest, err := checkPetPluginUpdate(netproxy.HTTPClient(20*time.Second), petPluginReleaseURL, digest)
+		if a.win == nil {
+			return
+		}
+		a.win.Update(func() {
+			a.petPluginCheckingUpdate = false
+			if err != nil {
+				if userInitiated {
+					a.petPluginMessage = "检查插件更新失败：" + formatPetPluginInstallError(err)
+					a.invalidate()
+				}
+				return
+			}
+			a.petPluginUpdateAvail = hasUpdate
+			if hasUpdate {
+				short := strings.TrimSpace(latest.SHA256)
+				if len(short) > 8 {
+					short = short[:8]
+				}
+				if short != "" {
+					a.petPluginMessage = "发现插件新版本（" + short + "），可点击「更新」升级。"
+				} else {
+					a.petPluginMessage = "发现插件新版本，可点击「更新」升级。"
+				}
+				if !userInitiated {
+					a.showToast("发现插件新版本，可在设置中更新")
+				}
+			} else if userInitiated {
+				a.petPluginMessage = "当前插件已是最新版本。"
+			}
+			a.invalidate()
+		})
+	}()
+}
+
 func (a *nativeApp) installPetPlugin() {
 	if petPluginReleaseURL == "" {
 		a.petPluginMessage = "插件尚未发布，发布后可在这里下载安装。"
@@ -652,6 +726,7 @@ func (a *nativeApp) runPetPluginInstall(install func(root string) (isMod bool, r
 				a.invalidate()
 				return
 			}
+			a.petPluginUpdateAvail = false
 			if legacySide {
 				a.petPluginMessage = "已更新；游戏侧已改指固定插件目录，重启游戏一次后生效，之后更新采集脚本不用再重启。"
 				a.invalidate()
