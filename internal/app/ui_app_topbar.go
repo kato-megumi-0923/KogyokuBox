@@ -169,7 +169,7 @@ func (a *nativeApp) refreshIndicator(fade float32) {
 			)
 		}
 	case "success", "error":
-		color := rose
+		color := s.Hex("#22c55e")
 		if a.refreshPhase == "error" {
 			color = red
 		}

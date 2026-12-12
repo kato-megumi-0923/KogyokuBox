@@ -1,6 +1,7 @@
 package app
 
 import (
+	"sync/atomic"
 	"time"
 )
 
@@ -33,46 +34,53 @@ func (a *nativeApp) beginRefreshPhase(phase string) {
 		return
 	}
 	a.refreshLoop = true
+	var stopped atomic.Bool
 	go func() {
 		last := time.Now()
-		for {
+		for !stopped.Load() {
 			time.Sleep(16 * time.Millisecond)
+			if stopped.Load() || a.win == nil {
+				return
+			}
 			now := time.Now()
 			dt := float32(now.Sub(last).Seconds())
 			last = now
-			t := a.refreshT + dt
-			fade := a.refreshFade
-			phase := a.refreshPhase
-			switch phase {
-			case "loading":
-				fade = minF32(fade+dt/0.09, 1)
-			case "success", "error":
-				hold := float32(refreshHoldSuccess.Seconds())
-				if phase == "error" {
-					hold = float32(refreshHoldError.Seconds())
-				}
-				if t > hold {
-					fade = maxF32(fade-dt/0.12, 0)
-				}
-			default:
-				if fade <= 0 {
+			a.win.Update(func() {
+				if stopped.Load() {
 					return
 				}
-			}
-			done := (phase == "success" || phase == "error") && fade <= 0
-			a.win.Update(func() {
+				t := a.refreshT + dt
+				fade := a.refreshFade
+				phase := a.refreshPhase
+				switch phase {
+				case "loading":
+					fade = minF32(fade+dt/0.09, 1)
+				case "success", "error":
+					hold := float32(refreshHoldSuccess.Seconds())
+					if phase == "error" {
+						hold = float32(refreshHoldError.Seconds())
+					}
+					if t > hold {
+						fade = maxF32(fade-dt/0.12, 0)
+					}
+				default:
+					if fade <= 0 {
+						a.refreshLoop = false
+						stopped.Store(true)
+						return
+					}
+				}
+				done := (phase == "success" || phase == "error") && fade <= 0
 				a.refreshT = t
 				a.refreshFade = fade
 				if done {
 					a.refreshPhase = ""
 					a.refreshT = 0
 					a.refreshLoop = false
+					stopped.Store(true)
 				}
 				a.invalidate()
 			})
-			if done {
-				return
-			}
 		}
 	}()
 }
