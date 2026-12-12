@@ -291,8 +291,11 @@ type nativeApp struct {
 	iconEggLastAt       time.Time
 	toastText           string
 	toastHint           string
-	toastAction         func()
 	toastSeq            int
+	toasts              []*activeToast
+	toastHovered        map[int]bool
+	toastTickerActive   bool
+	toastRev            *ui.Signal[int]
 	refreshStarted      time.Time
 	refreshPhase        string  // "" | loading | success | error
 	refreshT            float32 // 当前状态已持续秒数
@@ -317,7 +320,6 @@ type nativeApp struct {
 	pluginPollScheduled bool
 	pluginStatusSig     string
 	hud                 *pluginHUD
-	toastIn             *ui.Animated
 	petsHouseDirNow     int
 	scrolls             map[string]*ui.ScrollState
 	selectOpen          map[string]bool
@@ -467,6 +469,8 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		staminaOpen:        ui.NewSignal(false),
 		staminaTick:        ui.NewSignal(int64(0)),
 		weeklyOpen:         ui.NewSignal(false),
+		toastRev:           ui.NewSignal(0),
+		toastHovered:       map[int]bool{},
 		petsState: nativePetsState{
 			selectedByHouse: map[string]string{},
 			filter:          newFilterState(),
@@ -599,9 +603,6 @@ func (a *nativeApp) view() {
 	}
 	if a.panelIn == nil {
 		a.panelIn = ui.NewAnimated(1, ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.CubicBezier(.2, .8, .2, 1)})
-	}
-	if a.toastIn == nil {
-		a.toastIn = ui.NewAnimated(0, ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.CubicBezier(.22, 1, .36, 1)})
 	}
 	if a.pinTilt == nil {
 		tilt := float32(-45)

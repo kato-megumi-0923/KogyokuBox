@@ -608,11 +608,17 @@ func (a *nativeApp) checkPetPluginUpdate(userInitiated bool) {
 					a.petPluginMessage = "发现插件新版本，可点击「更新」升级。"
 				}
 				if !userInitiated {
-					a.showToastAction("发现插件新版本", "可在设置 → 插件页更新", func() {
-						if !a.settingsOpen.Peek() {
-							a.openSettings()
-						}
-						a.selectSettingsPage(settingsPagePlugins, "", "")
+					a.pushToast(ToastItem{
+						Key:      "plugin-update",
+						Level:    ToastInfo,
+						Title:    "发现插件新版本",
+						Subtitle: "可在设置 → 插件页更新",
+						OnClick: func() {
+							if !a.settingsOpen.Peek() {
+								a.openSettings()
+							}
+							a.selectSettingsPage(settingsPagePlugins, "", "")
+						},
 					})
 				}
 			} else if userInitiated {
@@ -877,7 +883,12 @@ func (a *nativeApp) refreshMyPets() {
 		a.startLiveWatcher()
 		a.finishRefresh(true, func() {
 			a.petPluginMessage = err.Error()
-			a.showToastWithHint("插件不可用", err.Error())
+			a.pushToast(ToastItem{
+				Key:      "pet-refresh",
+				Level:    ToastError,
+				Title:    "插件不可用",
+				Subtitle: err.Error(),
+			})
 		})
 		return
 	}
@@ -893,14 +904,24 @@ func (a *nativeApp) refreshMyPets() {
 				a.loadLocalData()
 				a.startLiveWatcher()
 				a.petPluginMessage = err.Error()
-				a.showToastWithHint("数据采集失败", err.Error())
+				a.pushToast(ToastItem{
+					Key:      "pet-refresh",
+					Level:    ToastError,
+					Title:    "数据采集失败",
+					Subtitle: err.Error(),
+				})
 			})
 			return
 		}
 		if err != nil {
 			a.finishRefresh(true, func() {
 				a.petPluginMessage = err.Error()
-				a.showToastWithHint("数据采集失败", err.Error())
+				a.pushToast(ToastItem{
+					Key:      "pet-refresh",
+					Level:    ToastError,
+					Title:    "数据采集失败",
+					Subtitle: err.Error(),
+				})
 			})
 			return
 		}

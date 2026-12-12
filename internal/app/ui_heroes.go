@@ -292,13 +292,6 @@ func (a *nativeApp) heroesPage() {
 			ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Align(s.Center), s.Gap(12)).Children(func() {
 				ui.Text("我的角色").Style(s.FontSize(18), s.FontWeight(s.Bold))
 				subtitle := fmt.Sprintf("%d 个角色 · 按角色等级自适应配装", len(rows))
-				if a.inventory != nil && a.inventory.PlayerName != "" {
-					account := a.inventory.PlayerName
-					if a.inventory.PlayerLV > 0 {
-						account = fmt.Sprintf("%s · Lv %d", account, a.inventory.PlayerLV)
-					}
-					subtitle = account + " · " + subtitle
-				}
 				ui.Text(subtitle).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
 				labels := []string{

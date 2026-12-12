@@ -235,7 +235,12 @@ func (a *nativeApp) settingsIconPage(title, query string) bool {
 						if next.IconPixel {
 							hint = "再次连点 5 次可切回像素风"
 						}
-						a.showToastWithHint(toastMsg, hint)
+						a.pushToast(ToastItem{
+							Key:      "icon-egg",
+							Level:    ToastInfo,
+							Title:    toastMsg,
+							Subtitle: hint,
+						})
 						return
 					}
 					a.invalidate()
@@ -411,7 +416,11 @@ func (a *nativeApp) settingsMirrorRows(first bool) {
 			a.settingsError = ""
 			a.mirrorCustomSig.Set(prefix)
 			netproxy.SetGitHubMirror(next.GitHubMirrorMode, next.GitHubMirrorCustom)
-			a.showToast("已保存自定义镜像")
+			a.pushToast(ToastItem{
+				Key:   "mirror-save",
+				Level: ToastSuccess,
+				Title: "已保存自定义镜像",
+			})
 		})
 	})
 }
