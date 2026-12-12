@@ -223,7 +223,7 @@ func (a *nativeApp) heroRows(d *data.EquipmentData) []heroRow {
 		}
 		o, ok := byID[id]
 		row := heroRow{hero: h, owned: ok, lv: o.Level}
-		if build, has := h.BuildForLevel(data.RecommendedBuildLevel(ok, o.Level)); has {
+		if build, has := h.BuildForLevel(a.heroActiveBuildLevel(row)); has {
 			row.pieceTotal = len(build.Pieces)
 			row.ownedPieces = build.OwnedPieceCount(index)
 		}

@@ -278,6 +278,7 @@ func (a *nativeApp) savePetPlugin(digest string, enabled bool) bool {
 	if digest == "" {
 		a.pluginModsDigest = ""
 		a.pluginModsCache = nil
+		a.petPluginUpdateAvail = false
 	}
 	if !enabled || previousDigest != digest {
 		a.stopPetBridge()
