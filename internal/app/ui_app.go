@@ -331,6 +331,23 @@ type nativeApp struct {
 	petPluginRefreshing     bool
 	petPluginSnapshot   bool
 	petPluginCachedAt   string
+	petPluginSavedAt    time.Time
+	staminaOpen         *ui.Signal[bool]
+	staminaTick         *ui.Signal[int64]
+	staminaTickerActive bool
+	playerNameAnchor    ui.Element
+	staminaAnchor       ui.Element
+	staminaPanelX       float32
+	staminaPanelY       float32
+	staminaShiftX       float32
+	staminaShiftY       float32
+	staminaScale        float32
+	weeklyOpen          *ui.Signal[bool]
+	weeklyPanelX        float32
+	weeklyPanelY        float32
+	weeklyShiftX        float32
+	weeklyShiftY        float32
+	weeklyScale         float32
 	petPluginMessage    string
 	petBridge           *exec.Cmd
 	petBridgeInput      io.WriteCloser
@@ -446,6 +463,9 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		selectOpen:         map[string]bool{},
 		dataSyncNoticeOpen: ui.NewSignal(false),
 		updateOpen:         ui.NewSignal(false),
+		staminaOpen:        ui.NewSignal(false),
+		staminaTick:        ui.NewSignal(int64(0)),
+		weeklyOpen:         ui.NewSignal(false),
 		petsState: nativePetsState{
 			selectedByHouse: map[string]string{},
 			filter:          newFilterState(),
@@ -590,11 +610,6 @@ func (a *nativeApp) view() {
 		a.pinTilt = ui.NewAnimated(tilt, ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.CubicBezier(.22, .8, .24, 1)})
 	}
 
-	// 上次退出时实时是开的：等窗口就绪后接着轮询。
-	if a.petsState.live {
-		a.startLiveWatcher()
-	}
-
 	// 外壳固定，页面层只按 page 重建；页内数据仍由 rev 重建。
 	// 这样切页时旧页能按 s.Exit 退场、新页按 s.Enter 入场，筛选和搜索不会重播转场。
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip)).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -626,9 +641,11 @@ func (a *nativeApp) view() {
 		a.updateModal()
 		a.starDetailModal()
 	})
-	// 设置弹窗放在 rev 重建之外：设置页签、搜索和主题切换只重建弹窗内容，
-	// 不再把 Dialog 面板整个换掉重播一次“从齿轮长出”的动画。
+	// 设置弹窗与原初之流弹窗放在 rev 重建之外：只更新弹窗内部内容，
+	// 不再把 Dialog 面板整个换掉重播一次“从按钮长出”的动画。
 	a.settingsModal()
+	a.staminaModal()
+	a.weeklyModal()
 	ui.Dynamic(func() {
 		_ = a.rev.Get()
 		a.dataSyncNoticeModal()

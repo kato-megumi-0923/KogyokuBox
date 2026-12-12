@@ -64,18 +64,15 @@ func (a *nativeApp) loadLocalData() {
 	if a.settings.StorageView == "list" {
 		a.storage.mode = 1
 	}
-	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
-	if a.inventoryErr != nil {
-		if path, err := readPetConfig(); err == nil && strings.TrimSpace(path) != "" {
-			a.inventory, a.inventoryErr = loadNativeInventory(path)
-		}
-	}
 	if keepPlugin && keepInventory != nil {
 		a.inventory, a.inventoryErr = keepInventory, keepInventoryErr
 	} else if pluginCache != nil && pluginCache.Inventory != nil {
 		a.inventory, a.inventoryErr = pluginCache.Inventory, nil
+	} else {
+		a.inventory, a.inventoryErr = nil, nil
 	}
 	a.syncCookPlotsFromInventory()
+	a.syncRareKiboBaselines(time.Now())
 	a.crafting, a.craftingErr = loadNativeCrafting()
 	a.catalog, a.catalogErr = loadNativeCatalog()
 	a.homestead, a.homesteadErr = loadNativeHomestead()
@@ -122,23 +119,21 @@ func (a *nativeApp) loadLocalData() {
 	}
 	a.guides, _ = loadNativeHomesteadGuides()
 	a.outputRates, _ = loadNativeOutputRates()
-	if path, err := readPetConfig(); err == nil {
-		a.petSourcePath = path
-		a.pets, a.petsErr = loadNativePetsWithCache(path)
-		if info, statErr := os.Stat(path); statErr == nil {
-			a.petSourceUpdated = info.ModTime().Format("2006-01-02 15:04")
-		}
-	}
+	a.petSourcePath = ""
+	a.petSourceUpdated = ""
 	if keepPlugin && keepPets != nil {
 		a.pets, a.petsErr = keepPets, keepPetsErr
 	} else if pluginCache != nil && pluginCache.Pets != nil {
 		a.pets, a.petsErr = pluginCache.Pets, nil
-		a.petSourceUpdated = ""
 		if pluginCacheAt.IsZero() {
 			a.petPluginCachedAt = "上次采集"
+			a.petPluginSavedAt = time.Time{}
 		} else {
 			a.petPluginCachedAt = pluginCacheAt.Format("01-02 15:04")
+			a.petPluginSavedAt = pluginCacheAt
 		}
+	} else {
+		a.pets, a.petsErr = nil, nil
 	}
 	a.petPluginSnapshot = keepPlugin || pluginCache != nil
 	a.buildCraftLookups()

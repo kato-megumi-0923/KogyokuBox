@@ -108,8 +108,15 @@ func TestPetSelectionFollowsDetail(t *testing.T) {
 
 // 工具条下拉必须照 main 播放入场：240ms 后落定。
 func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
+	if app.pets == nil || len(app.pets.Pets) == 0 {
+		app.pets = &nativePetExport{
+			Pets: []nativePet{{GUID: "1", PetID: 500611, Name: "梦华九尾"}},
+		}
+		app.applyPetsOptions()
+	}
 	app.page.Set(nativePagePets)
 	app.petsState.filterDraft = app.petsState.filter.clone()
 	tt := ui.NewTester(app.view, 1260, 900)

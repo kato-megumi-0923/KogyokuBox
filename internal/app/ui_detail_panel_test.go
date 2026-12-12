@@ -87,8 +87,28 @@ func TestCraftDetailGrowsAndScrolls(t *testing.T) {
 // The state pill's text must keep its own width: in a column it would
 // otherwise stretch and paint its background across the whole card bottom.
 func TestCraftCardStatePillKeepsTextWidth(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
+	if app.crafting != nil {
+		var mats []nativeInventoryItem
+		seen := map[string]bool{}
+		for _, item := range app.crafting.Items {
+			for _, m := range item.Materials {
+				if !seen[m.Name] {
+					seen[m.Name] = true
+					mats = append(mats, nativeInventoryItem{Name: m.Name, Count: m.Quantity + 1000})
+				}
+			}
+		}
+		if len(mats) > 0 {
+			app.inventory = &nativeInventory{Items: mats}
+			app.buildCookIndexes()
+			app.buildCraftLookups()
+			app.buildStorageRows()
+			app.buildStorageGroups()
+		}
+	}
 	app.setPage(nativePageCraft)
 	tt := ui.NewTester(app.view, 1260, 900)
 	tt.Frame()

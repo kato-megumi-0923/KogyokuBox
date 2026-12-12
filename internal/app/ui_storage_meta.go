@@ -84,10 +84,15 @@ func (a *nativeApp) jumpToCraftItem(id string) {
 		a.craft.facility = "all"
 		a.craft.tier = "全部"
 	}
+	changed := a.craft.selected != id
 	a.craft.selected = id
 	a.craft.revealID = id
 	a.craft.detailOpen.Set(true)
+	if changed {
+		a.playPanelEnter()
+	}
 	a.setPage(nativePageCraft)
+	a.invalidate()
 }
 
 func (a *nativeApp) craftByID(id string) *nativeCraftItem {

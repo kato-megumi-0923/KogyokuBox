@@ -905,6 +905,7 @@ func (a *nativeApp) refreshMyPets() {
 			if snapshot.Inventory != nil {
 				a.inventory, a.inventoryErr = snapshot.Inventory, nil
 				a.syncCookPlotsFromInventory()
+				a.syncRareKiboBaselines(time.Now())
 				a.buildCookIndexes()
 				a.buildStorageRows()
 				a.buildStorageGroups()
@@ -912,6 +913,7 @@ func (a *nativeApp) refreshMyPets() {
 			now := time.Now()
 			a.petPluginSnapshot = true
 			a.petPluginCachedAt = now.Format("01-02 15:04")
+			a.petPluginSavedAt = now
 			_ = writePetPluginCache(snapshot, now)
 			a.recordPetPluginRead()
 			a.stopLiveWatcher()

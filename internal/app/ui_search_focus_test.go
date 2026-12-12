@@ -9,8 +9,15 @@ import (
 // 根视图是整树重建的，搜索框每输入一个字都会重建。这里锁住重建后焦点仍在、
 // 且第二个字能真正写进查询，避免退回“只能输第一个字”。
 func TestSearchKeepsFocus(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
 	app := newNativeApp(buildInfo{Version: "0.4.0", Display: "0.4.0"}, false)
 	app.loadLocalData()
+	if app.pets == nil || len(app.pets.Pets) == 0 {
+		app.pets = &nativePetExport{
+			Pets: []nativePet{{GUID: "1", PetID: 500611, Name: "梦华九尾"}},
+		}
+		app.applyPetsOptions()
+	}
 	tt := ui.NewTester(app.view, 1260, 900)
 
 	cases := []struct {

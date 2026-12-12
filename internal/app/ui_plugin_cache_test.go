@@ -114,8 +114,19 @@ func TestDisabledOrUninstalledPluginKeepsSnapshot(t *testing.T) {
 		app.petSourceLine()
 	}, 900, 60)
 	tt.Frame()
-	wantText := "数据来源：数据采集插件 · 采集账户：夏川真凉 · 采集时间：" + app.petPluginCachedAt
+	wantText := "数据来源：数据采集插件 · 采集时间：" + app.petPluginCachedAt
 	if !tt.HasExactText(wantText) {
 		t.Fatalf("petSourceLine text mismatch, want %q", wantText)
+	}
+
+	topTester := ui.NewTester(func() {
+		app.topBar()
+	}, 1200, 60)
+	topTester.Frame()
+	if !topTester.HasExactText("夏川真凉") {
+		t.Fatalf("topBar should render player account name without prefix")
+	}
+	if topTester.HasText("采集账户") {
+		t.Fatalf("topBar should not render 采集账户 prefix")
 	}
 }

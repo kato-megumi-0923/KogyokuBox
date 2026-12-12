@@ -1,0 +1,514 @@
+package app
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"kogyokubox/internal/config"
+
+	"github.com/egoist/mygo/plugins/glass"
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+const (
+	weeklyPanelWidth  = 340
+	weeklyPanelHeight = 320
+)
+
+func formatIntWithCommas(v int64) string {
+	neg := v < 0
+	if neg {
+		v = -v
+	}
+	raw := fmt.Sprintf("%d", v)
+	n := len(raw)
+	if n <= 3 {
+		if neg {
+			return "-" + raw
+		}
+		return raw
+	}
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	rem := n % 3
+	if rem > 0 {
+		b.WriteString(raw[:rem])
+		if rem < n {
+			b.WriteByte(',')
+		}
+	}
+	for i := rem; i < n; i += 3 {
+		b.WriteString(raw[i : i+3])
+		if i+3 < n {
+			b.WriteByte(',')
+		}
+	}
+	return b.String()
+}
+
+func formatRemainDHM(d time.Duration) string {
+	if d <= 0 {
+		return "已结束"
+	}
+	totalMin := int(d.Minutes())
+	if totalMin <= 0 {
+		return "不足 1 分钟"
+	}
+	days := totalMin / (24 * 60)
+	hours := (totalMin % (24 * 60)) / 60
+	mins := totalMin % 60
+	if days > 0 {
+		return fmt.Sprintf("%d天 %d小时 %d分", days, hours, mins)
+	}
+	if hours > 0 {
+		return fmt.Sprintf("%d小时 %d分", hours, mins)
+	}
+	return fmt.Sprintf("%d分钟", mins)
+}
+
+// totalRareKiboCycles 计算自 2026-11-26 开服起至今累计经历的周一/周四 04:00 刷新轮数。
+func totalRareKiboCycles(now time.Time) int {
+	loc := now.Location()
+	launch := time.Date(2026, 11, 26, 4, 0, 0, 0, loc)
+	if now.Before(launch) {
+		return 0
+	}
+	count := 1
+	cur := launch.AddDate(0, 0, 1)
+	for !cur.After(now) {
+		wd := cur.Weekday()
+		if wd == time.Monday || wd == time.Thursday {
+			count++
+		}
+		cur = cur.AddDate(0, 0, 1)
+	}
+	return count
+}
+
+func rareKiboBaselineKey(playerName, kiboID string) string {
+	p := strings.TrimSpace(playerName)
+	if p == "" {
+		p = "_default"
+	}
+	return p + ":" + kiboID
+}
+
+// syncRareKiboBaselines 在内存和 settings.json 中同步当前角色各稀有奇波的周期基线。
+func (a *nativeApp) syncRareKiboBaselines(now time.Time) {
+	if a.inventory == nil || a.inventory.Weekly == nil {
+		return
+	}
+	wk := a.inventory.Weekly
+	cycles := totalRareKiboCycles(now)
+	if cycles <= 0 {
+		return
+	}
+	changed := false
+	if a.settings.RareKiboBaselines == nil {
+		a.settings.RareKiboBaselines = map[string]config.RareKiboBaseline{}
+	}
+	for _, item := range []struct {
+		id     string
+		obtain *int
+	}{
+		{id: "500220", obtain: wk.NebulaObtainCount},
+		{id: "500313", obtain: wk.VelvetObtainCount},
+	} {
+		if item.obtain == nil || *item.obtain < 0 {
+			continue
+		}
+		cur := *item.obtain
+		key := rareKiboBaselineKey(a.inventory.PlayerName, item.id)
+		prev, ok := a.settings.RareKiboBaselines[key]
+		if !ok {
+			a.settings.RareKiboBaselines[key] = config.RareKiboBaseline{
+				CycleID:        cycles,
+				BaselineObtain: cur,
+				LastObtain:     cur,
+			}
+			changed = true
+			continue
+		}
+		if prev.CycleID < cycles {
+			// 跨入新一轮时：若只隔了 1 轮且已出现增长（先抓后开），继承上一轮末值作为本轮起点基线。
+			base := cur
+			if cycles-prev.CycleID == 1 && cur > prev.LastObtain {
+				base = prev.LastObtain
+			}
+			a.settings.RareKiboBaselines[key] = config.RareKiboBaseline{
+				CycleID:        cycles,
+				BaselineObtain: base,
+				LastObtain:     cur,
+			}
+			changed = true
+			continue
+		}
+		if prev.CycleID == cycles && cur != prev.LastObtain {
+			prev.LastObtain = cur
+			if cur < prev.BaselineObtain {
+				prev.BaselineObtain = cur
+			}
+			a.settings.RareKiboBaselines[key] = prev
+			changed = true
+		}
+	}
+	if changed {
+		_ = (SettingsService{}).Save(a.settings)
+	}
+}
+
+func (a *nativeApp) rareKiboRemain(kiboID string, obtainCount *int, now time.Time) (int, bool) {
+	if obtainCount == nil || *obtainCount < 0 {
+		return 0, false
+	}
+	cur := *obtainCount
+	cycles := totalRareKiboCycles(now)
+	if cycles <= 0 || cur >= cycles {
+		return 0, true
+	}
+	if a.inventory != nil && a.settings.RareKiboBaselines != nil {
+		key := rareKiboBaselineKey(a.inventory.PlayerName, kiboID)
+		if b, ok := a.settings.RareKiboBaselines[key]; ok && b.CycleID == cycles && cur > b.BaselineObtain {
+			return 0, true
+		}
+	}
+	return 1, true
+}
+
+// abyssPeriodEnd 返回当前轮换深渊周期的结束时间；若快照未带入时间戳则按配置表 2026-12-22 04:00 起每 14 天轮换推算。
+func abyssPeriodEnd(wk *nativeWeekly, now time.Time) time.Time {
+	if wk != nil && wk.AbyssEndAt > 0 {
+		return time.Unix(wk.AbyssEndAt, 0)
+	}
+	endAt := time.Date(2026, 12, 22, 4, 0, 0, 0, now.Location())
+	for !endAt.After(now) {
+		endAt = endAt.AddDate(0, 0, 14)
+	}
+	return endAt
+}
+
+// nextRareKiboRefresh 计算下一个周一或周四 04:00（星云伊欧、绒心布里尼刷新时刻）。
+func nextRareKiboRefresh(now time.Time) time.Time {
+	loc := now.Location()
+	base := time.Date(now.Year(), now.Month(), now.Day(), 4, 0, 0, 0, loc)
+	for offset := 0; offset <= 7; offset++ {
+		cand := base.AddDate(0, 0, offset)
+		wd := cand.Weekday()
+		if (wd == time.Monday || wd == time.Thursday) && cand.After(now) {
+			return cand
+		}
+	}
+	return base.AddDate(0, 0, 7)
+}
+
+func (a *nativeApp) jumpToCatalogByKibo(kiboID, kiboName string) {
+	if a.weeklyOpen != nil {
+		a.weeklyOpen.Set(false)
+	}
+	a.catalogState.subview = 0
+	a.setPage(nativePageCatalog)
+	if a.catalog == nil {
+		return
+	}
+	if item := a.catalogItemByID(kiboID); item != nil {
+		a.showCatalogDetails(item.ID)
+		return
+	}
+	for i := range a.catalog.Items {
+		if a.catalog.Items[i].Name == kiboName {
+			a.showCatalogDetails(a.catalog.Items[i].ID)
+			return
+		}
+	}
+}
+
+func (a *nativeApp) openWeeklyModal() {
+	a.ensureStaminaTicker()
+	a.weeklyPanelX, a.weeklyPanelY, a.weeklyShiftX, a.weeklyShiftY, a.weeklyScale =
+		a.computeTopGroupPopoverLayout(a.playerNameAnchor, weeklyPanelWidth, weeklyPanelHeight)
+	a.weeklyOpen.Set(true)
+}
+
+func (a *nativeApp) weeklyModal() {
+	ui.DialogBase(a.weeklyOpen, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.Transparent), s.Padding(0), s.Align(s.Start), s.Justify(s.Start))
+		panel.Style(
+			s.Position(s.Absolute),
+			s.Left(a.weeklyPanelX),
+			s.Top(a.weeklyPanelY),
+			s.Width(weeklyPanelWidth),
+			s.MaxWidth(weeklyPanelWidth),
+			s.Padding(0),
+			s.Background(s.RGBA(0, 0, 0, 0)),
+			s.BorderWidth(0),
+			ui.Animate(settingsGrowMotion),
+			s.Enter(
+				s.Translate(a.weeklyShiftX, a.weeklyShiftY),
+				s.Scale(a.weeklyScale),
+			),
+			s.Exit(
+				s.Translate(a.weeklyShiftX, a.weeklyShiftY),
+				s.Scale(a.weeklyScale),
+			),
+		).Label("weekly-popover")
+		panel.Children(func() {
+			tint := s.RGBA(250, 251, 255, 0.42)
+			border := s.RGBA(255, 255, 255, 0.78)
+			shadow := s.BoxShadow{X: 0, Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.20)}
+			if a.dark {
+				tint = s.RGBA(22, 24, 30, 0.55)
+				border = s.RGBA(255, 255, 255, 0.18)
+				shadow = s.BoxShadow{X: 0, Y: 18, Blur: 44, Color: s.RGBA(0, 0, 0, 0.45)}
+			}
+			ui.Column().Style(
+				s.Width(s.Fill), s.Radius(18), s.Overflow(s.Clip),
+				s.BorderWidth(1), s.BorderColor(border), s.Shadow(shadow),
+			).Material(glass.Glass{
+				Style:   glass.Regular,
+				Tint:    tint,
+				Clarity: 0.65,
+			}).Children(func() {
+				ui.Column().Style(
+					s.Width(s.Fill),
+					ui.Animate(settingsBodyFadeMotion),
+					s.Enter(s.Opacity(0)),
+					s.Exit(s.Opacity(0)),
+				).Cache().Children(func() {
+					a.weeklyPopoverBody(weeklyPanelWidth)
+				})
+			})
+		})
+	})
+}
+
+func (a *nativeApp) weeklyPopoverBody(innerW float32) {
+	var cardBG, cardBorder, trackBG s.Color
+	if a.dark {
+		cardBG = s.RGBA(255, 255, 255, 0.05)
+		cardBorder = s.RGBA(255, 255, 255, 0.09)
+		trackBG = s.RGBA(255, 255, 255, 0.12)
+	} else {
+		cardBG = s.RGBA(255, 255, 255, 0.42)
+		cardBorder = s.RGBA(15, 23, 42, 0.08)
+		trackBG = s.RGBA(15, 23, 42, 0.10)
+	}
+
+	warnColor := s.Hex("#d97706")
+	if a.dark {
+		warnColor = s.Hex("#fbbf24")
+	}
+
+	playerName := "星临者"
+	if a.inventory != nil && a.inventory.PlayerName != "" {
+		playerName = a.inventory.PlayerName
+	}
+
+	ui.Column().Style(s.Width(innerW), s.Padding(12, 14), s.Gap(9)).Children(func() {
+		// 1. 标题栏
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
+			ui.Text(playerName).Style(s.FontSize(13.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+			ui.Row().Style(s.Padding(2, 7), s.Radius(999), s.Background(s.RGBA(128, 128, 128, 0.12))).Children(func() {
+				ui.Text("周常进度").Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
+			})
+			ui.Box().Style(s.Grow(1))
+			if a.inventory != nil && a.inventory.PlayerLV > 0 {
+				ui.Text(fmt.Sprintf("星识 Lv.%d·家园Lv.%d", a.inventory.PlayerLV, a.inventory.HomeLV)).
+					Style(s.FontSize(11), s.TextColor(a.pal.muted))
+			}
+		})
+
+		var wk *nativeWeekly
+		if a.inventory != nil {
+			wk = a.inventory.Weekly
+		}
+		if wk == nil {
+			ui.Column().Style(
+				s.Width(s.Fill), s.Padding(12, 12), s.Radius(12),
+				s.Background(cardBG), s.BorderWidth(1), s.BorderColor(cardBorder), s.Gap(4),
+			).Children(func() {
+				ui.Text("暂无周常快照").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				ui.Text("请进入游戏大世界后点击右上角刷新按钮重新采集。").
+					Style(s.FontSize(11), s.TextColor(a.pal.muted))
+			})
+			return
+		}
+
+		// 2. 本周出售硬币
+		limit := wk.HomeSellLimit
+		if limit <= 0 {
+			limit = 10000000
+		}
+		income := wk.HomeSellIncome
+		if income < 0 {
+			income = 0
+		}
+		remainSell := limit - income
+		if remainSell < 0 {
+			remainSell = 0
+		}
+		ratio := float32(income) / float32(limit)
+		if ratio < 0 {
+			ratio = 0
+		}
+		if ratio > 1 {
+			ratio = 1
+		}
+		barW := (innerW - 28 - 20) * ratio
+		ui.Column().Style(
+			s.Width(s.Fill), s.Padding(9, 10), s.Radius(12),
+			s.Background(cardBG), s.BorderWidth(1), s.BorderColor(cardBorder), s.Gap(6),
+		).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				ui.Text("本周出售硬币").Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				ui.Box().Style(s.Grow(1))
+				ui.Text(fmt.Sprintf("%s / %s", formatIntWithCommas(income), formatIntWithCommas(limit))).
+					Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+			})
+			ui.Box().Style(s.Width(s.Fill), s.Height(5), s.Radius(999), s.Background(trackBG), s.Overflow(s.Clip)).Children(func() {
+				if barW > 0 {
+					ui.Box().Style(s.Width(barW), s.Height(5), s.Radius(999), s.Background(a.pal.accent))
+				}
+			})
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				if remainSell > 0 {
+					ui.Text(fmt.Sprintf("本周剩余可售 %s", formatIntWithCommas(remainSell))).
+						Style(s.FontSize(11), s.TextColor(a.pal.muted))
+				} else {
+					ui.Text("本周出售额度已达上限").Style(s.FontSize(11), s.TextColor(a.pal.muted))
+				}
+			})
+		})
+
+		// 3. 周本与危机讨伐
+		bossMax := wk.WeeklyBossMax
+		if bossMax <= 0 {
+			bossMax = 3
+		}
+		bossRemain := wk.WeeklyBossRemain
+		if bossRemain < 0 {
+			bossRemain = 0
+		}
+		ui.Column().Style(
+			s.Width(s.Fill), s.Padding(9, 10), s.Radius(12),
+			s.Background(cardBG), s.BorderWidth(1), s.BorderColor(cardBorder), s.Gap(6),
+		).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				ui.Text("周本剩余领奖次数").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				ui.Box().Style(s.Grow(1))
+				if bossRemain > 0 {
+					ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+						ui.Row().Style(s.Padding(1, 6), s.Radius(999), s.Background(s.RGBA(217, 119, 6, 0.14))).Children(func() {
+							ui.Text("周常前用掉").Style(s.FontSize(10), s.TextColor(warnColor))
+						})
+						ui.Text(fmt.Sprintf("%d / %d", bossRemain, bossMax)).
+							Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(warnColor))
+					})
+				} else {
+					ui.Text(fmt.Sprintf("0 / %d · 已用完", bossMax)).
+						Style(s.FontSize(11.5), s.TextColor(a.pal.ink))
+				}
+			})
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				ui.Text("共鸣晶珀库存（额外星结）").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				ui.Box().Style(s.Grow(1))
+				ui.Text(fmt.Sprintf("%d", wk.ResonanceCrystal)).
+					Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+			})
+			ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(cardBorder))
+			crisisKeyMax := wk.CrisisKeyMax
+			if crisisKeyMax <= 0 {
+				crisisKeyMax = 10
+			}
+			crisisBrightMax := wk.CrisisBrightKeyMax
+			if crisisBrightMax <= 0 {
+				crisisBrightMax = 5
+			}
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+				ui.Text("危机讨伐 · 晶钥石").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				ui.Text(fmt.Sprintf("%d/%d", wk.CrisisKey, crisisKeyMax)).
+					Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				ui.Box().Style(s.Grow(1))
+				ui.Text("异辉晶钥石").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+				ui.Text(fmt.Sprintf("%d/%d", wk.CrisisBrightKey, crisisBrightMax)).
+					Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+			})
+		})
+
+		// 4. 轮换深渊周期 & 稀有奇波刷新倒计时（随 staminaTick 每秒刷新）
+		ui.Dynamic(func() {
+			if a.staminaTick != nil {
+				_ = a.staminaTick.Get()
+			}
+			now := time.Now()
+			ui.Column().Style(
+				s.Width(s.Fill), s.Padding(9, 10), s.Radius(12),
+				s.Background(cardBG), s.BorderWidth(1), s.BorderColor(cardBorder), s.Gap(6),
+			).Children(func() {
+				endAt := abyssPeriodEnd(wk, now)
+				abyssMax := wk.AbyssStarMax
+				if abyssMax <= 0 {
+					abyssMax = 21
+				}
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+					ui.Text("轮换深渊周期").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+					ui.Box().Style(s.Grow(1))
+					ui.Text(fmt.Sprintf("%d/%d 星 · 剩 %s", wk.AbyssStar, abyssMax, formatRemainDHM(endAt.Sub(now)))).
+						Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				})
+				ui.Text(fmt.Sprintf("本轮将于 %s 结束", endAt.Format("01/02 15:04"))).
+					Style(s.FontSize(10.5), s.TextColor(a.pal.muted))
+				ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(cardBorder))
+				nextRare := nextRareKiboRefresh(now)
+				wdLabel := "周一"
+				if nextRare.Weekday() == time.Thursday {
+					wdLabel = "周四"
+				}
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+					ui.Text("稀有奇波刷新").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+					ui.Box().Style(s.Grow(1))
+					ui.Text(fmt.Sprintf("%s 04:00（%s）", wdLabel, formatRemainDHM(nextRare.Sub(now)))).
+						Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				})
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
+					for _, target := range []struct {
+						id     string
+						name   string
+						obtain *int
+					}{
+						{id: "500220", name: "星云伊欧", obtain: wk.NebulaObtainCount},
+						{id: "500313", name: "绒心布里尼", obtain: wk.VelvetObtainCount},
+					} {
+						id, name := target.id, target.name
+						remain, known := a.rareKiboRemain(id, target.obtain, now)
+						btn := motionButton().Label("rare-kibo-" + id).Style(
+							s.Padding(3, 9),
+							s.Radius(999),
+							s.Background(s.RGBA(128, 128, 128, 0.10)),
+							s.BorderWidth(1),
+							s.BorderColor(cardBorder),
+							s.Gap(5),
+							s.Align(s.Center),
+							s.Hover(s.Background(a.pal.hover)),
+						).Children(func() {
+							ui.Text(name).Style(s.FontSize(11), s.TextColor(a.pal.accent), s.NoWrap(true))
+							if known {
+								if remain > 0 {
+									ui.Text("1/1").Style(s.FontSize(10.5), s.FontWeight(s.Bold), s.TextColor(warnColor), s.NoWrap(true))
+								} else {
+									ui.Text("0/1").Style(s.FontSize(10.5), s.TextColor(a.pal.muted), s.NoWrap(true))
+								}
+							}
+						})
+						btn.OnClick(func() {
+							a.jumpToCatalogByKibo(id, name)
+						})
+					}
+				})
+			})
+		})
+	})
+}

@@ -8,6 +8,9 @@ import (
 )
 
 func findPetByID(app *nativeApp, id int) *nativePet {
+	if app.pets == nil {
+		return nil
+	}
 	for index := range app.pets.Pets {
 		if app.pets.Pets[index].PetID == id {
 			return &app.pets.Pets[index]

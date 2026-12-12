@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"fmt"
 	"sort"
 	"strings"
@@ -67,29 +66,36 @@ func (a *nativeApp) petsPage() {
 				})
 			})
 			if a.pets == nil {
+				pluginReady := a.settings.PetPluginEnabled && a.settings.PetPluginPackage != ""
+				msg := "奇波数据尚未采集。请先在设置中安装并启用数据采集插件，进入游戏大世界后刷新读取。"
+				if pluginReady {
+					msg = "奇波数据尚未采集。请先启动游戏并进入大世界，再点击采集数据。"
+				}
 				ui.Column().Style(s.Width(s.Fill), s.Padding(24), s.Gap(12), s.Background(a.pal.paper), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(14), s.Align(s.Start)).Children(func() {
-					ui.Text("奇波数据没有载入。"+a.errorSuffix(a.petsErr)).Style(s.FontSize(13), s.TextColor(a.pal.muted))
-					chooseBtn := motionButton().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accentFill), s.Hover(s.Background(primaryButtonHover))).Children(func() {
-						ui.Text("选择数据文件").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
-					})
-					chooseBtn.OnClick(func() {
-						go func() {
-							chosen, err := (PetLibrary{}).Choose(context.Background())
-							if a.win == nil {
-								return
-							}
-							a.win.Update(func() {
-								if err != nil {
-									a.petsErr = err
-									a.invalidate()
-									return
-								}
-								if chosen != "" {
-									a.reloadSettingsData()
-									a.invalidate()
-								}
+					ui.Text(msg+a.errorSuffix(a.petsErr)).Style(s.FontSize(13), s.TextColor(a.pal.muted))
+					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+						if pluginReady {
+							collectBtn := motionButton().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accentFill), s.Hover(s.Background(primaryButtonHover))).Children(func() {
+								ui.Text("立即采集数据").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
 							})
-						}()
+							collectBtn.OnClick(a.refreshData)
+
+							pluginBtn := motionButton().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.surface), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Hover(s.Background(a.pal.hover))).Children(func() {
+								ui.Text("插件设置").Style(s.FontSize(12.5), s.TextColor(a.pal.ink))
+							})
+							pluginBtn.OnClick(func() {
+								a.settingsTab = settingsPagePlugins
+								a.openSettings()
+							})
+						} else {
+							pluginBtn := motionButton().Style(s.Padding(7, 14), s.Radius(9), s.Background(a.pal.accentFill), s.Hover(s.Background(primaryButtonHover))).Children(func() {
+								ui.Text("前往插件设置").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(s.Hex("#ffffff")))
+							})
+							pluginBtn.OnClick(func() {
+								a.settingsTab = settingsPagePlugins
+								a.openSettings()
+							})
+						}
 					})
 				})
 				return
@@ -129,46 +135,18 @@ func maskPetDataPath(path string) string {
 }
 
 func (a *nativeApp) petSourceLine() {
-	if a.petPluginSnapshot {
-		label := "数据来源：数据采集插件"
-		if a.inventory != nil && a.inventory.PlayerName != "" {
-			label += " · 采集账户：" + a.inventory.PlayerName
-		}
-		collectedAt := a.petPluginCachedAt
-		if collectedAt == "" {
-			collectedAt = a.settings.PetPluginLastRead
-		}
-		if collectedAt != "" {
-			label += " · 采集时间：" + collectedAt
-		}
-		ui.Text(label).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
+	if !a.petPluginSnapshot {
 		return
 	}
-	if a.petSourcePath == "" {
-		return
+	label := "数据来源：数据采集插件"
+	collectedAt := a.petPluginCachedAt
+	if collectedAt == "" {
+		collectedAt = a.settings.PetPluginLastRead
 	}
-	textColor := a.pal.muted
-	ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Margin(0, 0, 4, 0)).Children(func() {
-		ui.Text("数据文件：").Style(s.FontSize(12.5), s.TextColor(textColor))
-		ui.Text(maskPetDataPath(a.petSourcePath)).Style(s.FontSize(12), s.TextColor(a.pal.ink), s.Padding(1, 5), s.Radius(4), s.Background(a.pal.surface))
-		if a.petSourceUpdated != "" {
-			ui.Text(" · 更新于 "+a.petSourceUpdated).Style(s.FontSize(12.5), s.TextColor(textColor))
-		}
-		if a.pets != nil {
-			text := fmt.Sprintf(" · %d 间小屋", len(a.petBoxInfos()))
-			if a.pets.BoxLimit > 0 {
-				text += fmt.Sprintf("（每间上限 %d）", a.pets.BoxLimit)
-			}
-			ui.Text(text).Style(s.FontSize(12.5), s.TextColor(textColor))
-		}
-		if a.petsErr != nil {
-			warn := s.Hex("#9a5b16")
-			if a.dark {
-				warn = s.Hex("#e0b062")
-			}
-			ui.Text(" · 读取失败，保留上次载入的数据").Style(s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(warn))
-		}
-	})
+	if collectedAt != "" {
+		label += " · 采集时间：" + collectedAt
+	}
+	ui.Text(label).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 }
 
 func (a *nativeApp) petElementLabels() []string {

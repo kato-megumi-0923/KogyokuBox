@@ -12,6 +12,8 @@ type nativeInventory struct {
 	PlayerName         string                      `json:"player_name"`
 	PlayerLV           int                         `json:"player_lv"`
 	HomeLV             int                         `json:"home_lv"`
+	Stamina            *nativeStamina              `json:"stamina"`
+	Weekly             *nativeWeekly               `json:"weekly"`
 	ItemCount          int                         `json:"item_count"`
 	SeedWarehouseCount int                         `json:"seed_warehouse_count"`
 	Items              []nativeInventoryItem       `json:"items"`
@@ -22,6 +24,37 @@ type nativeInventory struct {
 	AccessoryCount     int                         `json:"accessory_count"`
 	Accessories        []nativeAccessory           `json:"accessories"`
 	Heroes             []OwnedHero                 `json:"heroes"`
+}
+
+// nativeStamina 是玩家当前的原初之流（体力）快照与恢复计时。
+type nativeStamina struct {
+	Current         int     `json:"current"`
+	Max             int     `json:"max"`
+	RecoverElapsed  float64 `json:"recover_elapsed"`
+	RecoverInterval int     `json:"recover_interval"`
+	CollectedAt     int64   `json:"collected_at"`
+	DropletExpireAt int64   `json:"droplet_expire_at"`
+}
+
+// nativeWeekly 是周常与周期进度快照（出售硬币上限、周本次数、危机讨伐钥石、轮换深渊周期）。
+type nativeWeekly struct {
+	HomeSellIncome  int64 `json:"home_sell_income"`
+	HomeSellLimit   int64 `json:"home_sell_limit"`
+	HomeSellValid   bool  `json:"home_sell_valid"`
+	WeeklyBossRemain int  `json:"weekly_boss_remain"`
+	WeeklyBossMax   int   `json:"weekly_boss_max"`
+	ResonanceCrystal int  `json:"resonance_crystal"`
+	CrisisKey         int   `json:"crisis_key"`
+	CrisisKeyMax      int   `json:"crisis_key_max"`
+	CrisisBrightKey   int   `json:"crisis_bright_key"`
+	CrisisBrightKeyMax int  `json:"crisis_bright_key_max"`
+	AbyssStartAt      int64 `json:"abyss_start_at"`
+	AbyssEndAt        int64 `json:"abyss_end_at"`
+	AbyssStar         int   `json:"abyss_star"`
+	AbyssStarMax      int   `json:"abyss_star_max"`
+	NebulaObtainCount *int  `json:"nebula_obtain_count,omitempty"`
+	VelvetObtainCount *int  `json:"velvet_obtain_count,omitempty"`
+	CollectedAt       int64 `json:"collected_at"`
 }
 
 // nativeAccessory 是装备仓库里的一件实例：同 id 可以有多件，品质随机。

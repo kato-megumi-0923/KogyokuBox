@@ -1,0 +1,214 @@
+package app
+
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func TestWeeklyHelpers(t *testing.T) {
+	if got := formatIntWithCommas(7941091); got != "7,941,091" {
+		t.Fatalf("formatIntWithCommas(7941091) = %q", got)
+	}
+	if got := formatIntWithCommas(10000000); got != "10,000,000" {
+		t.Fatalf("formatIntWithCommas(10000000) = %q", got)
+	}
+	if got := formatIntWithCommas(512); got != "512" {
+		t.Fatalf("formatIntWithCommas(512) = %q", got)
+	}
+
+	// 周六 22:30 -> 下一个刷新为下周一 04:00
+	sat := time.Date(2026, 12, 12, 22, 30, 0, 0, time.Local)
+	nextMon := nextRareKiboRefresh(sat)
+	if nextMon.Weekday() != time.Monday || nextMon.Hour() != 4 || nextMon.Day() != 14 {
+		t.Fatalf("nextRareKiboRefresh(sat) = %v, want Mon Dec 14 04:00", nextMon)
+	}
+
+	// 周一 03:59 -> 当天周一 04:00
+	monEarly := time.Date(2026, 12, 14, 3, 59, 0, 0, time.Local)
+	sameMon := nextRareKiboRefresh(monEarly)
+	if sameMon.Weekday() != time.Monday || sameMon.Day() != 14 || sameMon.Hour() != 4 {
+		t.Fatalf("nextRareKiboRefresh(mon 03:59) = %v, want Mon Dec 14 04:00", sameMon)
+	}
+
+	// 周一 04:01 -> 周四 04:00
+	monAfter := time.Date(2026, 12, 14, 4, 1, 0, 0, time.Local)
+	nextThu := nextRareKiboRefresh(monAfter)
+	if nextThu.Weekday() != time.Thursday || nextThu.Day() != 17 || nextThu.Hour() != 4 {
+		t.Fatalf("nextRareKiboRefresh(mon 04:01) = %v, want Thu Dec 17 04:00", nextThu)
+	}
+
+	// 开服以来累计轮数校验（2026-11-26 04:00 起算）
+	for _, tc := range []struct {
+		t    time.Time
+		want int
+	}{
+		{time.Date(2026, 11, 26, 10, 0, 0, 0, time.Local), 1},
+		{time.Date(2026, 11, 30, 3, 59, 0, 0, time.Local), 1},
+		{time.Date(2026, 11, 30, 4, 0, 0, 0, time.Local), 2},
+		{time.Date(2026, 12, 12, 23, 23, 0, 0, time.Local), 5},
+		{time.Date(2026, 12, 14, 4, 0, 0, 0, time.Local), 6},
+	} {
+		if got := totalRareKiboCycles(tc.t); got != tc.want {
+			t.Fatalf("totalRareKiboCycles(%v) = %d, want %d", tc.t, got, tc.want)
+		}
+	}
+
+	app := newNativeApp(buildInfo{}, false)
+	c5, c4, c2, c3 := 5, 4, 2, 3
+	dec12 := time.Date(2026, 12, 12, 23, 23, 0, 0, time.Local) // 第 5 轮
+	if rem, ok := app.rareKiboRemain("500220", &c5, dec12); !ok || rem != 0 {
+		t.Fatalf("rareKiboRemain(5, dec12) = (%d, %v), want (0, true)", rem, ok)
+	}
+	if rem, ok := app.rareKiboRemain("500220", &c4, dec12); !ok || rem != 1 {
+		t.Fatalf("rareKiboRemain(4, dec12) = (%d, %v), want (1, true)", rem, ok)
+	}
+
+	// 漏抓场景：第 4 轮末记录为 2；第 5 轮先抓成 3 再开工具箱，跨轮继承基线 2 -> 应识别为 0/1。
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	dec09 := time.Date(2026, 12, 9, 18, 0, 0, 0, time.Local) // 第 4 轮
+	app.inventory = &nativeInventory{
+		PlayerName: "测试账号",
+		Weekly:     &nativeWeekly{NebulaObtainCount: &c2},
+	}
+	app.syncRareKiboBaselines(dec09)
+	if rem, ok := app.rareKiboRemain("500220", &c2, dec09); !ok || rem != 1 {
+		t.Fatalf("cycle 4 before catch = (%d, %v), want (1, true)", rem, ok)
+	}
+	app.inventory.Weekly.NebulaObtainCount = &c3
+	app.syncRareKiboBaselines(dec12)
+	if rem, ok := app.rareKiboRemain("500220", &c3, dec12); !ok || rem != 0 {
+		t.Fatalf("cycle 5 after catch-before-open = (%d, %v), want (0, true)", rem, ok)
+	}
+	// 到第 6 轮（周一 04:00 后）仍为 3，自动重置为 1/1。
+	dec14 := time.Date(2026, 12, 14, 4, 5, 0, 0, time.Local) // 第 6 轮
+	app.syncRareKiboBaselines(dec14)
+	if rem, ok := app.rareKiboRemain("500220", &c3, dec14); !ok || rem != 1 {
+		t.Fatalf("cycle 6 reset = (%d, %v), want (1, true)", rem, ok)
+	}
+}
+
+func TestTopPlayerNameBadgeAndWeeklyPopover(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{}, false)
+	now := time.Date(2026, 12, 12, 23, 23, 0, 0, time.Local)
+	nebulaCnt, velvetCnt := 5, 4
+	app.loadLocalData()
+	app.inventory = &nativeInventory{
+		PlayerName: "夏川真凉",
+		PlayerLV:   58,
+		HomeLV:     75,
+		Stamina: &nativeStamina{
+			Current:         95,
+			Max:             300,
+			RecoverElapsed:  120,
+			RecoverInterval: 360,
+			CollectedAt:     now.Unix(),
+		},
+		Weekly: &nativeWeekly{
+			HomeSellIncome:    6351320,
+			HomeSellLimit:     10000000,
+			HomeSellValid:     true,
+			WeeklyBossRemain:  1,
+			WeeklyBossMax:     3,
+			ResonanceCrystal:  1,
+			CrisisKey:         2,
+			CrisisBrightKey:   0,
+			AbyssStartAt:       now.Add(-5 * 24 * time.Hour).Unix(),
+			AbyssEndAt:         now.Add(9*24*time.Hour + 5*time.Hour).Unix(),
+			AbyssStar:          9,
+			AbyssStarMax:       21,
+			NebulaObtainCount: &nebulaCnt,
+			VelvetObtainCount: &velvetCnt,
+			CollectedAt:       now.Unix(),
+		},
+	}
+
+	tt := ui.NewTester(app.view, 1280, 720)
+	tt.Frame()
+
+	playerRect, ok := tt.Find("player-name-badge")
+	if !ok {
+		t.Fatal("player-name-badge not found")
+	}
+	staminaRect, ok := tt.Find("原初之流")
+	if !ok {
+		t.Fatal("stamina badge not found")
+	}
+	groupLeft := playerRect.X
+	if staminaRect.X < groupLeft {
+		groupLeft = staminaRect.X
+	}
+	groupRight := staminaRect.X + staminaRect.W
+	if playerRect.X+playerRect.W > groupRight {
+		groupRight = playerRect.X + playerRect.W
+	}
+
+	tt.Click("player-name-badge")
+	tt.Frame()
+	if _, ok := tt.Find("weekly-popover"); !ok {
+		t.Fatal("weekly-popover did not open after clicking player-name-badge")
+	}
+	for _, want := range []string{
+		"周常进度",
+		"星识 Lv.58·家园Lv.75",
+		"6,351,320 / 10,000,000",
+		"3,648,680",
+		"周本剩余领奖次数",
+		"周常前用掉",
+		"1 / 3",
+		"共鸣晶珀库存（额外星结）",
+		"危机讨伐 · 晶钥石",
+		"2/10",
+		"异辉晶钥石",
+		"0/5",
+		"轮换深渊周期",
+		"9/21 星",
+		"稀有奇波刷新",
+		"星云伊欧",
+		"绒心布里尼",
+	} {
+		if !tt.HasText(want) {
+			t.Fatalf("weekly popover missing text %q", want)
+		}
+	}
+
+	tt.Advance(900 * time.Millisecond)
+	tt.Frame()
+	popRect, ok := tt.Find("weekly-popover")
+	if !ok {
+		t.Fatal("weekly-popover missing after animation")
+	}
+	diff := (popRect.X + popRect.W/2) - (groupLeft+groupRight)/2
+	if diff < 0 {
+		diff = -diff
+	}
+	if diff > 1.5 {
+		t.Fatalf("weekly popover center = %.2f, want %.2f", popRect.X+popRect.W/2, (groupLeft+groupRight)/2)
+	}
+
+	// 点击空白处收起
+	tt.ClickAt(ui.Point{X: 20, Y: 20})
+	tt.Frame()
+	if app.weeklyOpen.Peek() {
+		t.Fatal("clicking outside should close weekly popover")
+	}
+
+	// 再次打开并点击“星云伊欧”，应关闭周常浮层并跳转到图鉴对应详情卡片。
+	tt.Click("player-name-badge")
+	tt.Frame()
+	tt.Advance(900 * time.Millisecond)
+	tt.Frame()
+	tt.Click("rare-kibo-500220")
+	tt.Frame()
+	if app.weeklyOpen.Peek() {
+		t.Fatal("clicking rare kibo should close weekly popover")
+	}
+	if app.page.Peek() != nativePageCatalog {
+		t.Fatalf("page = %v, want nativePageCatalog", app.page.Peek())
+	}
+	if app.catalogState.selected != "500220" || !app.catalogState.detailOpen.Peek() {
+		t.Fatalf("expected catalog detail 500220 to open, got selected=%q open=%v", app.catalogState.selected, app.catalogState.detailOpen.Peek())
+	}
+}

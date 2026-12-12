@@ -27,6 +27,34 @@ func (a *nativeApp) topBar() {
 		})
 		ui.Box().Style(s.Grow(1))
 		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
+			a.playerNameAnchor = ui.Element{}
+			if a.inventory != nil && a.inventory.PlayerName != "" {
+				btn := motionButton().Label("player-name-badge").Style(
+					s.Height(28),
+					s.Padding(0, 10),
+					s.Radius(999),
+					s.Background(a.pal.surface),
+					s.BorderColor(a.pal.line),
+					s.BorderWidth(1),
+					s.Align(s.Center),
+					s.Margin(0, 4, 0, 0),
+					s.Hover(s.Background(a.pal.hover)),
+				).Children(func() {
+					ui.Text(a.inventory.PlayerName).Style(s.FontSize(12), s.TextColor(a.pal.ink), s.NoWrap(true))
+				})
+				btn.OnClick(func() {
+					if a.weeklyOpen.Peek() {
+						a.weeklyOpen.Set(false)
+						return
+					}
+					if a.staminaOpen.Peek() {
+						a.staminaOpen.Set(false)
+					}
+					a.openWeeklyModal()
+				})
+				a.playerNameAnchor = btn
+			}
+			a.topStaminaBadge()
 			a.refreshButton()
 			a.pinButton()
 			a.settingsAnchor = a.settingsButton()

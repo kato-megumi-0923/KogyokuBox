@@ -11,6 +11,14 @@ import (
 	stdurl "net/url"
 )
 
+// RareKiboBaseline 记录某个角色在指定周一/周四刷新轮次中的图鉴累计获取基线，
+// 用于在玩家曾经漏抓（obtainCount < 总轮数）时，仍能通过增量判断本轮是否已抓。
+type RareKiboBaseline struct {
+	CycleID        int `json:"cycleId"`
+	BaselineObtain int `json:"baselineObtain"`
+	LastObtain     int `json:"lastObtain"`
+}
+
 // UserSettings 原样沿用星原计算器的配置结构，字段名不改，
 // 这样迁移过来的 settings.json 不用转换就能读。
 type UserSettings struct {
@@ -44,7 +52,8 @@ type UserSettings struct {
 	RecUseStock         *bool              `json:"recUseStock,omitempty"`
 	RecIncludeDailyShop *bool              `json:"recIncludeDailyShop,omitempty"`
 	RecLimitAux         *bool              `json:"recLimitAux,omitempty"`
-	InventoryJSON       string             `json:"inventoryJsonPath,omitempty"`
+	InventoryJSON       string                      `json:"inventoryJsonPath,omitempty"`
+	RareKiboBaselines   map[string]RareKiboBaseline `json:"rareKiboBaselines,omitempty"`
 
 	// 原生版的界面偏好。main 把这几个放在 localStorage；纯 Go 窗口没有
 	// 页面存储，就跟设置一起落在 settings.json，字段空缺时按默认值处理。

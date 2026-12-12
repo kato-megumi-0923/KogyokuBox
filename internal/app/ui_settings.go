@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"os"
 	"strings"
 	"time"
 
@@ -100,31 +99,17 @@ func (a *nativeApp) openSettings() {
 	}
 }
 
-// reloadSettingsData 在设置页换数据文件后只重读受影响的库存与奇波，
-// 不碰主题、图鉴索引这些和路径无关的数据。
+// reloadSettingsData 在设置页更新配置后只重读受影响的快照与索引。
 func (a *nativeApp) reloadSettingsData() {
-	a.petPluginSnapshot = false
 	if loaded, err := (SettingsService{}).Load(); err == nil {
 		a.settings = loaded
 	}
-	a.inventory, a.inventoryErr = loadNativeInventory(a.settings.InventoryJSON)
-	if a.inventoryErr != nil {
-		if path, err := readPetConfig(); err == nil && strings.TrimSpace(path) != "" {
-			a.inventory, a.inventoryErr = loadNativeInventory(path)
-		}
-	}
 	a.syncCookPlotsFromInventory()
+	a.syncRareKiboBaselines(time.Now())
 	a.buildCookIndexes()
 	a.invalidateCook()
 	a.homeState.selected = ""
-	if path, err := readPetConfig(); err == nil {
-		a.petSourcePath = path
-		a.pets, a.petsErr = loadNativePetsWithCache(path)
-		if info, statErr := os.Stat(path); statErr == nil {
-			a.petSourceUpdated = info.ModTime().Format("2006-01-02 15:04")
-		}
-		a.recomputeRelease()
-	}
+	a.recomputeRelease()
 	a.buildStorageRows()
 	a.buildStorageGroups()
 }
