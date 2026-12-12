@@ -52,6 +52,9 @@ func (a *nativeApp) optRowFrame(first bool, label string, control func()) {
 	}
 	row.Children(func() {
 		ui.Text(label).Style(s.FontSize(13), s.TextColor(a.pal.ink))
+		prev := a.currentSwitchKey
+		a.currentSwitchKey = "opt:" + label
+		defer func() { a.currentSwitchKey = prev }()
 		control()
 	})
 }
@@ -82,28 +85,15 @@ func (a *nativeApp) optSwitch(on *bool) {
 }
 
 func (a *nativeApp) optSwitchAction(value bool, apply func(bool)) ui.Element {
-	trackBG := s.RGBA(120, 120, 128, 0.30)
-	knobX := float32(0)
-	if value {
-		trackBG = a.pal.accentFill
-		knobX = 18
+	key := a.currentSwitchKey
+	if key == "" {
+		key = "opt:default"
 	}
-	track := ui.ButtonBase().Label("选项开关").Style(s.Width(44), s.Height(26), s.Radius(13), s.NoShrink(true), s.Background(trackBG))
-	track.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(2), s.Align(s.Center), s.Justify(s.Start)).Children(func() {
-			ui.Box().Style(
-				ui.Animate(switchTrackMotion),
-				s.Width(22), s.Height(22), s.Radius(11),
-				s.Translate(knobX, 0),
-				s.Background(a.pal.paper),
-				s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
-			)
-		})
-	})
-	track.OnClick(func() {
-		apply(!value)
+	track := a.pluginSwitch(key, value, true, func(next bool) {
+		apply(next)
 		a.invalidate()
 	})
+	track.Label("选项开关")
 	return track
 }
 
@@ -240,7 +230,7 @@ func (a *nativeApp) petOptionsDetailPage(query string, first bool) bool {
 					if a.savePetDisplaySettings(cfg) {
 						a.petsState.detailOpen = !cfg.DetailCollapsed
 					}
-				})
+				}, true)
 			})
 		},
 	}}

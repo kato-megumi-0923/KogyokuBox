@@ -118,6 +118,7 @@ func TestUpdateModalLongNotesFitsViewport(t *testing.T) {
 func TestUnifiedSettingsSearchAndReleaseDraft(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	app := newNativeApp(buildInfo{}, false)
+	app.settings.DataSyncNoticeShown = true
 	app.pets = &nativePetExport{Boxes: []nativePetBox{{Index: 1, Name: "主力", Limit: 30}}}
 	tt := ui.NewTester(app.view, 1260, 900)
 	tt.Frame()
@@ -182,6 +183,7 @@ func TestUnifiedSettingsSearchAndReleaseDraft(t *testing.T) {
 func TestSettingsIconPixelToggle(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	app := newNativeApp(buildInfo{}, false)
+	app.settings.DataSyncNoticeShown = true
 	tt := ui.NewTester(app.view, 1260, 900)
 	tt.Frame()
 
@@ -267,5 +269,70 @@ func TestSettingsAboutShowsUpdateProgressBar(t *testing.T) {
 	}
 	if _, ok := tt.Find("查看更新"); !ok {
 		t.Fatal("missing view update action button when ready")
+	}
+}
+
+func TestSettingsDefaultTabIsPetsAndDataTabRemoved(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	if len(settingsTabs) == 0 || settingsTabs[0].key != settingsPagePets {
+		t.Fatalf("first settings tab = %+v, want %q", settingsTabs, settingsPagePets)
+	}
+	for _, tab := range settingsTabs {
+		if tab.label == "数据与同步" || tab.key == "data" {
+			t.Fatalf("unexpected legacy data tab remaining: %+v", tab)
+		}
+	}
+	app := newNativeApp(buildInfo{Version: "0.5.3", Display: "0.5.3"}, false)
+	app.openSettings()
+	if app.settingsTab != settingsPagePets {
+		t.Fatalf("default settingsTab = %q, want %q", app.settingsTab, settingsPagePets)
+	}
+}
+
+func TestDataSyncNoticeShowsOnceAndJumpsToPlugins(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	app := newNativeApp(buildInfo{Version: "0.5.3", Display: "0.5.3"}, false)
+	if app.dataSyncNoticeOpen.Get() {
+		t.Fatal("data sync notice should not open before opening settings")
+	}
+	app.openSettings()
+	if !app.dataSyncNoticeOpen.Get() {
+		t.Fatal("expected data sync notice to open on first settings open")
+	}
+	if !app.settings.DataSyncNoticeShown {
+		t.Fatal("expected DataSyncNoticeShown to be marked true")
+	}
+
+	tt := ui.NewTester(func() {
+		ui.Dynamic(func() {
+			_ = app.rev.Get()
+			app.dataSyncNoticeModal()
+		})
+	}, 900, 700)
+	tt.Frame()
+	if _, ok := tt.Find("data-sync-notice-panel"); !ok {
+		t.Fatal("data sync notice panel did not render")
+	}
+	if err := tt.Click("前往插件设置"); err != nil {
+		t.Fatalf("click 前往插件设置: %v", err)
+	}
+	tt.Frame()
+	if app.dataSyncNoticeOpen.Get() {
+		t.Fatal("data sync notice stayed open after clicking 前往插件设置")
+	}
+	if !app.settingsOpen.Get() || app.settingsTab != settingsPagePlugins {
+		t.Fatalf("settingsOpen=%t tab=%q, want open on %q", app.settingsOpen.Get(), app.settingsTab, settingsPagePlugins)
+	}
+
+	// Second launch loads saved settings and should not show the notice again when opening settings.
+	loaded, err := (SettingsService{}).Load()
+	if err != nil {
+		t.Fatalf("load saved settings: %v", err)
+	}
+	app2 := newNativeApp(buildInfo{Version: "0.5.3", Display: "0.5.3"}, false)
+	app2.settings = loaded
+	app2.openSettings()
+	if app2.dataSyncNoticeOpen.Get() {
+		t.Fatal("data sync notice should only pop up once")
 	}
 }

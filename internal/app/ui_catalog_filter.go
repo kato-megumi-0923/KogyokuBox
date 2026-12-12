@@ -41,7 +41,7 @@ func (a *nativeApp) catalogFilterOptions(name string) []catalogFilterOption {
 	counts := map[string]int{}
 	order := []string{}
 	for _, item := range a.catalogScopeRows() {
-		if !catalogMatches(&item, terms, a.catalogState.selection, a.catalogState.allOf, name) {
+		if !catalogMatchesField(&item, terms, a.catalogState.selection, a.catalogState.allOf, name, a.catalogState.queryField) {
 			continue
 		}
 		for _, value := range item.Facets[name] {
@@ -327,7 +327,7 @@ func (a *nativeApp) catalogConfigDialog(panel ui.Element) {
 							a.catalogState.configDraft[i].Visible = !a.catalogState.configDraft[i].Visible
 							a.invalidate()
 						})
-						a.catalogSwitch(&a.catalogState.configDraft[i].Visible)
+						a.catalogSwitch("catalog:"+item.Name, &a.catalogState.configDraft[i].Visible)
 						a.catalogArrowButton("↑", "上移"+item.Name, i == 0, func() {
 							if i == 0 {
 								return
@@ -385,27 +385,10 @@ func (a *nativeApp) drawCloseCross(p *ui.Painter, box ui.Rect) {
 	}
 }
 
-// catalogSwitch 是旧版 input.settings-switch：44×26 胶囊、白色圆点 22、开启填 accent，
-// 圆点带投影，按住时圆点拉宽到 28。
-func (a *nativeApp) catalogSwitch(on *bool) {
-	value := *on
-	bg := s.RGBA(120, 120, 128, 0.30)
-	knobX := float32(0)
-	if value {
-		bg = a.pal.accentFill
-		knobX = 18
-	}
-	b := ui.ButtonBase().Style(s.Width(44), s.Height(26), s.Radius(13), s.Padding(2), s.Background(bg), s.Align(s.Center), s.Justify(s.Start)).Children(func() {
-		ui.Box().Style(
-			ui.Animate(switchTrackMotion),
-			s.Width(22), s.Height(22), s.Radius(11),
-			s.Translate(knobX, 0),
-			s.Background(s.Hex("#ffffff")),
-			s.Shadow(s.BoxShadow{X: 0, Y: 1.5, Blur: 4, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
-		)
-	})
-	b.OnClick(func() {
-		*on = !value
+// catalogSwitch 是旧版 input.settings-switch：44×26 胶囊、白色圆点 22、开启填 accent。
+func (a *nativeApp) catalogSwitch(key string, on *bool) {
+	a.pluginSwitch(key, *on, true, func(next bool) {
+		*on = next
 		a.invalidate()
 	})
 }

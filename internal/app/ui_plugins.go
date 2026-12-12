@@ -277,9 +277,6 @@ func (a *nativeApp) savePetPlugin(digest string, enabled bool) bool {
 	}
 	if !enabled || previousDigest != digest {
 		a.stopPetBridge()
-		if a.petPluginSnapshot {
-			a.reloadPets(a.petSourcePath)
-		}
 		a.startLiveWatcher()
 	}
 	a.syncPetBridge()
@@ -836,9 +833,10 @@ func (a *nativeApp) refreshMyPets() {
 				a.buildStorageRows()
 				a.buildStorageGroups()
 			}
+			now := time.Now()
 			a.petPluginSnapshot = true
-			a.petPluginCachedAt = ""
-			_ = writePetPluginCache(snapshot, time.Now())
+			a.petPluginCachedAt = now.Format("01-02 15:04")
+			_ = writePetPluginCache(snapshot, now)
 			a.recordPetPluginRead()
 			a.stopLiveWatcher()
 			a.refreshPetSnapshot()

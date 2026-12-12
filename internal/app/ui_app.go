@@ -137,9 +137,11 @@ type nativeCatalogState struct {
 	// 筛选
 	selection map[string]map[string]bool
 	allOf     map[string]bool
-	layout    []nativeCatalogFacet
-	showMore  bool
-	query     string
+	layout         []nativeCatalogFacet
+	showMore       bool
+	query          string
+	queryField     string
+	queryFieldOpen bool
 
 	// 范围与排序
 	scope      string
@@ -335,13 +337,13 @@ type nativeApp struct {
 	petBridgeExternal   bool
 	settingsSpotlight   string
 	settingsReleaseTab  string
-	settingsStatus      DataSourceStatus
-	settingsStatusReady bool
+	currentSwitchKey    string
 	settingsError       string
 	settingsAnchor      ui.Element
 	settingsShiftX      float32
 	settingsShiftY      float32
 	settingsScale       float32
+	dataSyncNoticeOpen  *ui.Signal[bool]
 	updateOpen          *ui.Signal[bool]
 	updateChecking      bool
 	updatePolling       bool
@@ -436,11 +438,12 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		assets:       newThumbCache(128 << 20),
 		page:         ui.NewSignal(nativePagePets),
 		rev:          ui.NewSignal(0),
-		settingsTab:  settingsPageData,
-		settingsOpen: ui.NewSignal(false),
-		splashDone:   ui.NewSignal(false),
-		selectOpen:   map[string]bool{},
-		updateOpen:   ui.NewSignal(false),
+		settingsTab:        settingsPagePets,
+		settingsOpen:       ui.NewSignal(false),
+		splashDone:         ui.NewSignal(false),
+		selectOpen:         map[string]bool{},
+		dataSyncNoticeOpen: ui.NewSignal(false),
+		updateOpen:         ui.NewSignal(false),
 		petsState: nativePetsState{
 			selectedByHouse: map[string]string{},
 			filter:          newFilterState(),
@@ -624,6 +627,10 @@ func (a *nativeApp) view() {
 	// 设置弹窗放在 rev 重建之外：设置页签、搜索和主题切换只重建弹窗内容，
 	// 不再把 Dialog 面板整个换掉重播一次“从齿轮长出”的动画。
 	a.settingsModal()
+	ui.Dynamic(func() {
+		_ = a.rev.Get()
+		a.dataSyncNoticeModal()
+	})
 	a.toastOverlay()
 	a.splashOverlay()
 }

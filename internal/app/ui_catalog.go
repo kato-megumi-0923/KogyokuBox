@@ -166,9 +166,24 @@ func (a *nativeApp) catalogAllItems() []nativeCatalogItem {
 
 // catalogSearchText 对齐旧版：名称、编号、No.编号、种族、家园工种。
 func catalogSearchText(item *nativeCatalogItem) string {
-	parts := []string{item.Name, item.ID, item.Number, "No." + item.Number}
-	parts = append(parts, item.Facets["种族"]...)
-	parts = append(parts, item.Facets["家园工种"]...)
+	return catalogSearchTextForField(item, "")
+}
+
+func catalogSearchTextForField(item *nativeCatalogItem, field string) string {
+	var parts []string
+	switch field {
+	case "name":
+		parts = append(parts, item.Name)
+		parts = append(parts, item.Facets["种族"]...)
+	case "number":
+		parts = append(parts, item.ID, item.Number, "No."+item.Number)
+	case "labor":
+		parts = append(parts, item.Facets["家园工种"]...)
+	default:
+		parts = []string{item.Name, item.ID, item.Number, "No." + item.Number}
+		parts = append(parts, item.Facets["种族"]...)
+		parts = append(parts, item.Facets["家园工种"]...)
+	}
 	return strings.ToLower(strings.Join(parts, " "))
 }
 
@@ -178,8 +193,12 @@ func catalogTerms(query string) []string {
 
 // catalogMatches 判断一只奇波是否命中搜索词和全部 facet 条件；exclude 用于算选项计数。
 func catalogMatches(item *nativeCatalogItem, terms []string, selection map[string]map[string]bool, allOf map[string]bool, exclude string) bool {
+	return catalogMatchesField(item, terms, selection, allOf, exclude, "")
+}
+
+func catalogMatchesField(item *nativeCatalogItem, terms []string, selection map[string]map[string]bool, allOf map[string]bool, exclude, field string) bool {
 	if len(terms) > 0 {
-		text := catalogSearchText(item)
+		text := catalogSearchTextForField(item, field)
 		for _, term := range terms {
 			if !strings.Contains(text, term) {
 				return false
@@ -384,7 +403,7 @@ func (a *nativeApp) catalogVisibleItems() []nativeCatalogItem {
 	terms := catalogTerms(a.catalogState.query)
 	out := make([]nativeCatalogItem, 0, len(rows))
 	for i := range rows {
-		if catalogMatches(&rows[i], terms, a.catalogState.selection, a.catalogState.allOf, "") {
+		if catalogMatchesField(&rows[i], terms, a.catalogState.selection, a.catalogState.allOf, "", a.catalogState.queryField) {
 			out = append(out, rows[i])
 		}
 	}

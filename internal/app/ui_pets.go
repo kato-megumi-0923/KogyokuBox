@@ -86,7 +86,6 @@ func (a *nativeApp) petsPage() {
 								}
 								if chosen != "" {
 									a.reloadSettingsData()
-									a.refreshSettingsStatus()
 									a.invalidate()
 								}
 							})
@@ -132,8 +131,15 @@ func maskPetDataPath(path string) string {
 func (a *nativeApp) petSourceLine() {
 	if a.petPluginSnapshot {
 		label := "数据来源：数据采集插件"
-		if a.petPluginCachedAt != "" {
-			label += " · 上次采集 " + a.petPluginCachedAt
+		if a.inventory != nil && a.inventory.PlayerName != "" {
+			label += " · 采集账户：" + a.inventory.PlayerName
+		}
+		collectedAt := a.petPluginCachedAt
+		if collectedAt == "" {
+			collectedAt = a.settings.PetPluginLastRead
+		}
+		if collectedAt != "" {
+			label += " · 采集时间：" + collectedAt
 		}
 		ui.Text(label).Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		return

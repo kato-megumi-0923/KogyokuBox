@@ -24,6 +24,7 @@ func TestPetCardsOptionKeepsHousePositions(t *testing.T) {
 
 	app.releaseConfig.DetailCollapsed = false
 	app.settingsTab = settingsPagePets
+	app.settings.DataSyncNoticeShown = true
 	tt := ui.NewTester(app.view, 1260, 1360)
 	tt.Frame()
 	click := func(label string) {

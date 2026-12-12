@@ -10,9 +10,6 @@ type settingsSearchItem struct {
 }
 
 var settingsSearchItems = []settingsSearchItem{
-	{settingsPageData, "", "连接状态", "账号 重新检测"},
-	{settingsPageData, "", "数据文件", "数据导入 手动导入 选择文件"},
-	{settingsPageData, "", "实时同步", "实时 刷新"},
 	{settingsPagePlugins, "", "数据采集插件", "插件 实验性 安装 启用 更新 卸载"},
 	{settingsPagePets, "", "紧凑视图", "6×5 6*5 放生 卡片显示 布局 缩小"},
 	{settingsPagePets, "", "跳过空白位", "空白格子 空格 空位 槽位 卡片显示 仓库选项"},
@@ -98,9 +95,6 @@ func (item settingsSearchItem) section() string {
 
 func (a *nativeApp) settingsSearchEntries() []settingsSearchItem {
 	items := append([]settingsSearchItem{}, settingsSearchItems...)
-	if a.settingsModTarget() != "" {
-		items = append(items, settingsSearchItem{settingsPageData, "", "AzurLua", "模组 mod 目录"})
-	}
 	for _, box := range a.petBoxNames() {
 		items = append(items, settingsSearchItem{settingsPageRelease, "boxes", box, ""})
 	}

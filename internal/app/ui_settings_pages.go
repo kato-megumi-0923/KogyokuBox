@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -13,97 +12,6 @@ import (
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
-
-func (a *nativeApp) settingsDataPage(title, query string) bool {
-	category := settingsQueryHit(query, title)
-	show := func(texts ...string) bool {
-		return query == "" || category || settingsQueryHit(query, texts...)
-	}
-	statusShown := show("连接状态", a.settingsStatusSummary(), a.settingsStatus.Message, "重新检测")
-	target := a.settingsModTarget()
-	azurShown := target != "" && show("AzurLua", target, "打开 mod 目录")
-	path := a.settingsDataPath()
-	fileShown := show("数据文件", path, "选择文件…")
-	liveShown := show("实时同步")
-	if !statusShown && !azurShown && !fileShown && !liveShown {
-		return false
-	}
-
-	a.settingsPageTitle(title)
-	a.settingsCard(func() {
-		first := true
-		if statusShown {
-			stateAccent := a.settingsStatus.State == "ready"
-			a.settingsRow(first, func() {
-				a.settingsLabel("连接状态")
-				ui.Row().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.End)).Children(func() {
-					a.settingsValue(a.settingsStatusSummary(), stateAccent)
-					a.settingsAction("重新检测", func() {
-						a.refreshSettingsStatus()
-						a.invalidate()
-					})
-				})
-			})
-			first = false
-			if category || query == "" || settingsQueryHit(query, a.settingsStatus.Message) {
-				message := a.settingsStatus.Message
-				if message == "" {
-					message = " "
-				}
-				ui.Text(message).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(-4, 2, 4, 2))
-			}
-		}
-		if azurShown {
-			a.settingsInlineRow(first, "AzurLua", nativeMaskPath(target), false, "打开 mod 目录", func() {
-				if err := (DataSourceService{}).OpenModFolder(); err != nil {
-					a.settingsStatus.Message = err.Error()
-					a.invalidate()
-				}
-			})
-			first = false
-		}
-		if fileShown {
-			a.settingsInlineRow(first, "数据文件", a.settingsPathLabel(path), false, "选择文件…", func() {
-				go func() {
-					chosen, err := (PetLibrary{}).Choose(context.Background())
-					if a.win == nil {
-						return
-					}
-					a.win.Update(func() {
-						if err != nil {
-							a.settingsError = err.Error()
-							a.invalidate()
-							return
-						}
-						if chosen != "" {
-							a.reloadSettingsData()
-							a.refreshSettingsStatus()
-							a.invalidate()
-						}
-					})
-				}()
-			})
-			first = false
-		}
-		if liveShown {
-			a.settingsRow(first, func() {
-				a.settingsLabel("实时同步")
-				ui.Box().Style(mygostyle.Grow(1))
-				a.optSwitchAction(a.petsState.live, func(value bool) {
-					a.setPetsLive(value)
-				})
-			})
-		}
-	})
-	if a.settingsError != "" {
-		ui.Text(a.settingsError).Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.accent), mygostyle.Margin(8, 0, 0, 0))
-	}
-	if query == "" || category {
-		ui.Text("启动时会自动检测 AzurLua 与 home.inventory 的导出文件。检测不到也可以离线使用图鉴、加工和收益估算；装好 mod 或导出后点「重新检测」。").
-			Style(mygostyle.FontSize(13), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.Margin(12, 0, 0, 0), mygostyle.LineHeight(1.7))
-	}
-	return true
-}
 
 func (a *nativeApp) settingsAppearancePage(title, query string) bool {
 	category := settingsQueryHit(query, title)

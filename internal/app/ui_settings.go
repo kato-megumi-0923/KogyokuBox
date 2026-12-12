@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -31,7 +30,6 @@ var settingsBodyFadeMotion = &ui.Transition{
 }
 
 const (
-	settingsPageData       = "data"
 	settingsPagePets       = "pets"
 	settingsPageRelease    = "release"
 	settingsPageAppearance = "appearance"
@@ -45,7 +43,6 @@ var settingsTabs = []struct {
 	key   string
 	label string
 }{
-	{settingsPageData, "数据与同步"},
 	{settingsPagePets, "我的奇波"},
 	{settingsPageRelease, "放生助手"},
 	{settingsPageAppearance, "外观"},
@@ -64,7 +61,7 @@ var iconVariants = []struct {
 
 func (a *nativeApp) openSettings() {
 	if a.settingsTab == "" {
-		a.settingsTab = settingsPageData
+		a.settingsTab = settingsPagePets
 	}
 	a.settingsQuery = ""
 	a.settingsSpotlight = ""
@@ -83,58 +80,23 @@ func (a *nativeApp) openSettings() {
 			a.settingsScale = min32(max32(scale, 0.06), 1)
 		}
 	}
-	if a.settingsTab == settingsPageData {
-		if a.win != nil {
-			go func() {
-				status, err := (DataSourceService{}).Probe()
-				if err != nil {
-					status = DataSourceStatus{State: "unreadable", Message: "检测数据源失败：" + err.Error()}
-				}
-				loaded, loadErr := (SettingsService{}).Load()
-				a.win.Update(func() {
-					a.settingsStatus = status
-					a.settingsStatusReady = true
-					if loadErr == nil {
-						a.settings = loaded
-					}
-					if status.Path == "" {
-						if a.petSourcePath != "" {
-							a.petSourcePath = ""
-							a.reloadSettingsData()
-						}
-					} else if status.Path != a.petSourcePath {
-						a.reloadSettingsData()
-					}
-					a.invalidate()
-				})
-			}()
-		} else {
-			a.refreshSettingsStatus()
-		}
-	}
 	a.scrollState("settings-content").ScrollTo(0, 0)
 	a.settingsOpen.Set(true)
-}
-
-// refreshSettingsStatus 与 main 的「重新检测」走同一个 Go 入口，检测完顺手
-// 把新路径下的库存与奇波数据读进来，避免设置页显示已连接但页面还是旧数据。
-func (a *nativeApp) refreshSettingsStatus() {
-	status, err := (DataSourceService{}).Probe()
-	if err != nil {
-		status = DataSourceStatus{State: "unreadable", Message: "检测数据源失败：" + err.Error()}
-	}
-	a.settingsStatus = status
-	a.settingsStatusReady = true
-	if loaded, loadErr := (SettingsService{}).Load(); loadErr == nil {
-		a.settings = loaded
-	}
-	if status.Path == "" {
-		if a.petSourcePath != "" {
-			a.petSourcePath = ""
-			a.reloadSettingsData()
+	if !a.settings.DataSyncNoticeShown {
+		if a.win != nil {
+			time.AfterFunc(400*time.Millisecond, func() {
+				if a.win == nil {
+					return
+				}
+				a.win.Update(func() {
+					if a.settingsOpen.Peek() {
+						a.initDataSyncNotice()
+					}
+				})
+			})
+		} else {
+			a.initDataSyncNotice()
 		}
-	} else if status.Path != a.petSourcePath {
-		a.reloadSettingsData()
 	}
 }
 
@@ -167,56 +129,52 @@ func (a *nativeApp) reloadSettingsData() {
 	a.buildStorageGroups()
 }
 
-func (a *nativeApp) settingsStatusSummary() string {
-	s := a.settingsStatus
-	labels := map[string]string{
-		"ready":        "已连接",
-		"no-loader":    "未检测到 AzurLua",
-		"no-mod":       "未安装 home.inventory",
-		"mod-disabled": "mod 未启用",
-		"no-export":    "等待首次导出",
-		"unreadable":   "数据不可读",
+func (a *nativeApp) initDataSyncNotice() {
+	if a.settings.DataSyncNoticeShown {
+		return
 	}
-	state := s.State
-	if state == "" {
-		state = "unreadable"
+	a.settings.DataSyncNoticeShown = true
+	_ = (SettingsService{}).Save(a.settings)
+	if a.dataSyncNoticeOpen != nil {
+		a.dataSyncNoticeOpen.Set(true)
 	}
-	label := labels[state]
-	if label == "" {
-		label = "未连接"
-	}
-	pieces := []string{label}
-	if (state == "ready" || state == "mod-disabled") && s.PlayerName != "" {
-		pieces = append(pieces, s.PlayerName)
-	}
-	if (state == "ready" || state == "mod-disabled") && s.ExportedText != "" {
-		pieces = append(pieces, "导出于 "+s.ExportedText)
-	}
-	if (state == "ready" || state == "mod-disabled") && s.ItemCount > 0 {
-		pieces = append(pieces, fmt.Sprintf("%d 种物品", s.ItemCount))
-	}
-	return strings.Join(pieces, " · ")
 }
 
-func (a *nativeApp) settingsModTarget() string {
-	if a.settingsStatus.ModRoot != "" {
-		return a.settingsStatus.ModRoot
+func (a *nativeApp) dataSyncNoticeModal() {
+	if a.dataSyncNoticeOpen == nil || !a.dataSyncNoticeOpen.Get() {
+		return
 	}
-	return a.settingsStatus.LoaderRoot
-}
-
-func (a *nativeApp) settingsDataPath() string {
-	if path, err := readPetConfig(); err == nil && strings.TrimSpace(path) != "" {
-		return path
-	}
-	return a.settings.InventoryJSON
-}
-
-func (a *nativeApp) settingsPathLabel(path string) string {
-	if strings.TrimSpace(path) == "" {
-		return "未选择数据文件"
-	}
-	return nativeMaskPath(path)
+	ui.DialogBase(a.dataSyncNoticeOpen, func(backdrop, panel ui.Element) {
+		a.styleGlassDialogBackdrop(backdrop)
+		styleDialogPanelMotion(panel)
+		panel.Style(mygostyle.Background(mygostyle.Transparent), mygostyle.Padding(0), mygostyle.BorderWidth(0)).Children(func() {
+			shell := ui.Column().Style(mygostyle.Width(460), mygostyle.Padding(20))
+			a.applyGlassDialogSurface(shell, 20).Label("data-sync-notice-panel").Children(func() {
+				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Align(mygostyle.Center), mygostyle.Margin(0, 0, 12, 0)).Children(func() {
+					ui.Text("数据采集方式已迁移").Style(mygostyle.FontSize(18), mygostyle.FontWeight(mygostyle.Bold))
+					ui.Box().Style(mygostyle.Grow(1))
+					a.modalCloseButton(func() {
+						a.dataSyncNoticeOpen.Set(false)
+					})
+				})
+				ui.Text("数据与同步现在已经转移至自有插件方式实现，原「数据与同步」设置页已移除。\n\n如需安装、启用或管理数据采集插件，可前往「设置 → 插件（实验性）」。").
+					Style(mygostyle.FontSize(13.5), mygostyle.TextColor(a.pal.muted), mygostyle.Width(mygostyle.Fill), mygostyle.LineHeight(1.65))
+				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Margin(18, 0, 0, 0), mygostyle.Padding(13, 0, 0, 0), mygostyle.BorderWidth(1, 0, 0, 0), mygostyle.BorderColor(a.pal.line), mygostyle.Align(mygostyle.Center), mygostyle.Gap(8)).Children(func() {
+					ui.Box().Style(mygostyle.Grow(1))
+					a.updateQuietButton("知道了", false, func() {
+						a.dataSyncNoticeOpen.Set(false)
+					})
+					a.updatePrimaryButton("前往插件设置", func() {
+						a.dataSyncNoticeOpen.Set(false)
+						if !a.settingsOpen.Peek() {
+							a.openSettings()
+						}
+						a.selectSettingsPage(settingsPagePlugins, "", "")
+					})
+				})
+			})
+		})
+	})
 }
 
 func (a *nativeApp) settingsModal() {
@@ -346,9 +304,6 @@ func (a *nativeApp) selectSettingsPage(page, group, spotlight string) {
 	if group != "" {
 		a.settingsReleaseTab = group
 	}
-	if page == settingsPageData && !a.settingsStatusReady && a.settingsOpen.Peek() {
-		a.refreshSettingsStatus()
-	}
 	a.scrollState("settings-content").ScrollTo(0, 0)
 	a.invalidate()
 }
@@ -368,8 +323,6 @@ func (a *nativeApp) settingsPages() {
 		})
 	}
 	switch a.settingsTab {
-	case settingsPageData:
-		a.settingsDataPage("数据与同步", spotlight)
 	case settingsPagePets:
 		a.settingsPageTitle("我的奇波")
 		a.petOptionsCardsPage(spotlight, true)

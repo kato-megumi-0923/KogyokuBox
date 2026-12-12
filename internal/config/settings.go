@@ -76,6 +76,9 @@ type UserSettings struct {
 	// GitHub 下载加速：auto（自动内置镜像+回退）/ direct（仅直连）/ custom（自定义镜像）。
 	GitHubMirrorMode   string `json:"githubMirrorMode,omitempty"`
 	GitHubMirrorCustom string `json:"githubMirrorCustom,omitempty"`
+
+	// DataSyncNoticeShown 记录是否已弹出过"数据与同步已转移至自有插件"的提示弹窗。
+	DataSyncNoticeShown bool `json:"dataSyncNoticeShown,omitempty"`
 }
 
 type SettingsService struct{}

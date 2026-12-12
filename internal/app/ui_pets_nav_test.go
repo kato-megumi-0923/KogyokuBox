@@ -141,6 +141,28 @@ func TestPetToolbarPopoverEntersWithMotion(t *testing.T) {
 	if _, ok := tt.Find("pet-toolbar-popover"); ok {
 		t.Fatal("关闭下拉后重绘不应重新弹出下拉菜单")
 	}
+
+	// 我的奇波搜索范围下拉也应带入场动画
+	if err := tt.Click("种族"); err != nil {
+		t.Fatalf("open pet query field menu: %v", err)
+	}
+	tt.Frame()
+	if !tt.Animating() {
+		t.Fatal("pet query field menu opened without enter motion")
+	}
+	tt.Advance(900 * time.Millisecond)
+	tt.Frame()
+
+	// 图鉴搜索范围下拉也应带入场动画
+	app.setPage(nativePageCatalog)
+	tt.Frame()
+	if err := tt.Click("全部"); err != nil {
+		t.Fatalf("open catalog query field menu: %v", err)
+	}
+	tt.Frame()
+	if !tt.Animating() {
+		t.Fatal("catalog query field menu opened without enter motion")
+	}
 }
 
 // 展开状态下换奇波，详情卡照 main 从 y=6 / opacity .75 弹入；

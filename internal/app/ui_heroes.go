@@ -288,20 +288,15 @@ func (a *nativeApp) heroesPage() {
 			// 页头
 			ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Align(s.Center), s.Gap(12)).Children(func() {
 				ui.Text("我的角色").Style(s.FontSize(18), s.FontWeight(s.Bold))
+				subtitle := fmt.Sprintf("%d 个角色 · 按角色等级自适应配装", len(rows))
 				if a.inventory != nil && a.inventory.PlayerName != "" {
-					badge := a.inventory.PlayerName
+					account := a.inventory.PlayerName
 					if a.inventory.PlayerLV > 0 {
-						badge = fmt.Sprintf("%s · Lv %d", badge, a.inventory.PlayerLV)
+						account = fmt.Sprintf("%s · Lv %d", account, a.inventory.PlayerLV)
 					}
-					ui.Row().Style(
-						s.Height(24), s.Padding(0, 9), s.Radius(7),
-						s.Background(a.heroGlass(0.78)), s.BorderWidth(1), s.BorderColor(a.pal.line),
-						s.Align(s.Center),
-					).Children(func() {
-						ui.Text(badge).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(a.pal.ink))
-					})
+					subtitle = account + " · " + subtitle
 				}
-				ui.Text(fmt.Sprintf("%d 个角色 · 按角色等级自适应配装", len(rows))).Style(s.FontSize(12), s.TextColor(a.pal.muted))
+				ui.Text(subtitle).Style(s.FontSize(12), s.TextColor(a.pal.muted))
 				ui.Box().Style(s.Grow(1))
 				labels := []string{
 					fmt.Sprintf("全部 %d", len(rows)),

@@ -47,10 +47,10 @@ func (a *nativeApp) loadLocalData() {
 	if a.mirrorCustomSig != nil {
 		a.mirrorCustomSig.Set(a.settings.GitHubMirrorCustom)
 	}
-	// 插件启用时优先用上次成功的采集快照：游戏没开或刚重启，也不该退回更旧的本地 JSON。
+	// 只要存在上次成功采集的插件快照，即使插件暂时停用或已卸载也优先保留，避免调试重装或退回更旧的本地 JSON 时丢数据。
 	var pluginCache *petPluginSnapshot
 	var pluginCacheAt time.Time
-	if a.settings.PetPluginEnabled && !keepPlugin {
+	if !keepPlugin {
 		if snapshot, savedAt, ok := readPetPluginCache(); ok {
 			pluginCache, pluginCacheAt = snapshot, savedAt
 		}

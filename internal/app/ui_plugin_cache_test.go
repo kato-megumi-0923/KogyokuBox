@@ -3,6 +3,8 @@ package app
 import (
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // TestPetPluginCacheRoundTrip 覆盖快照缓存的写入与读回：小玉重启后靠它续上插件数据。
@@ -71,5 +73,49 @@ func TestLocalDataPrefersPluginCache(t *testing.T) {
 	}
 	if app.petPluginCachedAt == "" {
 		t.Fatal("应当显示缓存时间")
+	}
+}
+
+func TestDisabledOrUninstalledPluginKeepsSnapshot(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+
+	raw := []byte(`{"total_pets":1,"pets":[{"guid":"p1","name":"测试奇波"}]}`)
+	pets, err := parseNativePetsRaw(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invRaw := []byte(`{"player_name":"夏川真凉","player_lv":57,"heroes":[{"id":"101010","level":80}]}`)
+	inv, err := parseNativeInventoryRaw(invRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writePetPluginCache(&petPluginSnapshot{Pets: pets, PetsRaw: raw, Inventory: inv, InventoryRaw: invRaw}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	app := newNativeApp(buildInfo{}, false)
+	app.loadLocalData()
+	if !app.petPluginSnapshot || app.pets == nil || len(app.pets.Pets) != 1 {
+		t.Fatalf("停用/未安装插件时也应保留上次采集的快照：%+v", app.pets)
+	}
+	if app.inventory == nil || app.inventory.PlayerName != "夏川真凉" {
+		t.Fatalf("停用/未安装插件时也应保留角色与背包快照：%+v", app.inventory)
+	}
+
+	// 模拟卸载插件：不应清空内存里已有的数据
+	app.settings.PetPluginPackage = "abc"
+	app.settings.PetPluginEnabled = true
+	app.savePetPlugin("", false)
+	if !app.petPluginSnapshot || app.pets == nil || len(app.pets.Pets) != 1 {
+		t.Fatalf("卸载插件后不应急着清空当前快照：%+v", app.pets)
+	}
+
+	tt := ui.NewTester(func() {
+		app.petSourceLine()
+	}, 900, 60)
+	tt.Frame()
+	wantText := "数据来源：数据采集插件 · 采集账户：夏川真凉 · 采集时间：" + app.petPluginCachedAt
+	if !tt.HasExactText(wantText) {
+		t.Fatalf("petSourceLine text mismatch, want %q", wantText)
 	}
 }

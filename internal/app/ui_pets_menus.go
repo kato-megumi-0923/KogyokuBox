@@ -307,16 +307,62 @@ func petQueryPlaceholder(field string) string {
 	}
 }
 
+type scopedQueryBox struct {
+	choices     []petMenuChoice
+	current     string
+	placeholder string
+	querySig    *ui.Signal[string]
+	width       float32
+	height      float32
+	isOpen      bool
+	shouldAnim  func() bool
+	onToggle    func(bool)
+	onSelect    func(string)
+}
+
 func (a *nativeApp) petQuerySearchBox(querySig *ui.Signal[string]) {
 	current := petQueryFieldValue(a.petsState.queryField)
-	label := "种族"
-	for _, choice := range petQueryFieldChoices {
-		if choice.Value == current {
+	a.scopedQuerySearchBox(scopedQueryBox{
+		choices:     petQueryFieldChoices,
+		current:     current,
+		placeholder: petQueryPlaceholder(current),
+		querySig:    querySig,
+		width:       236,
+		height:      38,
+		isOpen:      a.petsState.filterDraft.Open == "pet-query-field",
+		shouldAnim: func() bool {
+			if a.petsPopoverAnimate == "pet-query-field" {
+				a.petsPopoverAnimate = ""
+				return true
+			}
+			return false
+		},
+		onToggle: func(next bool) {
+			if next {
+				a.petsState.filterDraft.Open = "pet-query-field"
+				a.petsPopoverAnimate = "pet-query-field"
+			} else {
+				a.petsState.filterDraft.Open = ""
+				a.petsPopoverAnimate = ""
+			}
+		},
+		onSelect: func(val string) {
+			a.petsState.queryField = val
+			a.petsState.filterDraft.Open = ""
+			a.petsState.collection.lastN = -1
+			a.invalidate()
+		},
+	})
+}
+
+func (a *nativeApp) scopedQuerySearchBox(cfg scopedQueryBox) {
+	label := cfg.choices[0].Label
+	for _, choice := range cfg.choices {
+		if choice.Value == cfg.current {
 			label = choice.Label
 			break
 		}
 	}
-	placeholder := petQueryPlaceholder(current)
 
 	borderColor := s.RGBA(0, 0, 0, 0.08)
 	hoverBorder := s.RGBA(0, 0, 0, 0.16)
@@ -326,10 +372,10 @@ func (a *nativeApp) petQuerySearchBox(querySig *ui.Signal[string]) {
 	}
 	iconColor := s.RGBA(a.pal.muted.R, a.pal.muted.G, a.pal.muted.B, 0.72)
 
-	poppedSig := ui.NewSignal(a.petsState.filterDraft.Open == "pet-query-field")
+	poppedSig := ui.NewSignal(cfg.isOpen)
 	var trigger, shell ui.Element
 	shell = ui.Row().Style(
-		s.Basis(236), s.MinWidth(180), s.MaxWidth(236), s.Shrink(1), s.Height(38),
+		s.Basis(cfg.width), s.MinWidth(180), s.MaxWidth(cfg.width), s.Shrink(1), s.Height(cfg.height),
 		s.Radius(10), s.Padding(0, 8, 0, 4), s.Gap(6), s.Align(s.Center),
 		s.Background(a.pal.surface), s.BorderWidth(1), s.BorderColor(borderColor),
 		s.Hover(s.BorderColor(hoverBorder)),
@@ -347,15 +393,15 @@ func (a *nativeApp) petQuerySearchBox(querySig *ui.Signal[string]) {
 		})
 		ui.Box().Style(s.Width(1), s.Height(18), s.Background(a.pal.line), s.NoShrink(true))
 		ui.Icon(iconSearch).Style(s.Width(14), s.Height(14), s.NoShrink(true), s.TextColor(iconColor))
-		el := ui.TextInput(querySig).Placeholder(placeholder).Style(
+		el := ui.TextInput(cfg.querySig).Placeholder(cfg.placeholder).Style(
 			s.Grow(1), s.MinWidth(0), s.Height(s.Fill),
 			s.Padding(0), s.BorderWidth(0), s.Background(s.Transparent),
 			s.FontSize(12.5), s.TextColor(a.pal.ink),
 		)
-		if a.searchRefocus == placeholder {
+		if a.searchRefocus == cfg.placeholder {
 			el.AutoFocus()
 		}
-		if querySig.Peek() != "" {
+		if cfg.querySig.Peek() != "" {
 			clearBtn := closeButton().Label("清空搜索").Style(
 				s.Width(20), s.Height(20), s.Radius(10), s.NoShrink(true),
 				s.Background(s.Transparent), s.Align(s.Center), s.Justify(s.Center),
@@ -364,52 +410,46 @@ func (a *nativeApp) petQuerySearchBox(querySig *ui.Signal[string]) {
 				ui.Icon(iconClose).Style(s.Width(11), s.Height(11), s.TextColor(a.pal.muted))
 			})
 			clearBtn.OnClick(func() {
-				querySig.Set("")
+				cfg.querySig.Set("")
 			})
 		}
 	})
 
 	trigger.OnClick(func() {
 		next := !poppedSig.Get()
-		if next {
-			a.petsState.filterDraft.Open = "pet-query-field"
-			a.petsPopoverAnimate = "pet-query-field"
-		} else {
-			a.petsState.filterDraft.Open = ""
-			a.petsPopoverAnimate = ""
+		if cfg.onToggle != nil {
+			cfg.onToggle(next)
 		}
 		poppedSig.Set(next)
 	})
 
 	panelWidth := float32(96)
-	for _, choice := range petQueryFieldChoices {
+	for _, choice := range cfg.choices {
 		panelWidth = max32(panelWidth, nativeCatalogMeasureText(choice.Label, 13)+42)
 	}
-	height := float32(len(petQueryFieldChoices)*33 + 2)
+	height := float32(len(cfg.choices)*33 + 2)
 	ui.PopoverBase(shell, poppedSig, func(panel ui.Element) {
 		panelAttrs := []s.Attr{s.Width(panelWidth)}
-		if a.petsPopoverAnimate == "pet-query-field" {
+		if cfg.shouldAnim != nil && cfg.shouldAnim() {
 			panelAttrs = append(panelAttrs, popoverEnter(false)...)
-			a.petsPopoverAnimate = ""
 		}
 		panel.Style(panelAttrs...).Label("pet-toolbar-popover")
 		a.glassPopoverCard(panelWidth, 1, func() {
 			ui.Column().Style(s.Width(panelWidth-10), s.Height(height), s.Gap(1)).Children(func() {
-				for _, choice := range petQueryFieldChoices {
+				for _, choice := range cfg.choices {
 					choice := choice
-					a.petSelectOptionRow(panelWidth-10, choice.Label, "", current == choice.Value, false, func() {
-						a.petsState.queryField = choice.Value
-						a.petsState.filterDraft.Open = ""
-						a.petsState.collection.lastN = -1
-						a.invalidate()
+					a.petSelectOptionRow(panelWidth-10, choice.Label, "", cfg.current == choice.Value, false, func() {
+						if cfg.onSelect != nil {
+							cfg.onSelect(choice.Value)
+						}
 					})
 				}
 			})
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 5, EdgeMargin: 8})
 	ui.Effect(func() {
-		if !poppedSig.Get() && a.petsState.filterDraft.Open == "pet-query-field" {
-			a.petsState.filterDraft.Open = ""
+		if !poppedSig.Get() && cfg.isOpen && cfg.onToggle != nil {
+			cfg.onToggle(false)
 		}
 	})
 }

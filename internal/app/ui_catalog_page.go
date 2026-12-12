@@ -222,17 +222,20 @@ func (a *nativeApp) catalogFilterCard() {
 			})
 			ui.Row().Style(s.Gap(gap), s.Align(s.Center)).Children(func() {
 				querySig := ui.NewSignal(a.catalogState.query)
-				a.searchField("搜索名称、编号、工种", querySig, s.Width(258), s.Height(36))
+				placeholder := catalogQueryPlaceholder(a.catalogState.queryField)
+				a.catalogQuerySearchBox(querySig, placeholder)
 				ui.Effect(func() {
 					if v := querySig.Get(); v != a.catalogState.query {
 						a.catalogState.query = v
-						a.invalidateSearch("搜索名称、编号、工种")
+						a.invalidateSearch(placeholder)
 					}
 				})
 				a.catalogQuietButton("重置", func() {
 					a.catalogState.selection = map[string]map[string]bool{}
 					a.catalogState.allOf = map[string]bool{}
 					a.catalogState.query = ""
+					a.catalogState.queryField = "all"
+					a.catalogState.queryFieldOpen = false
 					a.catalogState.sortKey = "图鉴编号"
 					a.catalogState.strength = catalogDefaultStrength
 					a.catalogState.sortScope = "自动"
@@ -243,6 +246,68 @@ func (a *nativeApp) catalogFilterCard() {
 				a.catalogOutlineButton("配置筛选", a.catalogTrigramIcon, func() { a.catalogState.configOpen.Set(true) })
 			})
 		})
+	})
+}
+
+var catalogQueryFieldChoices = []petMenuChoice{
+	{"all", "全部"},
+	{"name", "名称"},
+	{"number", "编号"},
+	{"labor", "工种"},
+}
+
+func catalogQueryFieldValue(field string) string {
+	for _, choice := range catalogQueryFieldChoices {
+		if choice.Value == field {
+			return field
+		}
+	}
+	return "all"
+}
+
+func catalogQueryPlaceholder(field string) string {
+	switch catalogQueryFieldValue(field) {
+	case "name":
+		return "搜索名称"
+	case "number":
+		return "搜索编号"
+	case "labor":
+		return "搜索工种"
+	default:
+		return "搜索名称、编号、工种"
+	}
+}
+
+func (a *nativeApp) catalogQuerySearchBox(querySig *ui.Signal[string], placeholder string) {
+	current := catalogQueryFieldValue(a.catalogState.queryField)
+	a.scopedQuerySearchBox(scopedQueryBox{
+		choices:     catalogQueryFieldChoices,
+		current:     current,
+		placeholder: placeholder,
+		querySig:    querySig,
+		width:       258,
+		height:      36,
+		isOpen:      a.catalogState.queryFieldOpen,
+		shouldAnim: func() bool {
+			if a.petsPopoverAnimate == "catalog-query-field" {
+				a.petsPopoverAnimate = ""
+				return true
+			}
+			return false
+		},
+		onToggle: func(next bool) {
+			a.catalogState.queryFieldOpen = next
+			if next {
+				a.petsPopoverAnimate = "catalog-query-field"
+			} else if a.petsPopoverAnimate == "catalog-query-field" {
+				a.petsPopoverAnimate = ""
+			}
+		},
+		onSelect: func(val string) {
+			a.catalogState.queryField = val
+			a.catalogState.queryFieldOpen = false
+			a.invalidate()
+		},
 	})
 }
 
