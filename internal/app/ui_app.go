@@ -291,6 +291,7 @@ type nativeApp struct {
 	iconEggLastAt       time.Time
 	toastText           string
 	toastHint           string
+	toastAction         func()
 	toastSeq            int
 	refreshStarted      time.Time
 	refreshPhase        string  // "" | loading | success | error

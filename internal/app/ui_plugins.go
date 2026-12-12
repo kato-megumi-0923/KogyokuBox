@@ -608,7 +608,12 @@ func (a *nativeApp) checkPetPluginUpdate(userInitiated bool) {
 					a.petPluginMessage = "发现插件新版本，可点击「更新」升级。"
 				}
 				if !userInitiated {
-					a.showToast("发现插件新版本，可在设置中更新")
+					a.showToastAction("发现插件新版本", "可在设置 → 插件页更新", func() {
+						if !a.settingsOpen.Peek() {
+							a.openSettings()
+						}
+						a.selectSettingsPage(settingsPagePlugins, "", "")
+					})
 				}
 			} else if userInitiated {
 				a.petPluginMessage = "当前插件已是最新版本。"
