@@ -540,15 +540,15 @@ func (a *nativeApp) cookChip(label string, selected bool, action func()) {
 		chipAttrs = append(chipAttrs, s.Hover(s.Background(a.pal.hover), s.BorderColor(mixColor(a.pal.muted, a.pal.line, 0.45))))
 	}
 	chipAttrs = append(chipAttrs, s.Background(background), s.BorderColor(border))
-	b := motionButton().Style(chipAttrs...).Children(func() {
+	b := motionButton().Key("cook-grade-" + label).Style(chipAttrs...).Children(func() {
 		if selected {
-			a.selectionPill("cook-grade", 999, a.pal.accentSoft, selectionPillMotion, s.BorderWidth(1), s.BorderColor(a.pal.accent))
+			a.selectionPill("cook-grade", 999, a.pal.accentSoft, selectionPillMotion, s.BorderWidth(1), s.BorderColor(a.pal.accent)).Key("pill")
 		}
 		labelAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(1), s.FontSize(12.5), s.TextColor(color), s.NoWrap(true)}
 		if selected {
 			labelAttrs = append(labelAttrs, s.FontWeight(s.Bold))
 		}
-		ui.Text(label).Style(labelAttrs...)
+		ui.Text(label).Key("label").Style(labelAttrs...)
 	})
 	b.OnClick(func() {
 		action()

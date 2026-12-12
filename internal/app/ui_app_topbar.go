@@ -9,15 +9,18 @@ import (
 )
 
 func (a *nativeApp) topBar() {
-	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 26), s.Gap(18), s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
-		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+	gapAttr := s.Gap(18)
+	if a.topBarGapAnim != nil {
+		gapAttr = s.Gap(func() float32 { return a.topBarGapAnim.Get() })
+	}
+	ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Padding(9, 22, 9, 26), gapAttr, s.Align(s.Center), s.Background(a.pal.canvas), s.BorderColor(a.pal.line), s.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
+		ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if bmp := a.iconBitmap(a.currentIconVariant(), 64); bmp != nil {
 				ui.Image(bmp).Fit(ui.Contain).Style(s.Width(28), s.Height(28), s.Radius(7), s.NoShrink(true))
 			}
-			ui.Text("小玉工具箱").Style(s.FontSize(14), s.FontWeight(s.Bold))
-			ui.Text(a.build.Display).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+			ui.Text("小玉工具箱").Style(s.FontSize(14), s.FontWeight(s.Bold), s.NoWrap(true))
 		})
-		ui.Row().Style(s.Background(a.pal.surface), s.Radius(14), s.Padding(3), s.Gap(3), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Background(a.pal.surface), s.Radius(14), s.Padding(3), s.Gap(3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			a.topTab("我的奇波", nativePagePets)
 			a.topTab("我的角色", nativePageHeroes)
 			a.topTab("图鉴", nativePageCatalog)
@@ -25,12 +28,13 @@ func (a *nativeApp) topBar() {
 			a.topTab("加工", nativePageCraft)
 			a.topTab("仓库", nativePageStorage)
 		})
-		ui.Box().Style(s.Grow(1))
-		ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
+		ui.Box().Style(s.Grow(1), s.MinWidth(0))
+		ui.Row().Style(s.Gap(2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			a.playerNameAnchor = ui.Element{}
 			if a.inventory != nil && a.inventory.PlayerName != "" {
 				btn := motionButton().Label("player-name-badge").Style(
 					s.Height(28),
+					s.MaxWidth(104),
 					s.Padding(0, 10),
 					s.Radius(999),
 					s.Background(a.pal.surface),
@@ -38,9 +42,10 @@ func (a *nativeApp) topBar() {
 					s.BorderWidth(1),
 					s.Align(s.Center),
 					s.Margin(0, 4, 0, 0),
+					s.NoShrink(true),
 					s.Hover(s.Background(a.pal.hover)),
 				).Children(func() {
-					ui.Text(a.inventory.PlayerName).Style(s.FontSize(12), s.TextColor(a.pal.ink), s.NoWrap(true))
+					ui.Text(a.inventory.PlayerName).Style(s.FontSize(12), s.TextColor(a.pal.ink), s.NoWrap(true), s.SingleLine(true), s.Ellipsis("…"), s.MaxWidth(84))
 				})
 				btn.OnClick(func() {
 					if a.weeklyOpen.Peek() {
@@ -86,13 +91,17 @@ func (a *nativeApp) topBar() {
 func (a *nativeApp) topTab(label string, page nativePage) {
 	selected := a.page.Get() == page
 	text := a.pal.muted
-	textAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(2), s.FontSize(13)}
+	textAttrs := []s.Attr{s.Position(s.Relative), s.ZIndex(2), s.FontSize(13), s.NoWrap(true)}
 	if selected {
 		text = a.pal.accent
 		textAttrs = append(textAttrs, s.FontWeight(s.Bold))
 	}
 	textAttrs = append(textAttrs, s.TextColor(text))
-	style := []s.Attr{s.Position(s.Relative), s.Padding(7, 13), s.Radius(9), s.Background(s.Transparent)}
+	padAttr := s.Padding(7, 13)
+	if a.topTabPadAnim != nil {
+		padAttr = s.Padding(func() s.Edges { return s.Pad(7, a.topTabPadAnim.Get()) })
+	}
+	style := []s.Attr{s.Position(s.Relative), padAttr, s.Radius(9), s.Background(s.Transparent), s.NoShrink(true)}
 	if selected {
 		style = append(style, s.ZIndex(1))
 	} else {

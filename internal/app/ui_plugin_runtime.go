@@ -558,14 +558,21 @@ func (a *nativeApp) pluginModRowsFor(digest string, mods []petModInfo, allowRemo
 					ui.Text(item.Desc).Style(s.FontSize(11.5), s.TextColor(a.pal.muted), s.Width(s.Fill), s.Padding(4, 14))
 				})
 			}
-			if !hasCfg {
-				continue
+			if item.ID == "kogyoku.petbridge" {
+				taken := a.settings.PetPluginEnabled && a.settings.PetPluginGameInstalled &&
+					petGameSideState(a.petGameInstalledDir(), a.settings.PetPluginPackage) != petGameSideOurs
+				a.petAutoSyncRows(digest, taken)
 			}
-			a.settingsRow(false, func() {
-				ui.Text("配置").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(4, 14))
-			})
-			for _, field := range cfg.Fields {
-				a.pluginConfigRow(digest, item.ID, field, cfg.Values)
+			if hasCfg {
+				a.settingsRow(false, func() {
+					ui.Text("配置").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.Padding(4, 14))
+				})
+				for _, field := range cfg.Fields {
+					a.pluginConfigRow(digest, item.ID, field, cfg.Values)
+				}
+			}
+			if item.ID == "kibo.hudrange" {
+				a.hudSettingsRows()
 			}
 		}
 	}
@@ -583,22 +590,21 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 			if len(presets) > 0 {
 				current := petModFieldValue(raw, field.DefaultNumber())
 				labels := make([]string, len(presets))
-				selected := 0
+				values := make([]string, len(presets))
+				curVal := strconv.Itoa(presets[0])
 				for i, preset := range presets {
 					labels[i] = petModFieldPresetLabel(field.Key, preset)
+					values[i] = strconv.Itoa(preset)
 					if float64(preset) == current {
-						selected = i
+						curVal = values[i]
 					}
 				}
-				a.optSegmentedAction(labels, selected, func(index int) {
-					if index < 0 || index >= len(presets) {
-						return
-					}
-					if err := writeModOption(digest, modID, field.Key, strconv.Itoa(presets[index])); err != nil {
+				a.settingsSegmented(labels, values, &curVal, func(val string) {
+					if err := writeModOption(digest, modID, field.Key, val); err != nil {
 						a.petPluginMessage = "写入模组配置失败：" + err.Error()
+						a.invalidate()
 					}
-					a.invalidate()
-				}, true)
+				})
 				return
 			}
 			a.pluginNumberStepper(digest, modID, field, raw)
@@ -640,22 +646,24 @@ func (a *nativeApp) pluginConfigRow(digest, modID string, field petModField, val
 					curVal = strings.TrimSpace(fmt.Sprint(field.Default))
 				}
 				labels := make([]string, len(field.Options))
-				selected := 0
+				values := make([]string, len(field.Options))
+				matched := false
 				for i, opt := range field.Options {
 					labels[i] = opt.Label
+					values[i] = opt.Value
 					if opt.Value == curVal {
-						selected = i
+						matched = true
 					}
 				}
-				a.optSegmentedAction(labels, selected, func(index int) {
-					if index < 0 || index >= len(field.Options) {
-						return
-					}
-					if err := writeModOption(digest, modID, field.Key, field.Options[index].Value); err != nil {
+				if !matched {
+					curVal = values[0]
+				}
+				a.settingsSegmented(labels, values, &curVal, func(val string) {
+					if err := writeModOption(digest, modID, field.Key, val); err != nil {
 						a.petPluginMessage = "写入模组配置失败：" + err.Error()
+						a.invalidate()
 					}
-					a.invalidate()
-				}, true)
+				})
 			}
 		case "hotkey":
 			a.pluginHotkeyRecorder(digest, modID, field, values)

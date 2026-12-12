@@ -184,11 +184,7 @@ func (a *nativeApp) settingsPluginsPage() {
 				}
 			}
 		})
-		ui.Box().Style(s.Height(10))
 	}
-
-	// 3. 底部：游戏内 HUD 卡片
-	a.hudSettingsCard()
 }
 
 func (a *nativeApp) pluginModSectionHeader(title string, count int, collapsed bool, onToggle, right func()) {
@@ -215,48 +211,46 @@ func (a *nativeApp) pluginModSectionHeader(title string, count int, collapsed bo
 	})
 }
 
-func (a *nativeApp) hudSettingsCard() {
-	a.settingsCard(func() {
-		a.settingsRow(true, func() {
-			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-				ui.Text("游戏 HUD").Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-				ui.Text("贴在游戏画面顶部正中，仅在 AzurPromilia 运行时显示（默认 F8 显隐）").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
-			})
-			a.pluginSwitch("hud-enabled", a.hudEnabled(), true, func(on bool) {
-				a.setHUDEnabled(on)
-			})
+func (a *nativeApp) hudSettingsRows() {
+	a.settingsRow(false, func() {
+		ui.Column().Style(s.Grow(1), s.Gap(2), s.Padding(0, 0, 0, 14)).Children(func() {
+			ui.Text("游戏 HUD").Style(s.FontSize(12.5), s.TextColor(a.pal.ink))
+			ui.Text("贴在游戏画面顶部正中，仅在 AzurPromilia 运行时显示（默认 F8 显隐）").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 		})
-		a.settingsRow(false, func() {
-			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-				ui.Text("HUD 热键").Style(s.FontSize(13), s.TextColor(a.pal.ink))
-				ui.Text("游戏内也能用，默认 F8").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
-			})
-			if a.hud != nil && a.hud.hotkeySig != nil {
-				sig := a.hud.hotkeySig
-				rec := ui.ShortcutRecorder(sig)
-				rec.Label("HUD 热键")
-				rec.Placeholder("F8")
-				rec.Style(s.Width(132), s.Height(28))
-				rec.OnRecording(func(recording bool) { a.pauseHUDHotkey(recording) })
-				ui.Effect(func() {
-					key := sig.Get()
-					acc := key.Accelerator()
-					if acc == "" {
-						if old, err := ui.ParseKeyShortcut(a.hudHotkey()); err == nil {
+		a.pluginSwitch("hud-enabled", a.hudEnabled(), true, func(on bool) {
+			a.setHUDEnabled(on)
+		})
+	})
+	a.settingsRow(false, func() {
+		ui.Column().Style(s.Grow(1), s.Gap(2), s.Padding(0, 0, 0, 14)).Children(func() {
+			ui.Text("HUD 热键").Style(s.FontSize(12.5), s.TextColor(a.pal.ink))
+			ui.Text("游戏内也能用，默认 F8").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+		})
+		if a.hud != nil && a.hud.hotkeySig != nil {
+			sig := a.hud.hotkeySig
+			rec := ui.ShortcutRecorder(sig)
+			rec.Label("HUD 热键")
+			rec.Placeholder("F8")
+			rec.Style(s.Width(132), s.Height(28))
+			rec.OnRecording(func(recording bool) { a.pauseHUDHotkey(recording) })
+			ui.Effect(func() {
+				key := sig.Get()
+				acc := key.Accelerator()
+				if acc == "" {
+					if old, err := ui.ParseKeyShortcut(a.hudHotkey()); err == nil {
+						sig.Set(old)
+					}
+					return
+				}
+				if acc != a.hud.hotkey {
+					if !a.setHUDHotkey(acc) {
+						if old, err := ui.ParseKeyShortcut(a.hud.hotkey); err == nil {
 							sig.Set(old)
 						}
-						return
 					}
-					if acc != a.hud.hotkey {
-						if !a.setHUDHotkey(acc) {
-							if old, err := ui.ParseKeyShortcut(a.hud.hotkey); err == nil {
-								sig.Set(old)
-							}
-						}
-					}
-				})
-			}
-		})
+				}
+			})
+		}
 	})
 }
 
@@ -285,6 +279,7 @@ func (a *nativeApp) savePetPlugin(digest string, enabled bool) bool {
 		a.startLiveWatcher()
 	}
 	a.syncPetBridge()
+	a.syncPetAutoSyncTimer()
 	a.applyPetGameSide(enabled, digest, previousDigest)
 	a.invalidate()
 	return true
@@ -456,6 +451,9 @@ func (a *nativeApp) setPetPluginModEnabled(digest, id string, on bool) {
 		a.petPluginMessage = id + " " + label + "，约 0.5 秒内生效。"
 	}
 	a.pluginModPending[digest+"|"+id] = pluginModIntent{on: on, until: time.Now().Add(hold)}
+	if id == "kibo.hudrange" && on && !a.hudEnabled() {
+		a.setHUDEnabled(true)
+	}
 	// 这里不整页重建：开关的滑动动画正靠组件自己的帧循环推进，重建会打断它；
 	// 状态文案由 Signal 立即更新，随后 refreshPluginRuntimeSoon 再校正一次。
 	a.refreshPluginRuntimeSoon()
@@ -926,24 +924,200 @@ func (a *nativeApp) refreshMyPets() {
 			return
 		}
 		a.finishRefresh(false, func() {
-			a.petPluginMessage = ""
-			a.pets, a.petsErr = snapshot.Pets, nil
-			if snapshot.Inventory != nil {
-				a.inventory, a.inventoryErr = snapshot.Inventory, nil
-				a.syncCookPlotsFromInventory()
-				a.syncRareKiboBaselines(time.Now())
-				a.buildCookIndexes()
-				a.buildStorageRows()
-				a.buildStorageGroups()
-			}
-			now := time.Now()
-			a.petPluginSnapshot = true
-			a.petPluginCachedAt = now.Format("01-02 15:04")
-			a.petPluginSavedAt = now
-			_ = writePetPluginCache(snapshot, now)
-			a.recordPetPluginRead()
-			a.stopLiveWatcher()
-			a.refreshPetSnapshot()
+			a.applyPetPluginSnapshot(snapshot)
 		})
 	}()
+}
+
+var petSyncIntervalOptions = []struct {
+	Label   string
+	Value   string
+	Seconds int
+}{
+	{Label: "15秒", Value: "15", Seconds: 15},
+	{Label: "30秒", Value: "30", Seconds: 30},
+	{Label: "1分钟", Value: "60", Seconds: 60},
+	{Label: "3分钟", Value: "180", Seconds: 180},
+	{Label: "5分钟", Value: "300", Seconds: 300},
+}
+
+func (a *nativeApp) petPluginSyncIntervalSec() int {
+	for _, opt := range petSyncIntervalOptions {
+		if a.settings.PetPluginSyncInterval == opt.Seconds {
+			return opt.Seconds
+		}
+	}
+	return 30
+}
+
+func (a *nativeApp) petAutoSyncRows(digest string, taken bool) {
+	canEnable := digest != "" && a.settings.PetPluginEnabled && !taken
+	a.settingsRow(false, func() {
+		ui.Column().Style(s.Grow(1), s.Gap(2), s.Padding(0, 0, 0, 14)).Children(func() {
+			ui.Text("后台实时同步").Style(s.FontSize(12.5), s.TextColor(a.pal.ink))
+			ui.Text("按固定间隔静默采集游戏数据，未进大世界或手动刷新时自动跳过").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+		})
+		a.pluginSwitch("pet-plugin-auto-sync", a.settings.PetPluginAutoSync, canEnable, func(on bool) {
+			a.savePetAutoSync(on)
+		})
+	})
+	if a.settings.PetPluginAutoSync {
+		a.settingsRow(false, func() {
+			ui.Column().Style(s.Grow(1), s.Gap(2), s.Padding(0, 0, 0, 14)).Children(func() {
+				ui.Text("同步间隔").Style(s.FontSize(12.5), s.TextColor(a.pal.ink))
+				ui.Text("推荐 30 秒，高频抓奇波或加工时可选 15 秒").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
+			})
+			labels := make([]string, len(petSyncIntervalOptions))
+			values := make([]string, len(petSyncIntervalOptions))
+			for i, opt := range petSyncIntervalOptions {
+				labels[i] = opt.Label
+				values[i] = opt.Value
+			}
+			cur := fmt.Sprintf("%d", a.petPluginSyncIntervalSec())
+			a.settingsSegmented(labels, values, &cur, func(v string) {
+				for _, opt := range petSyncIntervalOptions {
+					if opt.Value == v {
+						a.savePetSyncInterval(opt.Seconds)
+						return
+					}
+				}
+			})
+		})
+	}
+}
+
+func (a *nativeApp) savePetAutoSync(enabled bool) {
+	next := a.settings
+	next.PetPluginAutoSync = enabled
+	if enabled {
+		next.PetPluginSyncInterval = a.petPluginSyncIntervalSec()
+	}
+	if err := (SettingsService{}).Save(next); err != nil {
+		a.petPluginMessage = "无法保存同步设置：" + err.Error()
+		a.invalidate()
+		return
+	}
+	a.settings = next
+	a.syncPetAutoSyncTimer()
+	a.invalidate()
+}
+
+func (a *nativeApp) savePetSyncInterval(seconds int) {
+	next := a.settings
+	next.PetPluginSyncInterval = seconds
+	if err := (SettingsService{}).Save(next); err != nil {
+		a.petPluginMessage = "无法保存同步间隔：" + err.Error()
+		a.invalidate()
+		return
+	}
+	a.settings = next
+	a.syncPetAutoSyncTimer()
+}
+
+func (a *nativeApp) stopPetAutoSyncTimer() {
+	if a.petAutoSyncStop != nil {
+		close(a.petAutoSyncStop)
+		a.petAutoSyncStop = nil
+	}
+	a.petAutoSyncInterval = 0
+}
+
+func (a *nativeApp) syncPetAutoSyncTimer() {
+	if !a.settings.PetPluginEnabled || !a.settings.PetPluginAutoSync || a.win == nil {
+		a.stopPetAutoSyncTimer()
+		return
+	}
+	interval := time.Duration(a.petPluginSyncIntervalSec()) * time.Second
+	if a.petAutoSyncStop != nil && a.petAutoSyncInterval == interval {
+		return
+	}
+	a.stopPetAutoSyncTimer()
+	stop := make(chan struct{})
+	a.petAutoSyncStop = stop
+	a.petAutoSyncInterval = interval
+	go func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+				if a.win == nil {
+					return
+				}
+				a.win.Update(func() {
+					select {
+					case <-stop:
+						return
+					default:
+					}
+					a.triggerPetAutoSync()
+				})
+			}
+		}
+	}()
+}
+
+func (a *nativeApp) triggerPetAutoSync() {
+	if !a.settings.PetPluginEnabled || !a.settings.PetPluginAutoSync {
+		return
+	}
+	if a.refreshBusy || a.petPluginRefreshing || a.petAutoSyncBusy || a.petPluginBusy {
+		return
+	}
+	if !a.petBridgeReady && !a.petBridgeExternal {
+		return
+	}
+	_, entry, err := installedPetPlugin(configRoot(), a.settings.PetPluginPackage)
+	if err != nil {
+		return
+	}
+	a.refreshStarted = time.Now()
+	a.petAutoSyncBusy = true
+	a.beginRefreshPhase("loading")
+	go func() {
+		snapshot, err := readPetPluginSnapshot(entry)
+		if a.win == nil {
+			return
+		}
+		if err != nil {
+			a.win.Update(func() {
+				a.petAutoSyncBusy = false
+				a.refreshPhase = ""
+				a.refreshT = 0
+				a.refreshFade = 0
+				a.invalidate()
+			})
+			return
+		}
+		a.finishRefresh(false, func() {
+			a.petAutoSyncBusy = false
+			if !a.settings.PetPluginEnabled || !a.settings.PetPluginAutoSync {
+				return
+			}
+			a.applyPetPluginSnapshot(snapshot)
+		})
+	}()
+}
+
+func (a *nativeApp) applyPetPluginSnapshot(snapshot *petPluginSnapshot) {
+	a.petPluginMessage = ""
+	a.pets, a.petsErr = snapshot.Pets, nil
+	if snapshot.Inventory != nil {
+		a.inventory, a.inventoryErr = snapshot.Inventory, nil
+		a.syncCookPlotsFromInventory()
+		a.syncRareKiboBaselines(time.Now())
+		a.buildCookIndexes()
+		a.buildStorageRows()
+		a.buildStorageGroups()
+	}
+	now := time.Now()
+	a.petPluginSnapshot = true
+	a.petPluginCachedAt = now.Format("01-02 15:04")
+	a.petPluginSavedAt = now
+	_ = writePetPluginCache(snapshot, now)
+	a.recordPetPluginRead()
+	a.stopLiveWatcher()
+	a.refreshPetSnapshot()
 }

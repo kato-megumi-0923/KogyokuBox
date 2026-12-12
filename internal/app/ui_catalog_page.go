@@ -87,11 +87,11 @@ func (a *nativeApp) catalogSegmented(selected int, items []catalogSegment, onSel
 				} else {
 					attrs = append(attrs, s.Hover(s.Background(a.pal.hover), s.TextColor(a.pal.ink)))
 				}
-				b = motionButton().Style(attrs...)
+				b = motionButton().Key("catalog-seg-" + item.Label).Style(attrs...)
 			}
 			b.Children(func() {
 				if active {
-					a.selectionPill(group, 9, a.pal.paper, selectionPillMotion, s.Shadow(pillIndicatorShadow))
+					a.selectionPill(group, 9, a.pal.paper, selectionPillMotion, s.Shadow(pillIndicatorShadow)).Key("pill")
 				}
 				labelColor := a.pal.muted
 				if active {
@@ -101,7 +101,7 @@ func (a *nativeApp) catalogSegmented(selected int, items []catalogSegment, onSel
 				if active {
 					labelAttrs = append(labelAttrs, s.FontWeight(s.Bold))
 				}
-				ui.Text(item.Label).Style(labelAttrs...)
+				ui.Text(item.Label).Key("label").Style(labelAttrs...)
 				if item.Count != "" {
 					countColor := a.pal.muted
 					if active {

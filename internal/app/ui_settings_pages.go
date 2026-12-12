@@ -56,36 +56,54 @@ func (a *nativeApp) settingsAppearancePage(title, query string) bool {
 
 // settingsSegmented 是按 main 的分段控件尺寸复刻的版本：整组由文字撑开，
 // 内层 3px 轨道、30px 高，白色滑块只在选中项下面。
+// 使用局部信号与稳定 Key 驱动选中态切换，首次出现时静态落位，避免重建外层
+// ScrollView 或首次展开时药丸从窗口原点/外部飞入。
 func (a *nativeApp) settingsSegmented(labels, values []string, selected *string, onChange func(string)) {
 	group := "settings-seg:" + strings.Join(values, "|")
+	pillMatchKey := nextPillMountKey(group)
 	trackBG, thumbBG := settingsSegColors(a.dark, a.pal)
-	ui.Row().Style(mygostyle.Height(30), mygostyle.Padding(3), mygostyle.Radius(15), mygostyle.Gap(0), mygostyle.NoShrink(true), mygostyle.Background(trackBG)).Children(func() {
+	initial := ""
+	if selected != nil {
+		initial = *selected
+	}
+	curSig := ui.NewSignal(initial)
+	ui.Row().Key(group).Style(mygostyle.Height(30), mygostyle.Padding(3), mygostyle.Radius(15), mygostyle.Gap(0), mygostyle.NoShrink(true), mygostyle.Background(trackBG)).Children(func() {
 		for i, label := range labels {
 			value := values[i]
-			active := *selected == value
-			segAttrs := []mygostyle.Attr{mygostyle.Height(24), mygostyle.Padding(4, 9), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(mygostyle.Transparent), mygostyle.Position(mygostyle.Relative)}
-			if !active {
-				segAttrs = append(segAttrs, mygostyle.Hover(mygostyle.Background(a.pal.surface)))
-			}
-			seg := motionButton().Style(segAttrs...)
-			seg.Children(func() {
-				if active {
-					a.selectionPill(group, 12, thumbBG, settingsSegmentMotion, mygostyle.Shadow(mygostyle.BoxShadow{Y: 1, Blur: 4, Color: mygostyle.RGBA(0, 0, 0, 0.16)}))
+			text := label
+			ui.Dynamic(func() {
+				cur := curSig.Get()
+				active := cur == value
+				segAttrs := []mygostyle.Attr{mygostyle.Height(24), mygostyle.Padding(4, 9), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(mygostyle.Transparent), mygostyle.Position(mygostyle.Relative)}
+				if !active {
+					segAttrs = append(segAttrs, mygostyle.Hover(mygostyle.Background(a.pal.surface)))
 				}
-				attrs := []mygostyle.Attr{mygostyle.Position(mygostyle.Relative), mygostyle.ZIndex(1), mygostyle.FontSize(12)}
-				if active {
-					attrs = append(attrs, mygostyle.TextColor(a.pal.ink), mygostyle.FontWeight(mygostyle.Bold))
-				} else {
-					attrs = append(attrs, mygostyle.TextColor(a.pal.muted))
-				}
-				ui.Text(label).Style(attrs...)
-			})
-			seg.OnClick(func() {
-				*selected = value
-				if onChange != nil {
-					onChange(value)
-				}
-				a.invalidate()
+				seg := motionButton().Key("seg-" + value).Style(segAttrs...)
+				seg.Children(func() {
+					if active {
+						shadow := mygostyle.Shadow(mygostyle.BoxShadow{Y: 1, Blur: 4, Color: mygostyle.RGBA(0, 0, 0, 0.16)})
+						a.selectionPill(pillMatchKey, 12, thumbBG, settingsSegmentMotion, shadow).Key("pill")
+					}
+					attrs := []mygostyle.Attr{mygostyle.Position(mygostyle.Relative), mygostyle.ZIndex(1), mygostyle.FontSize(12)}
+					if active {
+						attrs = append(attrs, mygostyle.TextColor(a.pal.ink), mygostyle.FontWeight(mygostyle.Bold))
+					} else {
+						attrs = append(attrs, mygostyle.TextColor(a.pal.muted))
+					}
+					ui.Text(text).Key("label").Style(attrs...)
+				})
+				seg.OnClick(func() {
+					if curSig.Peek() == value {
+						return
+					}
+					curSig.Set(value)
+					if selected != nil {
+						*selected = value
+					}
+					if onChange != nil {
+						onChange(value)
+					}
+				})
 			})
 		}
 	})

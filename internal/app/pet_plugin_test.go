@@ -703,3 +703,34 @@ func TestCheckPetPluginUpdate(t *testing.T) {
 		t.Fatal("expected no update when digest matches")
 	}
 }
+
+func TestPetPluginAutoSyncSettings(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+
+	app := newNativeApp(buildInfo{Version: "0.5.3", Display: "0.5.3"}, false)
+	if got := app.petPluginSyncIntervalSec(); got != 30 {
+		t.Fatalf("default petPluginSyncIntervalSec() = %d, want 30", got)
+	}
+
+	app.settings.PetPluginSyncInterval = 42 // 非法值应回落到 30
+	if got := app.petPluginSyncIntervalSec(); got != 30 {
+		t.Fatalf("invalid interval fallback = %d, want 30", got)
+	}
+
+	app.savePetAutoSync(true)
+	if !app.settings.PetPluginAutoSync || app.settings.PetPluginSyncInterval != 30 {
+		t.Fatalf("savePetAutoSync(true) = (%v, %d), want (true, 30)", app.settings.PetPluginAutoSync, app.settings.PetPluginSyncInterval)
+	}
+
+	app.savePetSyncInterval(15)
+	saved, err := (SettingsService{}).Load()
+	if err != nil {
+		t.Fatalf("SettingsService.Load failed: %v", err)
+	}
+	if !saved.PetPluginAutoSync || saved.PetPluginSyncInterval != 15 {
+		t.Fatalf("persisted auto sync = (%v, %d), want (true, 15)", saved.PetPluginAutoSync, saved.PetPluginSyncInterval)
+	}
+	if got := app.petPluginSyncIntervalSec(); got != 15 {
+		t.Fatalf("petPluginSyncIntervalSec() = %d, want 15", got)
+	}
+}

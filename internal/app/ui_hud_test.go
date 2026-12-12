@@ -16,15 +16,26 @@ func TestHUDSettingsCard(t *testing.T) {
 	installFakePluginWithMods(t, digest)
 	app := newNativeApp(buildInfo{}, false)
 	app.settings.PetPluginPackage = digest
+	app.settings.PetPluginEnabled = true
+	// 开启奇波雷达时应默认开启游戏 HUD。
+	off := false
+	app.settings.HUDEnabled = &off
+	app.setPetPluginModEnabled(digest, "kibo.hudrange", true)
+	if !app.hudEnabled() {
+		t.Fatal("开启奇波雷达后应自动开启游戏 HUD")
+	}
+	app.pluginModExpanded = map[string]bool{
+		digest + "|kibo.hudrange": true,
+	}
 	tester := ui.NewTester(func() {
 		ui.Dynamic(func() {
 			_ = app.rev.Get()
 			app.settingsPluginsPage()
 		})
-	}, 900, 700)
+	}, 900, 900)
 	tester.Frame()
 	if !tester.HasText("游戏 HUD") || !tester.HasText("HUD 热键") {
-		t.Fatal("插件页应有游戏 HUD 开关与热键设置")
+		t.Fatal("奇波雷达展开区应有游戏 HUD 开关与热键设置")
 	}
 	if tester.HasText("插件浮窗") {
 		t.Fatal("旧的插件浮窗入口不应保留")

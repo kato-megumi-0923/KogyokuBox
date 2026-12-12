@@ -6,7 +6,7 @@ import (
 )
 
 func (a *nativeApp) refreshData() {
-	if a.refreshBusy || a.petPluginRefreshing {
+	if a.refreshBusy || a.petPluginRefreshing || a.petAutoSyncBusy {
 		return
 	}
 	a.refreshStarted = time.Now()

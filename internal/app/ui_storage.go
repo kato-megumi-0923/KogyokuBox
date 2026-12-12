@@ -9,7 +9,20 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-var nativeStorageGroupOrder = []string{"食材", "半成品", "矿产", "星结", "种子", "其他"}
+var nativeStorageGroupOrder = []string{
+	"初级农产品",
+	"料理半成品",
+	"奇波产物",
+	"矿产",
+	"冶炼半成品",
+	"木材与皮革",
+	"种子",
+	"收藏品",
+	"养成材料",
+	"药剂",
+	"任务道具",
+	"其他",
+}
 
 const (
 	storageCardMin    = 180
@@ -36,21 +49,34 @@ func (a *nativeApp) filteredStorageRows() []nativeStorageRow {
 	return out
 }
 
+func (a *nativeApp) storageGroupSignal() *ui.Signal[string] {
+	if a.storage.groupSig == nil {
+		initial := a.storage.group
+		if initial == "" {
+			initial = "all"
+		}
+		a.storage.groupSig = ui.NewSignal(initial)
+	}
+	return a.storage.groupSig
+}
+
+func (a *nativeApp) setStorageGroup(group string) {
+	if group == "" {
+		group = "all"
+	}
+	a.storage.group = group
+	a.storageGroupSignal().Set(group)
+}
+
 func (a *nativeApp) storagePage() {
 	c := ui.Current()
-	rows := a.filteredStorageRows()
-	if a.storage.selected != "" {
-		visible := false
-		for i := range rows {
-			if rows[i].Item.Name == a.storage.selected {
-				visible = true
-				break
-			}
-		}
-		if !visible {
-			a.storage.selected = ""
-			a.storage.detailOpen.Set(false)
-		}
+	groupSig := a.storageGroupSignal()
+	curGroup := a.storage.group
+	if curGroup == "" {
+		curGroup = "all"
+	}
+	if groupSig.Peek() != curGroup {
+		groupSig.Set(curGroup)
 	}
 
 	width := c.Size().Get().Width
@@ -64,47 +90,64 @@ func (a *nativeApp) storagePage() {
 		detailWidth = storageDetailMax
 	}
 	stacked := width <= 900
-	leftWidth := avail
-	if a.storage.detailOpen.Get() && !stacked {
-		leftWidth = avail - detailWidth - storageDetailGap
-	}
-	columns := int((leftWidth + storageCardGap) / (storageCardMin + storageCardGap))
-	if columns < 1 {
-		columns = 1
-	}
-	cardWidth := (leftWidth - float32(columns-1)*storageCardGap) / float32(columns)
 
 	ui.ScrollView().TrackScroll(a.scrollState("page:storage")).Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14, storagePagePad, 48, storagePagePad), s.Gap(16)).Children(func() {
 			a.storageSummary()
 			a.storageToolbar()
-			listBody := func() {
-				switch {
-				case a.inventory == nil:
-					a.storageEmptyNotice(a.storageEmptyMessage())
-				case len(rows) == 0:
-					a.storageEmptyNotice("没有匹配的物品。")
-				case a.storage.mode == 1:
-					a.storageTable(rows, leftWidth)
-				default:
-					a.storageGrid(rows, columns, cardWidth)
+			ui.Dynamic(func() {
+				_ = groupSig.Get()
+				rows := a.filteredStorageRows()
+				if a.storage.selected != "" {
+					visible := false
+					for i := range rows {
+						if rows[i].Item.Name == a.storage.selected {
+							visible = true
+							break
+						}
+					}
+					if !visible {
+						a.storage.selected = ""
+						a.storage.detailOpen.Set(false)
+					}
 				}
-			}
-			if stacked {
-				ui.Column().Style(s.Width(s.Fill), s.Gap(storageDetailGap)).Children(func() {
-					listBody()
-					if a.storage.detailOpen.Get() {
-						a.storageDetail(rows, leftWidth, detailMaxHeight, true)
+				leftWidth := avail
+				if a.storage.detailOpen.Get() && !stacked {
+					leftWidth = avail - detailWidth - storageDetailGap
+				}
+				columns := int((leftWidth + storageCardGap) / (storageCardMin + storageCardGap))
+				if columns < 1 {
+					columns = 1
+				}
+				cardWidth := (leftWidth - float32(columns-1)*storageCardGap) / float32(columns)
+				listBody := func() {
+					switch {
+					case a.inventory == nil:
+						a.storageEmptyNotice(a.storageEmptyMessage())
+					case len(rows) == 0:
+						a.storageEmptyNotice("没有匹配的物品。")
+					case a.storage.mode == 1:
+						a.storageTable(rows, leftWidth)
+					default:
+						a.storageGrid(rows, columns, cardWidth)
 					}
-				})
-			} else {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(storageDetailGap), s.Align(s.Start)).Children(func() {
-					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(listBody)
-					if a.storage.detailOpen.Get() {
-						a.storageDetail(rows, detailWidth, detailMaxHeight, false)
-					}
-				})
-			}
+				}
+				if stacked {
+					ui.Column().Style(s.Width(s.Fill), s.Gap(storageDetailGap)).Children(func() {
+						listBody()
+						if a.storage.detailOpen.Get() {
+							a.storageDetail(rows, leftWidth, detailMaxHeight, true)
+						}
+					})
+				} else {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(storageDetailGap), s.Align(s.Start)).Children(func() {
+						ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(listBody)
+						if a.storage.detailOpen.Get() {
+							a.storageDetail(rows, detailWidth, detailMaxHeight, false)
+						}
+					})
+				}
+			})
 		})
 	})
 }
@@ -115,7 +158,7 @@ func (a *nativeApp) storageSummary() {
 	star := 0.0
 	for _, row := range a.storageRows {
 		total += row.Count
-		if row.Group == "星结" && strings.Contains(row.Item.Name, "星结卡") {
+		if strings.Contains(row.Item.Name, "星结卡") {
 			star += row.Count
 		}
 	}
@@ -149,7 +192,7 @@ func (a *nativeApp) storageSummary() {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(16), s.Padding(8, 14), s.BorderWidth(1), s.BorderColor(a.pal.line), s.Radius(12), s.Background(a.pal.paper), s.Overflow(s.Clip)).Children(func() {
 		a.storageStat(kinds, "种物品")
 		a.storageStat(totalText, "总件数")
-		a.storageStat(topText, "最多用途")
+		a.storageStat(topText, "最多库存")
 		a.storageStat(starText, "星结卡")
 		ui.Text("按件数 · 含种子仓").Style(s.FontSize(12), s.TextColor(a.pal.muted), s.NoWrap(true), s.Ellipsis("按件数 · 含种子仓"), s.Grow(1))
 	})
@@ -164,8 +207,11 @@ func (a *nativeApp) storageStat(value, label string) {
 }
 
 func (a *nativeApp) storageToolbar() {
-	drag := ui.NewSignal(ui.Point{})
-	scroll := ui.NewScrollState()
+	if a.storage.groupDrag == nil {
+		a.storage.groupDrag = ui.NewSignal(ui.Point{})
+	}
+	drag := a.storage.groupDrag
+	scroll := a.scrollState("storage:groups")
 	var scroller ui.Element
 	opts := ui.DraggableOptions{
 		Axis:      s.Horizontal,
@@ -194,13 +240,17 @@ func (a *nativeApp) storageToolbar() {
 			scroller.ScrollTo(target, 0, ui.Snappy)
 		},
 	}
+	groupSig := a.storageGroupSignal()
+	pillMatchKey := nextPillMountKey("storage-group")
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Gap(6)).Children(func() {
-			a.storageChip("全部 "+a.fmtCount(a.totalStorageCount()), a.storage.group == "" || a.storage.group == "all", func() {
-				a.storage.group = "all"
-				a.invalidate()
+			ui.Dynamic(func() {
+				cur := groupSig.Get()
+				a.storageChip(pillMatchKey, "all", "全部 "+a.fmtCount(a.totalStorageCount()), cur == "" || cur == "all", func() {
+					a.setStorageGroup("all")
+				})
 			})
-			ui.ScrollView().Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
+			ui.ScrollView().Key("storage-groups-scroll").Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
 				Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.MinWidth(0), s.Height(32)).
 				Mask(ui.Mask{Image: craftFacilityFade}).Children(func() {
 				ui.Row().Style(s.Gap(6)).Children(func() {
@@ -210,11 +260,14 @@ func (a *nativeApp) storageToolbar() {
 							continue
 						}
 						g := group
-						chip := a.storageChip(group+" "+a.fmtCount(count), a.storage.group == g, func() {
-							a.storage.group = g
-							a.invalidate()
+						label := group + " " + a.fmtCount(count)
+						ui.Dynamic(func() {
+							cur := groupSig.Get()
+							chip := a.storageChip(pillMatchKey, g, label, cur == g, func() {
+								a.setStorageGroup(g)
+							})
+							chip.Draggable(drag, opts)
 						})
-						chip.Draggable(drag, opts)
 					}
 				})
 			})
@@ -225,7 +278,7 @@ func (a *nativeApp) storageToolbar() {
 }
 
 // storageChip 复刻家园页的胶囊 chip：纸白底、细边、选中 accent-soft。
-func (a *nativeApp) storageChip(label string, selected bool, action func()) ui.Element {
+func (a *nativeApp) storageChip(pillMatchKey, key, label string, selected bool, action func()) ui.Element {
 	background := a.pal.paper
 	border := a.pal.line
 	color := a.pal.muted
@@ -236,22 +289,22 @@ func (a *nativeApp) storageChip(label string, selected bool, action func()) ui.E
 		color = a.pal.accent
 		bold = true
 	}
-	b := motionButton().Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Position(s.Relative))
+	b := motionButton().Key("storage-chip:"+key).Style(s.Padding(5, 11), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Position(s.Relative))
 	if !selected {
 		// 和加工设施一致：悬浮用中性色，accent 只表示选中。
 		b = b.Style(s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.muted)))
 	}
 	b = b.Group().Children(func() {
 		if selected {
-			a.selectionPill("storage-group", 999, a.pal.accentSoft, selectionPillMotion,
+			a.selectionPill(pillMatchKey, 999, a.pal.accentSoft, selectionPillMotion,
 				s.BorderWidth(1), s.BorderColor(a.pal.accent),
-				s.GroupHover(s.Background(mixColor(a.pal.accent, a.pal.accentSoft, 0.10))))
+				s.GroupHover(s.Background(mixColor(a.pal.accent, a.pal.accentSoft, 0.10)))).Key("pill")
 		}
 		attrs := []s.Attr{s.FontSize(12.5), s.TextColor(color), s.NoWrap(true)}
 		if bold {
 			attrs = append(attrs, s.FontWeight(s.Bold))
 		}
-		ui.Text(label).Style(attrs...)
+		ui.Text(label).Key("label").Style(attrs...)
 	})
 	b.OnClick(func() {
 		action()
@@ -297,15 +350,15 @@ func (a *nativeApp) homeSegmentedPick(mode *int, labels []string, onPick func(in
 			if !selected {
 				bAttrs = append(bAttrs, s.Hover(s.Background(a.pal.surface), s.TextColor(a.pal.ink)))
 			}
-			b := motionButton().Style(bAttrs...).Children(func() {
+			b := motionButton().Key("home-seg-" + label).Style(bAttrs...).Children(func() {
 				if selected {
-					a.selectionPill(group, 9, a.pal.accentSoft, selectionPillMotion, s.Shadow(pillIndicatorShadow))
+					a.selectionPill(group, 9, a.pal.accentSoft, selectionPillMotion, s.Shadow(pillIndicatorShadow)).Key("pill")
 				}
 				attrs := []s.Attr{s.Position(s.Relative), s.ZIndex(1), s.FontSize(13), s.TextColor(textColor), s.NoWrap(true)}
 				if selected {
 					attrs = append(attrs, s.FontWeight(s.Bold))
 				}
-				ui.Text(label).Style(attrs...)
+				ui.Text(label).Key("label").Style(attrs...)
 			})
 			b.OnClick(func() {
 				old := *mode

@@ -560,7 +560,7 @@ func TestPreview(t *testing.T) {
 		tt.Frame()
 	case "storage-group":
 		app.setPage(nativePageStorage)
-		app.storage.group = "食材"
+		app.storage.group = "初级农产品"
 		tt.Frame()
 	case "storage-detail":
 		app.setPage(nativePageStorage)

@@ -179,12 +179,26 @@ func (a *nativeApp) storageCardUsage(row *nativeStorageRow) string {
 		return "家园播种"
 	}
 	switch row.Group {
-	case "食材":
-		return "烹饪食材"
+	case "初级农产品":
+		return "初级农产品"
+	case "料理半成品":
+		return "料理半成品"
+	case "奇波产物":
+		return "奇波产物"
 	case "矿产":
 		return "矿产原料"
-	case "星结":
-		return "星结相关"
+	case "冶炼半成品":
+		return "冶炼半成品"
+	case "木材与皮革":
+		return "木材与皮革"
+	case "收藏品":
+		return "收藏品道具"
+	case "养成材料":
+		return "养成材料"
+	case "药剂":
+		return "药剂消耗品"
+	case "任务道具":
+		return "任务道具"
 	}
 	return fallback(row.Usage, "—")
 }

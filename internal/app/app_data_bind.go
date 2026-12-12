@@ -224,42 +224,91 @@ func (a *nativeApp) buildStorageGroups() {
 }
 
 func (a *nativeApp) storageGroupOf(item nativeInventoryItem, fromSeed bool) string {
-	if recipe := a.craftByName[item.Name]; recipe != nil {
-		switch recipe.Category {
-		case "料理半成品", "工业半成品", "木材", "皮革和布":
-			return "半成品"
-		case "矿石":
-			return "矿产"
-		case "料理材料":
-			return "食材"
-		case "星结卡材料":
-			return "星结"
-		}
-		if strings.Contains(item.Name, "星结卡") {
-			return "星结"
-		}
-		if recipe.Category != "" {
-			return "其他"
-		}
-	}
-	switch item.ItemType {
-	case 305, 308, 314, 320, 321, 322, 330, 355, 358, 360, 402:
-		return "食材"
-	case 310:
-		return "种子"
-	case 301, 303:
-		return "矿产"
-	case 300, 313, 317, 350, 351:
-		return "半成品"
-	case 312, 410:
-		return "星结"
-	}
+	// 1. 种子（含种子仓与背包种子）
 	if fromSeed || item.ItemType == 310 {
 		return "种子"
 	}
-	if a.craftMaterialUses[item.Name] > 0 {
-		return "半成品"
+
+	recipe := a.craftByName[item.Name]
+
+	// 2. 料理半成品（磨坊粉/酱/泥）
+	if item.ItemType == 317 || (recipe != nil && recipe.Category == "料理半成品") {
+		return "料理半成品"
 	}
+
+	// 3. 矿产（原矿、石材及挖矿伴生的细碎的星结之辉）
+	if item.ItemType == 301 || item.ItemType == 303 || item.ItemType == 312 ||
+		(recipe != nil && (recipe.Category == "矿石" || recipe.Category == "星结卡材料")) {
+		return "矿产"
+	}
+
+	// 4. 木材与皮革（软硬木、纤维、木炭、木板、兽皮、皮革与布）
+	switch item.Name {
+	case "破损的兽皮", "完整的兽皮", "软木板", "硬木板", "木炭", "软木", "硬木", "纤维":
+		return "木材与皮革"
+	}
+	if item.ItemType == 313 || (recipe != nil && recipe.Category == "皮革和布") {
+		return "木材与皮革"
+	}
+
+	// 5. 冶炼半成品（砖与锭）
+	if item.ItemType == 350 || item.ItemType == 351 || item.ItemType == 353 ||
+		(recipe != nil && recipe.Category == "工业半成品") {
+		return "冶炼半成品"
+	}
+
+	// 6. 奇波产物（奇波掉落素材及牧场/投食点产出）
+	switch item.Name {
+	case "新鲜的兽肉", "新鲜的禽肉", "新鲜的蛋", "醇厚的奶", "蜜汁":
+		return "奇波产物"
+	}
+	if item.ItemType == 302 || item.ItemType == 357 {
+		return "奇波产物"
+	}
+
+	// 7. 初级农产品（作物、果蔬、花草、鱼类及盐/糖等基础料理原料）
+	switch item.ItemType {
+	case 305, 306, 307, 308, 309, 314, 320, 330, 355, 358, 360:
+		return "初级农产品"
+	}
+	if recipe != nil && recipe.Category == "料理材料" {
+		return "初级农产品"
+	}
+
+	// 8. 任务道具（背包任务页签、450000 段任务道具 ID 与已知任务道具）
+	if item.BagType == 5 || item.ItemType == 499 || (item.ID >= 450000 && item.ID < 460000) {
+		return "任务道具"
+	}
+	switch item.Name {
+	case "夏露露村祭祀武器", "夏露露村仪式篝火", "世界树圣楔", "家园扩建许可", "地底的宝物":
+		return "任务道具"
+	}
+
+	// 9. 药剂
+	if item.ItemType == 701 {
+		return "药剂"
+	}
+
+	// 10. 收藏品（对齐游戏道具 subType=31：礼包、水滴、礼物、工艺品、星结卡、图腾罗盘等）
+	if strings.Contains(item.Name, "星结卡") {
+		return "收藏品"
+	}
+	switch item.Name {
+	case "黏黏球弹", "玻璃镜片", "「孢子快跑解毒瓶」":
+		return "收藏品"
+	}
+	switch item.ItemType {
+	case 5, 6, 7, 100, 110, 112, 181, 315, 356, 410, 420, 421, 501, 502:
+		return "收藏品"
+	}
+
+	// 11. 养成材料（对齐游戏道具 subType=32：经验果、性格果、回响、星赐、星脉结晶、灵粹、突破材料等）
+	switch item.ItemType {
+	case 10, 311, 321, 322, 400, 401, 402, 403, 404, 411, 424, 430, 431, 440, 441,
+		503, 520, 591, 592, 593, 600, 601, 602, 603, 604, 605, 606, 607, 980, 1100:
+		return "养成材料"
+	}
+
 	return "其他"
 }
 
@@ -287,12 +336,26 @@ func (a *nativeApp) storageUsageOf(item nativeInventoryItem, group string, fromS
 		return "种子 · 拿去家园田里播种"
 	}
 	switch group {
-	case "食材":
-		return "烹饪食材"
+	case "初级农产品":
+		return "初级农产品"
+	case "料理半成品":
+		return "料理半成品"
+	case "奇波产物":
+		return "奇波产物"
 	case "矿产":
 		return "矿产原料"
-	case "星结":
-		return "星结相关"
+	case "冶炼半成品":
+		return "冶炼半成品"
+	case "木材与皮革":
+		return "木材与皮革"
+	case "收藏品":
+		return "收藏品道具"
+	case "养成材料":
+		return "养成材料"
+	case "药剂":
+		return "药剂消耗品"
+	case "任务道具":
+		return "任务道具"
 	}
 	return "—"
 }

@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/plugins/glass"
@@ -186,6 +187,17 @@ func settingsSegColors(dark bool, pal nativePalette) (track, thumb s.Color) {
 }
 
 type selectionPillKey string
+
+var pillMountSeq atomic.Uint64
+
+// nextPillMountKey 为局部信号驱动的分段控件/胶囊栏分配本次挂载专属的 Match Key：
+// 1. 外层因 a.invalidate() 重建整棵树（含 ScrollView）时，新挂载的药丸拿不到旧树
+//    的 Match 记录，直接静态落位，彻底杜绝后台轮询/状态刷新时药丸从窗口外部飞入；
+// 2. 组件存活期间点击切换只更新局部 Signal，Match Key 保持不变，首次点击即能命中
+//    上一帧记录的真实坐标，丝滑滑向新选项。
+func nextPillMountKey(prefix string) string {
+	return fmt.Sprintf("%s#%d", prefix, pillMountSeq.Add(1))
+}
 
 func (a *nativeApp) selectionPill(key string, radius float32, color s.Color, motion ui.Animation, extra ...s.Attr) ui.Element {
 	attrs := []s.Attr{

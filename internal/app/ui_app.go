@@ -108,21 +108,25 @@ type nativePalette struct {
 type nativeStorageState struct {
 	query      string
 	group      string
+	groupSig   *ui.Signal[string]
 	mode       int
 	selected   string
 	revealName string
 	detailOpen *ui.Signal[bool]
+	groupDrag  *ui.Signal[ui.Point]
 }
 
 type nativeCraftState struct {
-	query      string
-	facility   string
-	tier       string
-	tierOpen   bool
-	mode       int
-	selected   string
-	revealID   string
-	detailOpen *ui.Signal[bool]
+	query        string
+	facility     string
+	facilitySig  *ui.Signal[string]
+	facilityDrag *ui.Signal[ui.Point]
+	tier         string
+	tierOpen     bool
+	mode         int
+	selected     string
+	revealID     string
+	detailOpen   *ui.Signal[bool]
 }
 
 // nativeCatalogFacet 是「配置筛选」里的一行：显示哪个 facet、是否展示。
@@ -299,9 +303,12 @@ type nativeApp struct {
 	refreshStarted      time.Time
 	refreshPhase        string  // "" | loading | success | error
 	refreshT            float32 // 当前状态已持续秒数
-	refreshFade         float32 // 指示器可见度 0..1
-	refreshLoop         bool
-	refreshBusy         bool
+	refreshFade           float32 // 指示器可见度 0..1
+	refreshLoop           bool
+	refreshBusy           bool
+	petAutoSyncStop       chan struct{}
+	petAutoSyncBusy       bool
+	petAutoSyncInterval   time.Duration
 	pluginModsReady       bool
 	builtinModsCollapsed  bool
 	externalModsCollapsed bool
@@ -437,6 +444,9 @@ type nativeApp struct {
 	petAnimKey         string
 	petAnimStart       time.Time
 	petsPopoverAnimate string
+
+	topBarGapAnim *ui.Animated
+	topTabPadAnim *ui.Animated
 }
 
 var (
@@ -499,8 +509,8 @@ func newNativeApp(build buildInfo, pinned bool) *nativeApp {
 		},
 		starState:     newNativeStarState(),
 		releaseConfig: defaultReleaseConfig(),
-		storage:       nativeStorageState{group: "all", detailOpen: ui.NewSignal(false)},
-		craft:         nativeCraftState{tier: "全部", facility: "all", detailOpen: ui.NewSignal(false)},
+		storage:       nativeStorageState{group: "all", groupSig: ui.NewSignal("all"), detailOpen: ui.NewSignal(false), groupDrag: ui.NewSignal(ui.Point{})},
+		craft:         nativeCraftState{tier: "全部", facility: "all", facilitySig: ui.NewSignal("all"), facilityDrag: ui.NewSignal(ui.Point{}), detailOpen: ui.NewSignal(false)},
 	}
 }
 
@@ -610,6 +620,25 @@ func (a *nativeApp) view() {
 			tilt = 0
 		}
 		a.pinTilt = ui.NewAnimated(tilt, ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.CubicBezier(.22, .8, .24, 1)})
+	}
+	winSize := ui.Current().Size()
+	if a.topBarGapAnim == nil {
+		a.topBarGapAnim = ui.Spring(func() float32 {
+			w := winSize.Get().Width
+			if w > 0 && w < 1100 {
+				return 12
+			}
+			return 18
+		}, ui.SpringOptions{Duration: 340 * time.Millisecond, Bounce: 0.18})
+	}
+	if a.topTabPadAnim == nil {
+		a.topTabPadAnim = ui.Spring(func() float32 {
+			w := winSize.Get().Width
+			if w > 0 && w < 1100 {
+				return 10
+			}
+			return 13
+		}, ui.SpringOptions{Duration: 340 * time.Millisecond, Bounce: 0.18})
 	}
 
 	// 外壳固定，页面层只按 page 重建；页内数据仍由 rev 重建。

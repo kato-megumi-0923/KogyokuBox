@@ -138,21 +138,34 @@ func tierNumber(tier string) int {
 	return value
 }
 
+func (a *nativeApp) craftFacilitySignal() *ui.Signal[string] {
+	if a.craft.facilitySig == nil {
+		initial := a.craft.facility
+		if initial == "" || initial == "全部设施" {
+			initial = "all"
+		}
+		a.craft.facilitySig = ui.NewSignal(initial)
+	}
+	return a.craft.facilitySig
+}
+
+func (a *nativeApp) setCraftFacility(facility string) {
+	if facility == "" || facility == "全部设施" {
+		facility = "all"
+	}
+	a.craft.facility = facility
+	a.craftFacilitySignal().Set(facility)
+}
+
 func (a *nativeApp) craftPage() {
 	c := ui.Current()
-	items := a.filteredCraftItems()
-	if a.craft.selected != "" {
-		visible := false
-		for _, item := range items {
-			if item.ID == a.craft.selected {
-				visible = true
-				break
-			}
-		}
-		if !visible {
-			a.craft.selected = ""
-			a.craft.detailOpen.Set(false)
-		}
+	facSig := a.craftFacilitySignal()
+	curFac := a.craft.facility
+	if curFac == "" || curFac == "全部设施" {
+		curFac = "all"
+	}
+	if facSig.Peek() != curFac {
+		facSig.Set(curFac)
 	}
 
 	width := c.Size().Get().Width
@@ -166,47 +179,64 @@ func (a *nativeApp) craftPage() {
 		detailWidth = craftDetailMax
 	}
 	stacked := width <= 900
-	leftWidth := avail
-	if a.craft.detailOpen.Get() && !stacked {
-		leftWidth = avail - detailWidth - craftDetailGap
-	}
-	columns := int((leftWidth + craftCardGap) / (craftCardMin + craftCardGap))
-	if columns < 1 {
-		columns = 1
-	}
-	cardWidth := (leftWidth - float32(columns-1)*craftCardGap) / float32(columns)
 
 	ui.ScrollView().TrackScroll(a.scrollState("page:craft")).Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(14, craftPagePad, 48, craftPagePad), s.Gap(14)).Children(func() {
 			a.craftSummary()
 			a.craftToolbar()
-			listBody := func() {
-				switch {
-				case a.crafting == nil:
-					a.craftEmptyNotice(fallback(a.errorSuffix(a.craftingErr), "加工数据没有载入。"))
-				case len(items) == 0:
-					a.craftEmptyNotice("没有匹配的产物，换个设施或关键词。")
-				case a.craft.mode == 1:
-					a.craftTable(items, leftWidth)
-				default:
-					a.craftCardGrid(items, columns, cardWidth)
+			ui.Dynamic(func() {
+				_ = facSig.Get()
+				items := a.filteredCraftItems()
+				if a.craft.selected != "" {
+					visible := false
+					for _, item := range items {
+						if item.ID == a.craft.selected {
+							visible = true
+							break
+						}
+					}
+					if !visible {
+						a.craft.selected = ""
+						a.craft.detailOpen.Set(false)
+					}
 				}
-			}
-			if stacked {
-				ui.Column().Style(s.Width(s.Fill), s.Gap(craftDetailGap)).Children(func() {
-					listBody()
-					if a.craft.detailOpen.Get() {
-						a.craftDetail(items, leftWidth, detailMaxHeight, true)
+				leftWidth := avail
+				if a.craft.detailOpen.Get() && !stacked {
+					leftWidth = avail - detailWidth - craftDetailGap
+				}
+				columns := int((leftWidth + craftCardGap) / (craftCardMin + craftCardGap))
+				if columns < 1 {
+					columns = 1
+				}
+				cardWidth := (leftWidth - float32(columns-1)*craftCardGap) / float32(columns)
+				listBody := func() {
+					switch {
+					case a.crafting == nil:
+						a.craftEmptyNotice(fallback(a.errorSuffix(a.craftingErr), "加工数据没有载入。"))
+					case len(items) == 0:
+						a.craftEmptyNotice("没有匹配的产物，换个设施或关键词。")
+					case a.craft.mode == 1:
+						a.craftTable(items, leftWidth)
+					default:
+						a.craftCardGrid(items, columns, cardWidth)
 					}
-				})
-			} else {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(craftDetailGap), s.Align(s.Start)).Children(func() {
-					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(listBody)
-					if a.craft.detailOpen.Get() {
-						a.craftDetail(items, detailWidth, detailMaxHeight, false)
-					}
-				})
-			}
+				}
+				if stacked {
+					ui.Column().Style(s.Width(s.Fill), s.Gap(craftDetailGap)).Children(func() {
+						listBody()
+						if a.craft.detailOpen.Get() {
+							a.craftDetail(items, leftWidth, detailMaxHeight, true)
+						}
+					})
+				} else {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(craftDetailGap), s.Align(s.Start)).Children(func() {
+						ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(listBody)
+						if a.craft.detailOpen.Get() {
+							a.craftDetail(items, detailWidth, detailMaxHeight, false)
+						}
+					})
+				}
+			})
 		})
 	})
 }
@@ -268,13 +298,17 @@ func (a *nativeApp) craftStat(value, label string, accent bool) {
 }
 
 func (a *nativeApp) craftToolbar() {
+	facSig := a.craftFacilitySignal()
+	pillMatchKey := nextPillMountKey("craft-facility")
 	ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Overflow(s.ClipX), s.Align(s.Center), s.Gap(10)).Children(func() {
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Gap(6)).Children(func() {
-			a.craftChip("全部设施 "+fmt.Sprint(len(a.itemsOrEmpty())), a.craft.facility == "" || a.craft.facility == "all" || a.craft.facility == "全部设施", func() {
-				a.craft.facility = "all"
-				a.invalidate()
+			ui.Dynamic(func() {
+				cur := facSig.Get()
+				a.craftChip(pillMatchKey, "all", "全部设施 "+fmt.Sprint(len(a.itemsOrEmpty())), cur == "" || cur == "all" || cur == "全部设施", func() {
+					a.setCraftFacility("all")
+				})
 			})
-			a.craftFacilityRail()
+			a.craftFacilityRail(pillMatchKey)
 		})
 		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(8)).Children(func() {
 			a.searchBox("搜索产物或材料", &a.craft.query)
@@ -314,9 +348,13 @@ func (a *nativeApp) craftTierMenu() {
 
 // craftFacilityRail 是「全部设施」之后的设施胶囊横排。滚动条不再显示，
 // 直接按住任意设施名称左右拖动；全部设施固定在最左边，不参与滚动。
-func (a *nativeApp) craftFacilityRail() {
-	drag := ui.NewSignal(ui.Point{})
-	scroll := ui.NewScrollState()
+func (a *nativeApp) craftFacilityRail(pillMatchKey string) {
+	if a.craft.facilityDrag == nil {
+		a.craft.facilityDrag = ui.NewSignal(ui.Point{})
+	}
+	drag := a.craft.facilityDrag
+	scroll := a.scrollState("craft:facilities")
+	facSig := a.craftFacilitySignal()
 	var scroller ui.Element
 	opts := ui.DraggableOptions{
 		Axis:      s.Horizontal,
@@ -346,17 +384,20 @@ func (a *nativeApp) craftFacilityRail() {
 			scroller.ScrollTo(target, 0, ui.Snappy)
 		},
 	}
-	ui.ScrollView().Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
+	ui.ScrollView().Key("craft-facilities-scroll").Ref(&scroller).TrackScroll(scroll).Scrollbars(false).
 		Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Grow(1), s.MinWidth(0), s.Height(32)).
 		Mask(ui.Mask{Image: craftFacilityFade}).Children(func() {
 		ui.Row().Style(s.Gap(6)).Children(func() {
 			for _, facility := range a.craftFacilityCounts() {
 				f := facility
-				chip := a.craftChip(fmt.Sprintf("%s %d", f.Name, f.Count), a.craft.facility == f.Name, func() {
-					a.craft.facility = f.Name
-					a.invalidate()
+				label := fmt.Sprintf("%s %d", f.Name, f.Count)
+				ui.Dynamic(func() {
+					cur := facSig.Get()
+					chip := a.craftChip(pillMatchKey, f.Name, label, cur == f.Name, func() {
+						a.setCraftFacility(f.Name)
+					})
+					chip.Draggable(drag, opts)
 				})
-				chip.Draggable(drag, opts)
 			}
 		})
 	})
@@ -370,7 +411,7 @@ func (a *nativeApp) itemsOrEmpty() []nativeCraftItem {
 }
 
 // craftChip 是加工页的设施胶囊：比仓库略小一号。
-func (a *nativeApp) craftChip(label string, selected bool, action func()) ui.Element {
+func (a *nativeApp) craftChip(pillMatchKey, key, label string, selected bool, action func()) ui.Element {
 	background := a.pal.paper
 	border := a.pal.line
 	color := a.pal.muted
@@ -381,22 +422,22 @@ func (a *nativeApp) craftChip(label string, selected bool, action func()) ui.Ele
 		color = a.pal.accent
 		bold = true
 	}
-	b := motionButton().Style(s.Padding(5, 9), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Position(s.Relative))
+	b := motionButton().Key("craft-chip:"+key).Style(s.Padding(5, 9), s.Radius(999), s.Background(background), s.BorderWidth(1), s.BorderColor(border), s.Position(s.Relative))
 	if !selected {
 		// 悬浮只给中性反馈；accent 留给选中态，避免鼠标一移过去就像已经选中。
 		b = b.Style(s.Hover(s.Background(a.pal.surface), s.BorderColor(a.pal.muted)))
 	}
 	b = b.Group().Children(func() {
 		if selected {
-			a.selectionPill("craft-facility", 999, a.pal.accentSoft, selectionPillMotion,
+			a.selectionPill(pillMatchKey, 999, a.pal.accentSoft, selectionPillMotion,
 				s.BorderWidth(1), s.BorderColor(a.pal.accent),
-				s.GroupHover(s.Background(mixColor(a.pal.accent, a.pal.accentSoft, 0.10))))
+				s.GroupHover(s.Background(mixColor(a.pal.accent, a.pal.accentSoft, 0.10)))).Key("pill")
 		}
 		attrs := []s.Attr{s.FontSize(12), s.TextColor(color), s.NoWrap(true)}
 		if bold {
 			attrs = append(attrs, s.FontWeight(s.Bold))
 		}
-		ui.Text(label).Style(attrs...)
+		ui.Text(label).Key("label").Style(attrs...)
 	})
 	b.OnClick(func() {
 		action()
