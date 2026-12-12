@@ -157,7 +157,7 @@ func TestTopPlayerNameBadgeAndWeeklyPopover(t *testing.T) {
 		"3,648,680",
 		"周本剩余领奖次数",
 		"周常前用掉",
-		"1 / 3",
+		"1/3",
 		"共鸣晶珀库存（额外星结）",
 		"危机讨伐 · 晶钥石",
 		"2/10",

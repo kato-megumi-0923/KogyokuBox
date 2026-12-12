@@ -56,16 +56,16 @@ func formatRemainDHM(d time.Duration) string {
 	}
 	totalMin := int(d.Minutes())
 	if totalMin <= 0 {
-		return "不足 1 分钟"
+		return "不足1分钟"
 	}
 	days := totalMin / (24 * 60)
 	hours := (totalMin % (24 * 60)) / 60
 	mins := totalMin % 60
 	if days > 0 {
-		return fmt.Sprintf("%d天 %d小时 %d分", days, hours, mins)
+		return fmt.Sprintf("%d天%d小时%d分", days, hours, mins)
 	}
 	if hours > 0 {
-		return fmt.Sprintf("%d小时 %d分", hours, mins)
+		return fmt.Sprintf("%d小时%d分", hours, mins)
 	}
 	return fmt.Sprintf("%d分钟", mins)
 }
@@ -404,11 +404,11 @@ func (a *nativeApp) weeklyPopoverBody(innerW float32) {
 						ui.Row().Style(s.Padding(1, 6), s.Radius(999), s.Background(s.RGBA(217, 119, 6, 0.14))).Children(func() {
 							ui.Text("周常前用掉").Style(s.FontSize(10), s.TextColor(warnColor))
 						})
-						ui.Text(fmt.Sprintf("%d / %d", bossRemain, bossMax)).
+						ui.Text(fmt.Sprintf("%d/%d", bossRemain, bossMax)).
 							Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(warnColor))
 					})
 				} else {
-					ui.Text(fmt.Sprintf("0 / %d · 已用完", bossMax)).
+					ui.Text(fmt.Sprintf("0/%d · 已用完", bossMax)).
 						Style(s.FontSize(11.5), s.TextColor(a.pal.ink))
 				}
 			})
@@ -470,7 +470,7 @@ func (a *nativeApp) weeklyPopoverBody(innerW float32) {
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 					ui.Text("稀有奇波刷新").Style(s.FontSize(11.5), s.TextColor(a.pal.muted))
 					ui.Box().Style(s.Grow(1))
-					ui.Text(fmt.Sprintf("%s 04:00（%s）", wdLabel, formatRemainDHM(nextRare.Sub(now)))).
+					ui.Text(fmt.Sprintf("%s 04:00 · 剩 %s", wdLabel, formatRemainDHM(nextRare.Sub(now)))).
 						Style(s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
 				})
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
