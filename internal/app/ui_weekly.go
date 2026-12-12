@@ -316,7 +316,7 @@ func (a *nativeApp) weeklyPopoverBody(innerW float32) {
 			})
 			ui.Box().Style(s.Grow(1))
 			if a.inventory != nil && a.inventory.PlayerLV > 0 {
-				ui.Text(fmt.Sprintf("星识 Lv.%d·家园Lv.%d", a.inventory.PlayerLV, a.inventory.HomeLV)).
+				ui.Text(fmt.Sprintf("星识 Lv.%d · 家园 Lv.%d", a.inventory.PlayerLV, a.inventory.HomeLV)).
 					Style(s.FontSize(11), s.TextColor(a.pal.muted))
 			}
 		})

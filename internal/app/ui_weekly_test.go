@@ -152,7 +152,7 @@ func TestTopPlayerNameBadgeAndWeeklyPopover(t *testing.T) {
 	}
 	for _, want := range []string{
 		"周常进度",
-		"星识 Lv.58·家园Lv.75",
+		"星识 Lv.58 · 家园 Lv.75",
 		"6,351,320 / 10,000,000",
 		"3,648,680",
 		"周本剩余领奖次数",
