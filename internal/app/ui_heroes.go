@@ -22,6 +22,7 @@ type nativeHeroesState struct {
 	buildLevel  map[string]int // 角色手动切换的配装档位（0 表示按角色等级自适应）
 	filter      int            // 0 全部 / 1 我的角色 / 2 未拥有
 	tip         string         // 当前展开品质说明的锚点键，同一时刻只开一个
+	graduation  bool           // 是否处于「毕业」传奇品质对比模式
 }
 
 type heroPortraitVariant struct {
@@ -154,7 +155,9 @@ func (a *nativeApp) setHeroBuildLevel(heroID, lv int) {
 		a.heroesState.buildLevel = map[string]int{}
 	}
 	key := fmt.Sprint(heroID)
-	if a.heroesState.buildLevel[key] == lv {
+	wasGrad := a.heroesState.graduation
+	a.heroesState.graduation = false
+	if a.heroesState.buildLevel[key] == lv && !wasGrad {
 		return
 	}
 	a.heroesState.buildLevel[key] = lv
@@ -608,7 +611,16 @@ func (a *nativeApp) heroDetailHead(r heroRow) {
 }
 
 func (a *nativeApp) heroDetailBody(d *data.EquipmentData, r heroRow) {
-	build, ok := r.hero.BuildForLevel(a.heroActiveBuildLevel(r))
+	graduating := a.heroesState.graduation
+	var (
+		build data.HeroBuild
+		ok    bool
+	)
+	if graduating {
+		build, ok = r.hero.FinalBuild()
+	} else {
+		build, ok = r.hero.BuildForLevel(a.heroActiveBuildLevel(r))
+	}
 	if !ok {
 		ui.Text("这个角色还没有配装数据。").Style(s.FontSize(12.5), s.TextColor(a.pal.muted))
 		return
@@ -641,12 +653,16 @@ func (a *nativeApp) heroDetailBody(d *data.EquipmentData, r heroRow) {
 	ui.Box().Style(s.Height(12))
 
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
-		ui.Text(fmt.Sprintf("推荐配装 · %d 级档", build.Level)).Style(s.FontSize(11), s.TextColor(a.pal.muted))
+		modeTitle := fmt.Sprintf("推荐配装 · %d 级档", build.Level)
+		if graduating {
+			modeTitle = "毕业配装 · 传奇品质"
+		}
+		ui.Text(modeTitle).Style(s.FontSize(11), s.TextColor(a.pal.muted))
 		ui.Box().Style(s.Grow(1))
 		if levels := r.hero.BuildLevels(); len(levels) > 1 {
 			for _, lv := range levels {
 				targetLv := lv
-				active := build.Level == targetLv
+				active := !graduating && build.Level == targetLv
 				bg, fg, border := a.pal.surface, a.pal.muted, a.pal.line
 				if active {
 					bg, fg, border = a.pal.paper, a.pal.accent, a.pal.accent
@@ -664,11 +680,27 @@ func (a *nativeApp) heroDetailBody(d *data.EquipmentData, r heroRow) {
 				})
 			}
 		}
+		gradBG, gradFG, gradBorder := a.pal.surface, a.pal.muted, a.pal.line
+		if graduating {
+			gradBG, gradFG, gradBorder = a.pal.paper, a.pal.accent, a.pal.accent
+		}
+		gradBtn := ui.ButtonBase().Style(
+			s.Height(20), s.Padding(0, 7), s.Radius(6),
+			s.Background(gradBG), s.BorderWidth(1), s.BorderColor(gradBorder),
+			s.Align(s.Center), s.Justify(s.Center),
+			s.Hover(s.Background(a.pal.hover)),
+		).Children(func() {
+			ui.Text("毕业").Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(gradFG))
+		})
+		gradBtn.OnClick(func() {
+			a.heroesState.graduation = !a.heroesState.graduation
+			a.invalidate()
+		})
 	})
 	ui.Box().Style(s.Height(8))
 
 	for _, piece := range build.Pieces {
-		a.heroPieceRow(d, build.Level, piece)
+		a.heroPieceRow(d, build.Level, piece, graduating)
 	}
 
 	// 汇总
@@ -725,7 +757,7 @@ func heroEquipTargetQuality(buildLevel int, piece data.EquipPiece) int {
 	return 1
 }
 
-func (a *nativeApp) heroPieceRow(d *data.EquipmentData, buildLevel int, piece data.EquipPiece) {
+func (a *nativeApp) heroPieceRow(d *data.EquipmentData, buildLevel int, piece data.EquipPiece, graduating bool) {
 	ownedIdx, hasOwned := data.OwnedAccessoryIndex(a.inventory)[piece.ID]
 	iconBg, iconBorder := a.heroEquipIconStyle(true, heroEquipTargetQuality(buildLevel, piece))
 	ui.Row().Style(
@@ -753,7 +785,28 @@ func (a *nativeApp) heroPieceRow(d *data.EquipmentData, buildLevel int, piece da
 				}
 			})
 		})
-		if hasOwned {
+		if graduating {
+			if hasOwned && ownedIdx.BestQuality >= 5 {
+				ui.Row().Style(s.Gap(3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					ui.Text("传奇").Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(s.Hex("#2f7d4f")))
+					ui.Icon(iconCheck).Style(s.Width(11), s.Height(11), s.TextColor(s.Hex("#2f7d4f")))
+				})
+			} else {
+				ui.Row().Style(s.Gap(5), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					if hasOwned {
+						quality := d.QualityName(ownedIdx.BestQuality)
+						text := "传奇（已有）"
+						if quality != "" {
+							text = "传奇（已有" + quality + "）"
+						}
+						ui.Text(text).Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(s.Hex("#b57f24")), s.NoShrink(true))
+					} else {
+						ui.Text("传奇（未获取）").Style(s.FontSize(10), s.TextColor(a.pal.muted), s.NoShrink(true))
+					}
+					a.heroLegendInfoButton(fmt.Sprintf("grad:%d", piece.ID), piece)
+				})
+			}
+		} else if hasOwned {
 			quality := d.QualityName(ownedIdx.BestQuality)
 			label := "已有"
 			if quality != "" {
@@ -769,54 +822,58 @@ func (a *nativeApp) heroPieceRow(d *data.EquipmentData, buildLevel int, piece da
 // heroLegendTag 显示这件装备的金色（传奇）概率；没有掉落数据时退回「暂未获取」。
 // 概率是一局 1 倍（3 次判定）至少出一件金色的值，点感叹号能看到口径。
 func (a *nativeApp) heroLegendTag(key string, piece data.EquipPiece) {
-	open := ui.NewSignal(a.heroesState.tip == key)
-	hasRate := piece.LegendPerRun > 0
 	ui.Row().Style(s.Gap(5), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		if hasRate {
+		if piece.LegendPerRun > 0 {
 			ui.Text(fmt.Sprintf("金 %.1f%%", piece.LegendPerRun*100)).Style(
 				s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(s.Hex("#b57f24")), s.NoShrink(true))
 		} else {
 			ui.Text("暂未获取").Style(s.FontSize(10), s.TextColor(a.pal.muted), s.NoShrink(true))
 		}
-		btn := ui.ButtonBase().Style(
-			s.Width(13), s.Height(13), s.Radius(7), s.NoShrink(true),
-			s.Background(s.Transparent), s.BorderWidth(1), s.BorderColor(a.pal.muted),
-			s.Align(s.Center), s.Justify(s.Center),
-			s.Hover(s.Background(a.pal.hover)),
-		)
-		btn.Children(func() {
-			ui.Text("!").Style(s.FontSize(9), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
-		})
-		btn.OnClick(func() {
-			if a.heroesState.tip == key {
-				a.heroesState.tip = ""
-			} else {
-				a.heroesState.tip = key
-			}
-			open.Set(a.heroesState.tip == key)
-			a.invalidate()
-		})
-		ui.PopoverBase(btn, open, func(panel ui.Element) {
-			panel.Style(append([]s.Attr{s.Width(272)}, popoverEnter(false)...)...)
-			a.glassPopoverCard(272, 1, func() {
-				ui.Column().Style(s.Width(262), s.Padding(7, 8), s.Gap(7)).Children(func() {
-					ui.Text("金色概率").Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
-					if !hasRate {
-						ui.Text("这件装备还没匹配到掉落池，概率暂时算不出来。").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.LineHeight(1.5))
-						return
-					}
-					ui.Text(fmt.Sprintf("副本 %s，这件占该局掉落池的 %.1f%%，其中传奇权重 %.1f%%，单次约 %.2f%%。",
-						piece.Dungeon, piece.DropRate*100, piece.LegendOnce/piece.DropRate*100, piece.LegendOnce*100)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.LineHeight(1.5))
-					ui.Text(fmt.Sprintf("一局 1 倍给 3 次判定，约 %.1f%% 至少出一件金色；三倍 9 次约 %.1f%%。",
-						piece.LegendPerRun*100, (1-math.Pow(1-piece.LegendOnce, 9))*100)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.LineHeight(1.5))
-					ui.Text("客户端表里没有“每局最多几件金色”的配置，上限还没实测出来。").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.LineHeight(1.5))
-				})
+		a.heroLegendInfoButton(key, piece)
+	})
+}
+
+func (a *nativeApp) heroLegendInfoButton(key string, piece data.EquipPiece) {
+	open := ui.NewSignal(a.heroesState.tip == key)
+	hasRate := piece.LegendPerRun > 0
+	btn := ui.ButtonBase().Style(
+		s.Width(13), s.Height(13), s.Radius(7), s.NoShrink(true),
+		s.Background(s.Transparent), s.BorderWidth(1), s.BorderColor(a.pal.muted),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.Hover(s.Background(a.pal.hover)),
+	)
+	btn.Children(func() {
+		ui.Text("!").Style(s.FontSize(9), s.FontWeight(s.Bold), s.TextColor(a.pal.muted))
+	})
+	btn.OnClick(func() {
+		if a.heroesState.tip == key {
+			a.heroesState.tip = ""
+		} else {
+			a.heroesState.tip = key
+		}
+		open.Set(a.heroesState.tip == key)
+		a.invalidate()
+	})
+	ui.PopoverBase(btn, open, func(panel ui.Element) {
+		panel.Style(append([]s.Attr{s.Width(272)}, popoverEnter(false)...)...)
+		a.glassPopoverCard(272, 1, func() {
+			ui.Column().Style(s.Width(262), s.Padding(7, 8), s.Gap(7)).Children(func() {
+				ui.Text("金色概率").Style(s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(a.pal.ink))
+				if !hasRate {
+					ui.Text("这件装备还没匹配到掉落池，概率暂时算不出来。").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.LineHeight(1.5))
+					return
+				}
+				ui.Text(fmt.Sprintf("副本 %s，这件占该局掉落池的 %.1f%%，其中传奇权重 %.1f%%，单次约 %.2f%%。",
+					piece.Dungeon, piece.DropRate*100, piece.LegendOnce/piece.DropRate*100, piece.LegendOnce*100)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.LineHeight(1.5))
+				ui.Text(fmt.Sprintf("一局 1 倍给 3 次判定，约 %.1f%% 至少出一件金色；三倍 9 次约 %.1f%%。",
+					piece.LegendPerRun*100, (1-math.Pow(1-piece.LegendOnce, 9))*100)).Style(s.FontSize(11), s.TextColor(a.pal.muted), s.LineHeight(1.5))
+				ui.Text("客户端表里没有“每局最多几件金色”的配置，上限还没实测出来。").Style(s.FontSize(11), s.TextColor(a.pal.muted), s.LineHeight(1.5))
 			})
-		}, ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6, EdgeMargin: 8})
-		ui.Effect(func() {
-			if !open.Get() && a.heroesState.tip == key {
-				a.heroesState.tip = ""
-			}
 		})
+	}, ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6, EdgeMargin: 8})
+	ui.Effect(func() {
+		if !open.Get() && a.heroesState.tip == key {
+			a.heroesState.tip = ""
+		}
 	})
 }
