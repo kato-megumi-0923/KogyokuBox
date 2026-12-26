@@ -5,7 +5,7 @@
 - **下载**：[GitHub Releases](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)
 - **系统要求**：Windows 10 / 11（64 位）
 
-![小玉工具箱界面演示](https://github.com/kato-megumi-0923/KogyokuBox/releases/download/readme-assets/readme-demo.gif)
+![小玉工具箱界面演示](https://github.com/kato-megumi-0923/KogyokuBox/releases/download/v0.6.12/readme-demo.gif)
 
 ---
 
