@@ -2,7 +2,6 @@
 
 《蓝色星原：旅谣》Windows 轻量桌面工具箱，把**我的奇波**、**我的角色**、**图鉴**、**烹饪 / 种田 / 加工 / 照料（孵化巢）**、**物品仓库**、**抽卡分析**、**游戏控制**与**体力 / 周常追踪**整合进一个原生桌面界面。单文件免安装、不读取或修改本地存档文件，开箱即用。
 
-- **下载**：[GitHub Releases](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest)
 - **系统要求**：Windows 10 / 11（64 位）
 
 ![小玉工具箱界面演示](https://github.com/kato-megumi-0923/KogyokuBox/releases/latest/download/readme-demo.gif)
